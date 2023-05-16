@@ -20,8 +20,12 @@ async function loadChat(chatIndex) {
   let delay = 0; // Initial delay
   chatMessages.forEach((message, index) => {
 
-    // assure message continuity
-    delay += getRandomNormal(message.message);
+    // console.log(message.delay);
+    if (message.delay !== undefined){
+        delay += message.delay;
+      } else {
+          delay += getRandomNormal(message.message);
+        }
     setTimeout(() => {
       const messageElement = document.createElement('div');
       messageElement.classList.add('message-container');
@@ -50,7 +54,8 @@ function getRandomTime(min, max) {
 
 // Generate a random normal waiting time given text length
 function getRandomNormal(text) {
-  let mean = (1 + text.split(' ').length)*(65/60)*1000;
+  let words_per_second = 1.5
+  let mean = (1.5 + text.split(' ').length)*(1/words_per_second)*1000;
   let sd = mean/10;
   let u = 0, v = 0;
   while (u === 0) u = Math.random(); // Ensuring 0 < u < 1
