@@ -1,0 +1,16 @@
+- Create 4 files, javascript, css, html and conversation (choose the appropiate file type)
+- left sidebar with all the chats (fixed width and hide when window size is small), only one enabled (can be clicked)
+- toggle theme (white/dark)
+- main div empty, to be filled with the conversations
+- when clicked on chat, the chat will start
+- It is a chat between two pepole
+- The conversations have the bubble style like telegram or whatsapp
+- The chat starts from the bottom to the top, newer messages are at the bottom
+- 2.5 seconds mean (0.5 s variance) response time between interlocutors
+- 0.5 seconds mean (0.1 s variance) response time between two consecutive messages from the same person
+- When chat is over, change to a soft gray theme on the main div
+- When chat is over, a simple text must appear at the bottom with the following message "The chat is over"
+- When chat is over, the next chat should be enabled
+- When chat is over and clicked on the same chat, chat should restart
+- The text (conversation) will be stored on separate file, javascript should load the file (this is to support multi-language)
+- Use minimmalistic style, appeareance like ChatGPT interface
