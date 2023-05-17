@@ -138,11 +138,11 @@ document.getElementById('login-form').addEventListener('submit', function(event)
     document.getElementById('login-form').innerHTML = `<div class="d-flex flex-column align-items-center justify-content-center">
       <div class="row">
           <div class="spinner-border text-success" role="status">
-              <span class="sr-only">Starting app...</span>
+              
           </div>
         </div>
         <div class="row">
-          <strong>Collecting data</strong>
+          <strong style="color:white;">Starting server</strong>
         </div>
     </div> `;
     setTimeout(() => {
