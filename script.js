@@ -1,11 +1,11 @@
 // Fetch the chats from the JSON file
 async function fetchChats() {
   try {
-    if (document.body.classList.toggle('spanish')){
-      const response = await fetch('chats_es.json');
-    } else {
-      const response = await fetch('chats.json');
-    }
+    // if (document.body.classList.toggle('spanish')){
+    //   const response = await fetch('chats_es.json');
+    // } else {
+    const response = await fetch('chats.json');
+    // }
     const chats = await response.json();
     return chats;
   } catch (error) {
