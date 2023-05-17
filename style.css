@@ -1,5 +1,5 @@
 body {
-    background-color: #f8f9fa;
+    background-color: #081420;
   }
   
   .chat-container {
@@ -7,26 +7,38 @@ body {
     height: 100vh;
     overflow: hidden;
   }
-  
-  #chat-list {
-    width: 30%;
-    height: 100%;
-    background-color: #ffffff;
-    overflow-y: scroll;
-    box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+  .hidden {
+    display: none;
+    opacity: 0;
+    /* pointer-events: none; uncomment when deployed */
   }
   
-  #chat-list ul {
-    list-style-type: none;
-    padding: 0;
-    margin: 0;
+  .show:not(#null) {
+    display: block;
+    opacity: 1;
+    border-width: 1px 0px 1px 10px ;
+    border-left-color: #cc2900;
+    animation: flicker 5s linear;
   }
   
-  #chat-list li {
-    padding: 10px;
-    border-bottom: 1px solid #e0e0e0;
-    cursor: pointer;
-    transition: background-color 0.3s;
+  @keyframes flicker {
+    0% {
+      opacity: 0;
+      background-color: #cc2900;
+    }
+    25% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 1;
+      background-color: #cc2900;
+    }
+    75% {
+      opacity: 0
+    }
+    100% {
+      opacity: 1;
+    }
   }
   
   #chat-list li:hover {
@@ -37,6 +49,7 @@ body {
     flex-grow: 1;
     padding: 20px;
     overflow-y: scroll;
+    margin-left: 200px;
   }
   
   .message-container {
@@ -46,8 +59,9 @@ body {
   }
   
   .message-container.z .message {
-    background-color: #f1f0f0;
+    background-color: #e2d4f8;
     align-self: flex-end;
+    text-align: right;
   }
   .message-container.admin .message {
     color: #b30000;
@@ -78,3 +92,107 @@ body {
     bottom: 10px;
     left: 10px;
   }
+/* The side navigation menu */
+.sidebar {
+  margin: 0;
+  padding: 0;
+  width: 200px;
+  background-color: #0a233a;
+  position: fixed;
+  height: 100%;
+  overflow: auto;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+}
+
+/* Sidebar links */
+.sidebar a {
+  display: block;
+  color: #fdfdfd;
+  padding: 16px;
+  text-decoration: none;
+}
+
+/* Active/current link */
+.sidebar a.active {
+  background-color: #cbd9f8;
+  color: rgb(0, 0, 0);
+}
+
+/* Links on mouse-over */
+.sidebar a:hover:not(.active):not(#null) {
+  background-color: #143338;
+  color: #d0edff;
+}
+
+/* Page content. The value of the margin-left property should match the value of the sidebar's width property */
+div.content {
+  margin-left: 200px;
+  padding: 1px 16px;
+  height: 1000px;
+}
+
+/* On screens that are less than 700px wide, make the sidebar into a topbar */
+@media screen and (max-width: 700px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+  .sidebar a {float: left;}
+  div.content {margin-left: 0;}
+}
+
+/* On screens that are less than 400px, display the bar vertically, instead of horizontally */
+@media screen and (max-width: 400px) {
+  .sidebar a {
+    text-align: center;
+    float: none;
+  }
+}
+
+.login-container {
+  width: 300px;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  text-align: center;
+}
+
+h2 {
+  margin-top: 0;
+  color:rgb(255, 255, 255)
+}
+
+input[type="text"],
+input[type="password"] {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 5px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  background-color: #6fa5f7;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #000e8d;
+}
+
+#error-message {
+  color: red;
+}
+#null {
+  font-weight: bold;
+  font-size: 20px;
+  margin-bottom: 20px;
+  color:rgb(255, 255, 255);
+}
