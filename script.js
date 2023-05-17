@@ -1,13 +1,28 @@
+
+
+
 // Fetch the chats from the JSON file
 async function fetchChats() {
   try {
-    // if (document.body.classList.toggle('spanish')){
-    //   const response = await fetch('chats_es.json');
-    // } else {
-    const response = await fetch('chats.json');
-    // }
-    const chats = await response.json();
-    return chats;
+    // Language setting
+    document.getElementById('apply-button').addEventListener('click', async function() {
+      var selectedLanguage = document.getElementById('language-select').value;
+      localStorage.setItem('language', selectedLanguage);
+
+      var response;
+      switch (selectedLanguage) {
+        case 'en':
+          response = await fetch('chats.json');
+          break;
+        case 'es':
+          response = await fetch('chats_esp.json');
+          break;
+      }
+
+      const chats = await response.json();
+      console.log(chats);
+      return chats;
+    });
   } catch (error) {
     console.error('Error fetching chats:', error);
     return [];

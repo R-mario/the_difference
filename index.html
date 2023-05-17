@@ -18,6 +18,12 @@
         <a onclick="loadChat(8)" class="hidden">hazygun</a>
         <a onclick="loadChat(9)" class="hidden">aredshadow</a>
         <a onclick="loadChat(10)" class="hidden">i</a>
+        <select id="language-select">
+          <option value="en">English</option>
+          <option value="es">Spanish</option>
+        </select>
+        
+        <button id="apply-button">Apply</button>
     </div>
     <div id="chat-content">
       <div id="chat-messages">
@@ -33,11 +39,7 @@
       </div>
     </div>
   </div>
-
-  <label class="theme-switch" for="theme-checkbox">
-    <input type="checkbox" id="theme-checkbox" onchange="toggleTheme()">
-    Toggle Theme
-  </label>
+  
   <script src="script.js"></script>
 </body>
 </html>
