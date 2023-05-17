@@ -1,26 +1,36 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>ChatGPT Interface</title>
+  <title>The difference</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="chat-container">
     <div id="chat-list" class="sidebar">
-      <ul>
-        <li onclick="loadChat(1)">&nbsp</li>
-        <li onclick="loadChat(2)">jvicehan</li>
-        <li onclick="loadChat(3)">bleepening</li>
-        <li onclick="loadChat(4)">flickspirals</li>
-        <li onclick="loadChat(5)">pimpimpq</li>
-        <li onclick="loadChat(6)">yottagod</li>
-        <li onclick="loadChat(7)">surpr</li>
-        <li onclick="loadChat(8)">hazygun</li>
-      </ul>
+        <a id="null">The Difference</a>
+        <a onclick="loadChat(2)" class="hidden">jvicehan</a>
+        <a onclick="loadChat(3)" class="hidden">bleepening</a>
+        <a onclick="loadChat(4)" class="hidden">flickspirals</a>
+        <a onclick="loadChat(5)" class="hidden">pimpimpq</a>
+        <a onclick="loadChat(6)" class="hidden">yottagod</a>
+        <a onclick="loadChat(7)" class="hidden">surpr</a>
+        <a onclick="loadChat(8)" class="hidden">hazygun</a>
+        <a onclick="loadChat(9)" class="hidden">aredshadow</a>
+        <a onclick="loadChat(10)" class="hidden">i</a>
     </div>
     <div id="chat-content">
-      <div id="chat-messages"></div>
+      <div id="chat-messages">
+        <div class="login-container">
+          <h2>Login</h2>
+          <form id="login-form">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Log In</button>
+          </form>
+          <p id="error-message"></p>
+        </div>
+      </div>
     </div>
   </div>
 
