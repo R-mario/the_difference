@@ -10,7 +10,7 @@ body {
   .hidden {
     display: none;
     opacity: 0;
-    /* pointer-events: none; uncomment when deployed */
+    pointer-events: none;
   }
   
   .show:not(#null) {
