@@ -1,28 +1,30 @@
 
+//Language
+var lang = "en";
+document.getElementById('apply-button').addEventListener('click', async function() {
+  lang = document.getElementById('language-select').value;
+  localStorage.setItem('language', lang);
 
+});
+// document.getElementById('language').addEventListener('click', async function() {
+//   lang = document.getElementById('language').options[document.getElementById('language').selectedIndex].value
+// });
 
 // Fetch the chats from the JSON file
 async function fetchChats() {
   try {
-    // Language setting
-    document.getElementById('apply-button').addEventListener('click', async function() {
-      var selectedLanguage = document.getElementById('language-select').value;
-      localStorage.setItem('language', selectedLanguage);
-
-      var response;
-      switch (selectedLanguage) {
+    var response;
+    var lang = document.getElementById('language-select').value;
+      switch (lang) {
         case 'en':
           response = await fetch('chats.json');
           break;
         case 'es':
-          response = await fetch('chats_esp.json');
+          response = await fetch('chats_es_adaptacion.json');
           break;
       }
-
-      const chats = await response.json();
-      console.log(chats);
-      return chats;
-    });
+    const chats = await response.json();
+    return chats;
   } catch (error) {
     console.error('Error fetching chats:', error);
     return [];
@@ -57,13 +59,13 @@ async function loadChat(chatIndex) {
 
   let delay = 0; // Initial delay
   chatMessages.forEach((message, index) => {
-
-    // console.log(message.delay);
+    
     if (message.delay !== undefined){
         delay += message.delay;
       } else {
-          delay += getRandomNormal(text = message.message);
+        delay += getRandomNormal(text = message.message);
         }
+    console.log(`loggg ${message.message}, ${delay}`);
     const timeId = setTimeout(() => {
       const messageElement = document.createElement('div'); // div for bubble message
       messageElement.classList.add('message-container'); // add class to div
@@ -80,7 +82,7 @@ async function loadChat(chatIndex) {
       chatMessagesContainer.appendChild(messageElement); // add message to parent div
 
       chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
-
+      
       if (index === chatMessages.length - 1) {
         previousTimeout = setTimeout(() => {
           // Show the next chat when the current chat is complete
@@ -118,8 +120,6 @@ function getRandomNormal(text = 'ignore', mean = null, sd = null) {
   while (v === 0) v = Math.random(); // Ensuring 0 < v < 1
   const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
   const randomValue = mean + z * sd;
-
-  console.log(`${text}, ${randomValue}`);
   return Math.round(randomValue);
 }
 
