@@ -5,6 +5,18 @@ document.getElementById('apply-button').addEventListener('click', async function
   lang = document.getElementById('language-select').value;
   localStorage.setItem('language', lang);
 
+  esp = document.getElementById('lang_es');
+  eng = document.getElementById('lang_en');
+  switch (lang) {
+    case 'en':
+      esp.style.display = 'none';
+      eng.style.display = 'block';
+      break;
+    case 'es':
+      esp.style.display = 'block';
+      eng.style.display = 'none';
+      break;
+  }
 });
 // document.getElementById('language').addEventListener('click', async function() {
 //   lang = document.getElementById('language').options[document.getElementById('language').selectedIndex].value
@@ -37,7 +49,13 @@ async function loadChat(chatIndex) {
   const chats = await fetchChats();
 
   // Hide other chats
-  const chatLinks = document.getElementById('chat-list').getElementsByTagName('a');
+  var chatLinks;
+  if (lang == "en") {
+     chatLinks = document.getElementById('lang_en').getElementsByTagName('a');
+
+  } else {
+    chatLinks = document.getElementById('lang_es').getElementsByTagName('a');
+  }
   for (let i = 0; i < chatLinks.length; i++) {
     if (i +1== chatIndex){
       chatLinks[i].classList.add("active");
@@ -65,7 +83,7 @@ async function loadChat(chatIndex) {
       } else {
         delay += getRandomNormal(text = message.message);
         }
-    console.log(`loggg ${message.message}, ${delay}`);
+    console.log(`${message.message}, ${delay}`);
     const timeId = setTimeout(() => {
       const messageElement = document.createElement('div'); // div for bubble message
       messageElement.classList.add('message-container'); // add class to div

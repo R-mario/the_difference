@@ -197,7 +197,9 @@ button:hover {
   color:rgb(255, 255, 255);
 }
 
-#language-select {
+#language {
   display: flex;
+  position: absolute; 
+  bottom: 1%;
 }
 
