@@ -20,7 +20,7 @@ En la pantalla de login se elige la versión, que queda fija hasta volver a empe
 
 - **Español · adaptación** (`chats_es_adaptacion.json`).
 - **English · original** (`chats.json`).
-- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web. Observas los chats sin poder escribir, los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. En el último chat recibes la orden de intervenir y escribes tú (cualquier tecla va revelando el guion; Enter lo completa y luego lo envía).
+- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y escribes tú (cualquier tecla va revelando el guion; Enter lo completa y luego lo envía).
 
 ## Inicio de sesión
 
@@ -67,6 +67,7 @@ Cada archivo es una lista de chats; cada chat es una lista de mensajes:
 - `message`: el texto.
 - `delay` (opcional): milisegundos de espera antes de mostrar el mensaje. Si se omite, se calcula según la longitud del texto.
 - El chat 0 es el «???» de z que aparece durante el login. Las etiquetas de la barra lateral se definen en `LANGS` dentro de `script.js` (`users[i - 1]` es la del chat `i`).
+- Para borrar el progreso guardado, abre la página con `?reset`.
 - Los errores tipográficos en los mensajes de `z` y de los usuarios son intencionados (pánico, chat informal): no se corrigen.
 
 Para añadir otro idioma, crea su JSON con el mismo orden de chats y regístralo en `LANGS` (`script.js`) junto con las etiquetas de la barra lateral y una opción en el selector de `index.html`.

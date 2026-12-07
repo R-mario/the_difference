@@ -27,27 +27,32 @@
       </form>
     </div>
 
-    <!-- Investigation version: team channel and dossier -->
-    <aside id="team-panel" class="team-panel" aria-label="Canal seguro y expediente" hidden>
-      <section class="panel-section panel-team">
-        <header class="panel-head">
-          <h2 class="panel-title">Canal seguro</h2>
-          <span id="team-sub" class="panel-sub"></span>
-          <button type="button" id="team-close" class="panel-close" aria-label="Cerrar el canal"></button>
-        </header>
-        <div id="team-log" class="team-log" role="log" aria-live="polite" tabindex="0"></div>
-      </section>
-      <section class="panel-section panel-dossier">
-        <header class="panel-head">
-          <h2 class="panel-title">Expediente</h2>
-          <span id="dossier-file" class="panel-sub"></span>
-        </header>
-        <ol id="dossier-list" class="dossier-list"></ol>
-      </section>
-    </aside>
-    <button type="button" id="team-toggle" class="team-toggle" aria-expanded="false" aria-controls="team-panel" hidden>
-      Canal <span class="team-badge"></span>
-    </button>
+    <!-- Investigation version: the agent's own tool, floating over the site -->
+    <section id="team-window" class="fw" aria-label="Canal seguro" hidden>
+      <header class="fw-bar">
+        <span class="fw-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="fw-title">secure-relay</span>
+        <span id="team-sub" class="fw-sub"></span>
+        <span id="fw-badge" class="fw-badge"></span>
+        <button type="button" id="fw-min" class="fw-min" aria-expanded="true" aria-controls="fw-body" aria-label="Minimizar"></button>
+      </header>
+      <div id="fw-body" class="fw-body">
+        <div class="fw-tabs" role="tablist">
+          <button type="button" role="tab" id="tab-team" class="fw-tab" aria-selected="true" aria-controls="team-pane" data-tab="team">Canal <span class="fw-count"></span></button>
+          <button type="button" role="tab" id="tab-dossier" class="fw-tab" aria-selected="false" aria-controls="dossier-pane" data-tab="dossier" tabindex="-1">Expediente <span class="fw-count"></span></button>
+          <span id="dossier-file" class="fw-file"></span>
+        </div>
+        <div id="team-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-team">
+          <div id="team-log" class="team-log" role="log" aria-live="polite" tabindex="0"></div>
+          <div class="fw-input" aria-hidden="true">
+            <span id="fw-prompt" class="fw-prompt"></span><span id="team-draft" class="fw-draft"></span><span class="fw-caret"></span>
+          </div>
+        </div>
+        <div id="dossier-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-dossier" hidden>
+          <ol id="dossier-list" class="dossier-list"></ol>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Login form, cloned into #chat-messages by script.js (texts are translated there) -->

@@ -74,13 +74,13 @@ const LANGS = {
       ...UI_ES,
       loginTitle: 'Acceso restringido',
       starting: 'Accediendo como admin',
-      observer: 'Modo observador · solo lectura',
       write: 'Escribe…',
-      waiting: 'Esperando…',
       closed: 'Conexión cerrada',
       dossierEmpty: 'Sin datos todavía.',
       unverified: 'sin verificar',
       recorded: 'Registrado',
+      minimize: 'Minimizar',
+      restore: 'Abrir el canal',
       archived: 'Archivados',
       locked: 'Archivo cifrado',
       lockedText: 'Acceso denegado. Este registro requiere una clave de nivel superior.',
@@ -101,6 +101,10 @@ const TYPING_MIN = 500;      // waits shorter than this (ms) get no typing indic
 const TYPING_START = 0.3;    // fraction of the wait before the indicator appears
 const SCROLL_SLACK = 80;     // px from the bottom that still count as "at the bottom"
 const TEAM_LEAD = 1500;      // ms before the team reacts to a trigger
+const DRAFT_CHAR = 55;       // mean ms per character the agent types in the channel
+const DRAFT_SEND = 450;      // ms between the last character and sending it
+const WINDOW_KEY = 'the-difference-window';  // position of the floating window
+const WINDOW_MARGIN = 8;     // px the floating window keeps from the viewport edges
 const REVEAL_STEP = 3;       // characters of the script revealed per key press
 const CLOSING_PAUSE = 3000;  // ms between the end of the finale and the closing screen
 
@@ -124,7 +128,8 @@ let timers = [];            // pending timeouts of the current run
 const storyCache = {};      // version -> story
 
 // Investigation version only
-const team = { queue: [], timers: [], current: null, unread: 0 };
+const team = { queue: [], timers: [], current: null };
+const fw = { tab: 'team', minimized: false, x: null, y: null, unread: { team: 0, dossier: 0 } };
 let verified = {};          // evidence key -> { status, tone }, from the team messages shown
 const composer = { target: '', revealed: 0, onSend: null };
 
@@ -135,10 +140,11 @@ const skipButton = document.getElementById('skip-button');
 const composerForm = document.getElementById('composer');
 const composerInput = document.getElementById('composer-input');
 const composerSend = document.getElementById('composer-send');
-const teamPanel = document.getElementById('team-panel');
+const teamWindow = document.getElementById('team-window');
+const teamBar = teamWindow.querySelector('.fw-bar');
 const teamLog = document.getElementById('team-log');
-const teamToggle = document.getElementById('team-toggle');
-const teamClose = document.getElementById('team-close');
+const teamDraft = document.getElementById('team-draft');
+const windowMin = document.getElementById('fw-min');
 const dossierList = document.getElementById('dossier-list');
 
 function version() {
@@ -730,6 +736,7 @@ function recordEvidence(key, value, time, bubble, instant) {
   p.evidence[key] = { value, chat: story.chats[run.chatIndex].user, time };
   saveState();
   renderDossier(key);
+  notifyWindow('dossier');
   if (!instant) stampEvidence(bubble, key);
   fireTrigger(`evidence:${key}`, time, instant);
 }
@@ -807,17 +814,45 @@ function playNextTeam() {
     team.current = null;
     return;
   }
-  const messages = story.team[item.id].messages;
-  team.current = { messages, times: teamTimes(item), shown: 0 };
+  team.current = { messages: story.team[item.id].messages, times: teamTimes(item), shown: 0 };
+  playTeamMessage(TEAM_LEAD);
+}
 
-  let at = TEAM_LEAD;
-  messages.forEach(m => {
-    const wait = messageWait(m);
-    if (wait >= TYPING_MIN) teamSchedule(() => showTeamTyping(m.sender), at + wait * TYPING_START);
-    at += wait;
-    teamSchedule(showNextTeamMessage, at);
-  });
-  if (!messages.length) playNextTeam();
+// One message at a time: the partner's come after a typing indicator; the
+// agent's are typed letter by letter in the window's input line, then sent
+function playTeamMessage(lead = 0) {
+  const current = team.current;
+  team.timers = [];
+  if (current.shown === current.messages.length) {
+    playNextTeam();
+    return;
+  }
+  const m = current.messages[current.shown];
+  const wait = messageWait(m);
+  if (m.sender === 'agent') {
+    teamSchedule(() => typeDraft(plainText(m.message), 1), lead + Math.min(wait * TYPING_START, 1200));
+    return;
+  }
+  if (wait >= TYPING_MIN) teamSchedule(() => showTeamTyping(m.sender), lead + wait * TYPING_START);
+  teamSchedule(showNextTeamMessage, lead + wait);
+}
+
+function typeDraft(text, count) {
+  teamDraft.textContent = text.slice(0, count);
+  teamWindow.classList.add('drafting');
+  if (count === text.length) {
+    teamSchedule(showNextTeamMessage, DRAFT_SEND);
+    return;
+  }
+  // a little irregular, with a breath after punctuation
+  const pause = /[.,;:?!]/.test(text[count - 1]) ? 180 : 0;
+  teamSchedule(() => typeDraft(text, count + 1),
+               Math.max(15, randomNormal(DRAFT_CHAR, DRAFT_CHAR / 3)) + pause);
+}
+
+function clearDraft() {
+  teamDraft.textContent = '';
+  teamWindow.classList.remove('drafting');
 }
 
 function teamSchedule(fn, ms) {
@@ -826,33 +861,33 @@ function teamSchedule(fn, ms) {
 
 function showNextTeamMessage() {
   const current = team.current;
-  appendTeamMessage(current.messages[current.shown], current.times[current.shown], true);
+  clearDraft();
+  appendTeamMessage(current.messages[current.shown], current.times[current.shown], 'live');
   current.shown++;
-  if (current.shown === current.messages.length) {
-    team.timers = [];
-    playNextTeam();
-  }
+  playTeamMessage();
 }
 
 // Show at once everything still pending in the team channel
 function flushTeam() {
   team.timers.forEach(clearTimeout);
   team.timers = [];
+  clearDraft();
   const current = team.current;
   if (current) {
     while (current.shown < current.messages.length) {
-      appendTeamMessage(current.messages[current.shown], current.times[current.shown], false);
+      appendTeamMessage(current.messages[current.shown], current.times[current.shown], 'flush');
       current.shown++;
     }
   }
   team.queue.splice(0).forEach(item => {
     const times = teamTimes(item);
-    story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], false));
+    story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], 'flush'));
   });
   team.current = null;
 }
 
-function appendTeamMessage(m, time, live) {
+// mode: "live" (animated), "flush" (shown at once) or "restore" (saved progress)
+function appendTeamMessage(m, time, mode) {
   removeTeamTyping();
   const line = document.createElement('div');
   line.className = `team-msg ${m.sender}`;
@@ -861,11 +896,9 @@ function appendTeamMessage(m, time, live) {
   const stick = teamLog.scrollHeight - teamLog.scrollTop - teamLog.clientHeight <= SCROLL_SLACK;
   teamLog.appendChild(line);
   if (stick) teamLog.scrollTop = teamLog.scrollHeight;
-  if (live) {
-    line.classList.add('live');
-    notifyTeam();
-  }
-  applyTeamEffects(m, live);
+  if (mode === 'live') line.classList.add('live');
+  if (mode !== 'restore') notifyWindow('team');
+  applyTeamEffects(m, mode === 'live');
 }
 
 // A team message can verify a piece of evidence and/or order the intervention
@@ -905,60 +938,159 @@ function renderTeamFromState() {
   teamLog.replaceChildren();
   langProgress().fired.forEach(item => {
     const times = teamTimes(item);
-    story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], false));
+    story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], 'restore'));
   });
   renderDossier();
   teamLog.scrollTop = teamLog.scrollHeight;
   document.getElementById('team-sub').textContent =
     [story.case.agent, story.case.partner].filter(Boolean).join(' ↔ ');
   document.getElementById('dossier-file').textContent = story.case.file || '';
+  document.getElementById('fw-prompt').textContent = `${senderName('agent')}>`;
 }
 
-// On small screens the panel is a drawer: count what arrives while closed
-function notifyTeam() {
-  if (!isDrawer() || teamPanel.classList.contains('open')) return;
-  team.unread++;
-  updateTeamToggle();
-}
+// ---------------------------------------------------------------------------
+// Floating window: the agent's own tool, over the site (investigation version)
+// ---------------------------------------------------------------------------
 
-function isDrawer() {
-  return window.matchMedia('(max-width: 999px)').matches;
-}
-
-function updateTeamToggle() {
-  const badge = teamToggle.querySelector('.team-badge');
-  badge.textContent = team.unread ? String(team.unread) : '';
-  teamToggle.classList.toggle('unread', team.unread > 0);
-}
-
-function setDrawer(open) {
-  teamPanel.classList.toggle('open', open);
-  teamToggle.setAttribute('aria-expanded', String(open));
-  if (open) {
-    team.unread = 0;
-    updateTeamToggle();
-    teamLog.scrollTop = teamLog.scrollHeight;
-    teamClose.focus();
-  } else {
-    teamToggle.focus();
-  }
-}
-
-teamToggle.addEventListener('click', () => setDrawer(!teamPanel.classList.contains('open')));
-teamClose.addEventListener('click', () => setDrawer(false));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && teamPanel.classList.contains('open')) setDrawer(false);
-});
-
-// Show the panel (and its toggle) only during a session of this version
-function updatePanel() {
+// Show it only during a session of this version
+function updateWindow() {
   const visible = isAgent() && loggedIn && !introPending;
-  teamPanel.hidden = !visible;
-  teamToggle.hidden = !visible;
+  const wasHidden = teamWindow.hidden;
+  teamWindow.hidden = !visible;
   composerForm.hidden = !visible;
-  document.body.classList.toggle('show-panel', visible);
-  if (!visible) teamPanel.classList.remove('open');
+  document.body.classList.toggle('agent-session', visible);
+  if (visible && wasHidden) restoreWindow();
 }
+
+function setTab(tab) {
+  fw.tab = tab;
+  teamWindow.querySelectorAll('.fw-tab').forEach(button => {
+    const selected = button.dataset.tab === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  });
+  document.getElementById('team-pane').hidden = tab !== 'team';
+  document.getElementById('dossier-pane').hidden = tab !== 'dossier';
+  if (tab === 'team') teamLog.scrollTop = teamLog.scrollHeight;
+  clearUnread();
+}
+
+function setMinimized(minimized) {
+  fw.minimized = minimized;
+  teamWindow.classList.toggle('minimized', minimized);
+  windowMin.setAttribute('aria-expanded', String(!minimized));
+  windowMin.setAttribute('aria-label', minimized ? ui().restore : ui().minimize);
+  clearUnread();
+  placeWindow(fw.x, fw.y);
+  saveWindow();
+}
+
+// Count what arrives where the player is not looking
+function notifyWindow(tab) {
+  if (!fw.minimized && fw.tab === tab) return;
+  fw.unread[tab]++;
+  updateBadges();
+  const button = teamWindow.querySelector(`.fw-tab[data-tab="${tab}"]`);
+  button.classList.remove('ping');
+  void button.offsetWidth; // restart the animation
+  button.classList.add('ping');
+}
+
+function clearUnread() {
+  if (!fw.minimized) fw.unread[fw.tab] = 0;
+  updateBadges();
+}
+
+function updateBadges() {
+  teamWindow.querySelectorAll('.fw-tab').forEach(button => {
+    const count = fw.unread[button.dataset.tab];
+    button.querySelector('.fw-count').textContent = count ? String(count) : '';
+  });
+  const total = fw.unread.team + fw.unread.dossier;
+  document.getElementById('fw-badge').textContent = fw.minimized && total ? String(total) : '';
+}
+
+// Keep the window inside the viewport (default: top right, over the chat)
+function placeWindow(x, y) {
+  const width = teamWindow.offsetWidth;
+  const height = teamWindow.offsetHeight;
+  if (x === null || y === null) {
+    x = window.innerWidth - width - 24;
+    y = window.innerWidth <= 700 ? window.innerHeight - height - 150 : 24;
+  }
+  fw.x = Math.round(Math.min(Math.max(x, WINDOW_MARGIN), window.innerWidth - width - WINDOW_MARGIN));
+  fw.y = Math.round(Math.min(Math.max(y, WINDOW_MARGIN), window.innerHeight - height - WINDOW_MARGIN));
+  teamWindow.style.left = `${fw.x}px`;
+  teamWindow.style.top = `${fw.y}px`;
+}
+
+// Position and minimized state are a per-viewer convenience
+function restoreWindow() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(WINDOW_KEY));
+  } catch (e) { /* storage unavailable or corrupt */ }
+  const valid = saved && typeof saved.x === 'number' && typeof saved.y === 'number';
+  fw.x = valid ? saved.x : null;
+  fw.y = valid ? saved.y : null;
+  // on phones it starts minimized, so the chat is visible
+  setMinimized(saved && typeof saved.minimized === 'boolean'
+    ? saved.minimized : window.innerWidth <= 700);
+  setTab(fw.tab);
+}
+
+function saveWindow() {
+  try {
+    localStorage.setItem(WINDOW_KEY, JSON.stringify({ x: fw.x, y: fw.y, minimized: fw.minimized }));
+  } catch (e) { /* storage unavailable */ }
+}
+
+// Drag it by its title bar
+let drag = null;
+teamBar.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || event.target.closest('button')) return;
+  drag = { id: event.pointerId, dx: event.clientX - fw.x, dy: event.clientY - fw.y };
+  teamBar.setPointerCapture(event.pointerId);
+  teamWindow.classList.add('dragging');
+  event.preventDefault();
+});
+teamBar.addEventListener('pointermove', event => {
+  if (drag && event.pointerId === drag.id) placeWindow(event.clientX - drag.dx, event.clientY - drag.dy);
+});
+function endDrag(event) {
+  if (!drag || event.pointerId !== drag.id) return;
+  drag = null;
+  teamWindow.classList.remove('dragging');
+  saveWindow();
+}
+teamBar.addEventListener('pointerup', endDrag);
+teamBar.addEventListener('pointercancel', endDrag);
+teamBar.addEventListener('dblclick', event => {
+  if (!event.target.closest('button')) setMinimized(!fw.minimized);
+});
+windowMin.addEventListener('click', () => setMinimized(!fw.minimized));
+
+teamWindow.querySelector('.fw-tabs').addEventListener('click', event => {
+  const button = event.target.closest('.fw-tab');
+  if (button) setTab(button.dataset.tab);
+});
+// Arrow keys move between the tabs
+teamWindow.querySelector('.fw-tabs').addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const next = fw.tab === 'team' ? 'dossier' : 'team';
+  setTab(next);
+  teamWindow.querySelector(`.fw-tab[data-tab="${next}"]`).focus();
+});
+teamWindow.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !fw.minimized) {
+    setMinimized(true);
+    windowMin.focus();
+  }
+});
+teamWindow.addEventListener('animationend', event => event.target.classList.remove('ping'));
+window.addEventListener('resize', () => {
+  if (!teamWindow.hidden) placeWindow(fw.x, fw.y);
+});
 
 // ---------------------------------------------------------------------------
 // Finale: the agent steps into the last chat (investigation version)
@@ -1045,10 +1177,7 @@ function setComposer(state) {
     composer.onSend = null;
     composerInput.value = '';
   }
-  const t = ui();
-  if (!t.observer) return;
-  composerInput.placeholder = { observer: t.observer, prompt: t.write, waiting: t.waiting,
-                                closed: t.closed }[state];
+  composerInput.placeholder = active ? ui().write || '' : '';
 }
 
 function promptPlayer(text, onSend) {
@@ -1224,7 +1353,7 @@ async function startSession() {
   story = loaded;
   clampProgress();
   buildSidebar();
-  updatePanel();
+  updateWindow();
   if (!isAgent()) return;
   setComposer('observer');
   renderTeamFromState();
@@ -1240,6 +1369,12 @@ function renderCurrentState() {
   document.body.classList.add('logged-in');
   log.replaceChildren();
   startSession();
+}
+
+// Shortcut: open the page with ?reset to wipe saved progress and start over
+if (new URLSearchParams(location.search).has('reset')) {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+  history.replaceState(null, '', location.pathname + location.hash);
 }
 
 loadState();
