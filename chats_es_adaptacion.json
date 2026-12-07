@@ -362,7 +362,7 @@
       { "sender": "z", "message": "ya no lo se, estoy cansado, no me acuerdo" },
       { "sender": "aredshadow", "message": "..." },
       { "sender": "aredshadow", "message": "ok chao" },
-      { "sender": "admin", "message": "aredshadow has signed off", "delay":1000}
+      { "sender": "admin", "message": "aredshadow se ha desconectado", "delay":1000}
     ],
     [
       { "sender": "i", "message": "¿Cuál es tu color favorito, z?" },
