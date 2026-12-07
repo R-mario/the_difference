@@ -18,7 +18,36 @@
     <div id="chat-content">
       <div id="chat-messages" role="log" aria-live="polite" tabindex="-1"></div>
       <button type="button" id="skip-button" class="skip-button" hidden>Saltar</button>
+
+      <!-- Investigation version: read-only while observing, typed in the finale -->
+      <form id="composer" class="composer" data-state="observer" hidden>
+        <span class="composer-lock" aria-hidden="true"></span>
+        <input type="text" id="composer-input" aria-label="Mensaje" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+        <button type="submit" id="composer-send" class="composer-send" disabled>Enviar</button>
+      </form>
     </div>
+
+    <!-- Investigation version: team channel and dossier -->
+    <aside id="team-panel" class="team-panel" aria-label="Canal seguro y expediente" hidden>
+      <section class="panel-section panel-team">
+        <header class="panel-head">
+          <h2 class="panel-title">Canal seguro</h2>
+          <span id="team-sub" class="panel-sub"></span>
+          <button type="button" id="team-close" class="panel-close" aria-label="Cerrar el canal"></button>
+        </header>
+        <div id="team-log" class="team-log" role="log" aria-live="polite" tabindex="0"></div>
+      </section>
+      <section class="panel-section panel-dossier">
+        <header class="panel-head">
+          <h2 class="panel-title">Expediente</h2>
+          <span id="dossier-file" class="panel-sub"></span>
+        </header>
+        <ol id="dossier-list" class="dossier-list"></ol>
+      </section>
+    </aside>
+    <button type="button" id="team-toggle" class="team-toggle" aria-expanded="false" aria-controls="team-panel" hidden>
+      Canal <span class="team-badge"></span>
+    </button>
   </div>
 
   <!-- Login form, cloned into #chat-messages by script.js (texts are translated there) -->
@@ -29,6 +58,7 @@
         <select id="language-select" aria-label="Versión">
           <option value="es" lang="es">Español · adaptación</option>
           <option value="en" lang="en">English · original</option>
+          <option value="inv" lang="es">Español · investigación</option>
         </select>
         <input type="text" id="username" autocomplete="off" autocapitalize="off" spellcheck="false" required>
         <input type="password" id="password" required>

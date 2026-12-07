@@ -2,38 +2,54 @@
 // Configuration
 // ---------------------------------------------------------------------------
 
-// Per language: the conversations file, the sidebar entries and the UI texts.
-// users[i] is the sidebar label for chats[i]; users[0] is the title.
+// One entry per version, picked on the login screen and fixed afterwards:
+// its data file, the sidebar title, the login credentials and the UI texts.
 //
-// The chat order differs between languages (the Spanish adaptation reorders
-// and replaces some conversations: ES has user11344 where EN has surpr, and
-// flickspirals comes later), so the same index is not the same conversation
-// in both files. Progress (unlocked and read chats)
-// is therefore stored per language. The version (language) is picked on the
-// login screen and cannot be changed afterwards, except by starting over.
-// The session (logged in or not) and the chosen language are global.
+// Classic versions (es, en) load a plain list of chats and take the sidebar
+// labels from `users` (users[i - 1] is the label of chat i; chat 0 is z's
+// first "???", shown during the login). The chat order differs between them
+// (the Spanish adaptation reorders and replaces some conversations: ES has
+// user11344 where EN has surpr, and flickspirals comes later), so the same
+// index is not the same conversation in both files.
+//
+// The investigation version (`agent: true`) loads a whole case file: the
+// chats with their sidebar labels, the evidence, the team channel, the
+// archived chats and the interactive finale (see README).
+//
+// Progress is stored per version. The session (logged in or not) and the
+// chosen version are global.
+const UI_ES = {
+  language: 'Versión',
+  loginTitle: 'Iniciar sesión',
+  username: 'Usuario',
+  password: 'Contraseña',
+  loginButton: 'Entrar',
+  loginError: 'Usuario o contraseña incorrectos.',
+  starting: 'Iniciando servidor',
+  typing: 'está escribiendo',
+  skip: 'Saltar',
+  loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
+};
+
 const LANGS = {
   es: {
+    htmlLang: 'es',
     file: 'chats_es_adaptacion.json',
-    users: ['La diferencia', 'jvicehan', 'bleepening', 'user11344', 'pimpimq',
-            'flickspirals', 'yottagod', 'hazygun', 'aredshadow', 'i'],
-    ui: {
-      language: 'Versión',
-      loginTitle: 'Iniciar sesión',
-      username: 'Usuario',
-      password: 'Contraseña',
-      loginButton: 'Entrar',
-      loginError: 'Usuario o contraseña incorrectos.',
-      starting: 'Iniciando servidor',
-      typing: 'está escribiendo',
-      skip: 'Saltar',
-      loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
-    },
+    title: 'La diferencia',
+    users: ['jvicehan', 'bleepening', 'user11344', 'pimpimq', 'flickspirals',
+            'yottagod', 'hazygun', 'aredshadow', 'i'],
+    credentials: { username: 'i', password: 'z' },
+    hint: 'u:i;p:z',
+    ui: UI_ES,
   },
   en: {
+    htmlLang: 'en',
     file: 'chats.json',
-    users: ['The Difference', 'jvicehan', 'bleepening', 'flickspirals', 'pimpimq',
-            'yottagod', 'surpr', 'hazygun', 'aredshadow', 'i'],
+    title: 'The Difference',
+    users: ['jvicehan', 'bleepening', 'flickspirals', 'pimpimq', 'yottagod',
+            'surpr', 'hazygun', 'aredshadow', 'i'],
+    credentials: { username: 'i', password: 'z' },
+    hint: 'u:i;p:z',
     ui: {
       language: 'Version',
       loginTitle: 'Log in',
@@ -47,10 +63,33 @@ const LANGS = {
       loadError: 'The conversations could not be loaded. Reload the page to try again.',
     },
   },
+  inv: {
+    htmlLang: 'es',
+    file: 'investigacion_es.json',
+    agent: true,
+    title: 'La diferencia · admin',
+    credentials: { username: 'admin', password: 'z' },
+    hint: 'u:admin;p:z',
+    ui: {
+      ...UI_ES,
+      loginTitle: 'Acceso restringido',
+      starting: 'Accediendo como admin',
+      observer: 'Modo observador · solo lectura',
+      write: 'Escribe…',
+      waiting: 'Esperando…',
+      closed: 'Conexión cerrada',
+      dossierEmpty: 'Sin datos todavía.',
+      unverified: 'sin verificar',
+      recorded: 'Registrado',
+      archived: 'Archivados',
+      locked: 'Archivo cifrado',
+      lockedText: 'Acceso denegado. Este registro requiere una clave de nivel superior.',
+      close: 'Cerrar',
+    },
+  },
 };
 const DEFAULT_LANG = 'es';
 const STORAGE_KEY = 'the-difference';
-const CREDENTIALS = { username: 'i', password: 'z' };
 
 // Fictional clock, in seconds since midnight. Each chat starts CHAT_GAP after
 // the previous one ends, and messages advance it by their mean delay, so the
@@ -61,6 +100,12 @@ const CHAT_GAP = 41 * 60;
 const TYPING_MIN = 500;      // waits shorter than this (ms) get no typing indicator
 const TYPING_START = 0.3;    // fraction of the wait before the indicator appears
 const SCROLL_SLACK = 80;     // px from the bottom that still count as "at the bottom"
+const TEAM_LEAD = 1500;      // ms before the team reacts to a trigger
+const REVEAL_STEP = 3;       // characters of the script revealed per key press
+const CLOSING_PAUSE = 3000;  // ms between the end of the finale and the closing screen
+
+// Evidence markup inside a message: {{key|text}}
+const EVIDENCE_RE = /\{\{([\w-]+)\|([^}]*)\}\}/g;
 
 // ---------------------------------------------------------------------------
 // State
@@ -68,25 +113,48 @@ const SCROLL_SLACK = 80;     // px from the bottom that still count as "at the b
 
 let lang = DEFAULT_LANG;
 let loggedIn = false;
-let progress = {};          // lang -> { unlocked: highest visible chat, read: [chat indexes] }
+let progress = {};          // version -> { unlocked, read, evidence, fired, intervened }
 let introPending = false;   // logged in, but the login animation is still running
+let story = null;           // data of the current version, once loaded (see loadStory)
 let activeChat = null;      // index of the chat being shown
-let run = null;             // chat being animated: { chatIndex, messages, times, shown, finished }
+let activeArchived = null;  // index of the archived chat being shown
+let run = null;             // chat being animated: { chatIndex, messages, times, shown, finished, ... }
 let runId = 0;              // identifies the current run, to discard stale ones
 let timers = [];            // pending timeouts of the current run
-const chatsCache = {};      // lang -> parsed chats
+const storyCache = {};      // version -> story
+
+// Investigation version only
+const team = { queue: [], timers: [], current: null, unread: 0 };
+let verified = {};          // evidence key -> { status, tone }, from the team messages shown
+const composer = { target: '', revealed: 0, onSend: null };
 
 const chatList = document.getElementById('chat-links');
 const scroller = document.getElementById('chat-content');
 const log = document.getElementById('chat-messages');
 const skipButton = document.getElementById('skip-button');
+const composerForm = document.getElementById('composer');
+const composerInput = document.getElementById('composer-input');
+const composerSend = document.getElementById('composer-send');
+const teamPanel = document.getElementById('team-panel');
+const teamLog = document.getElementById('team-log');
+const teamToggle = document.getElementById('team-toggle');
+const teamClose = document.getElementById('team-close');
+const dossierList = document.getElementById('dossier-list');
+
+function version() {
+  return LANGS[lang];
+}
 
 function ui() {
-  return LANGS[lang].ui;
+  return version().ui;
+}
+
+function isAgent() {
+  return Boolean(story && story.agent);
 }
 
 function lastChatIndex() {
-  return LANGS[lang].users.length - 1;
+  return story.chats.length - 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -94,8 +162,12 @@ function lastChatIndex() {
 // ---------------------------------------------------------------------------
 
 function langProgress() {
-  if (!progress[lang]) progress[lang] = { unlocked: 1, read: [] };
+  if (!progress[lang]) progress[lang] = emptyProgress();
   return progress[lang];
+}
+
+function emptyProgress() {
+  return { unlocked: 1, read: [], evidence: {}, fired: [], intervened: false };
 }
 
 function isRead(index) {
@@ -113,17 +185,31 @@ function loadState() {
   loggedIn = saved.loggedIn === true;
   Object.keys(LANGS).forEach(code => {
     const p = saved.progress && saved.progress[code];
-    if (!p) return;
-    const last = LANGS[code].users.length - 1;
-    const read = Array.isArray(p.read)
-      ? p.read.filter(i => Number.isInteger(i) && i >= 1 && i <= last)
-      : [];
+    if (!p || typeof p !== 'object') return;
+    const read = Array.isArray(p.read) ? p.read.filter(i => Number.isInteger(i) && i >= 1) : [];
     // A read chat always unlocks the next one, even if the page was closed
-    // during the pause before the unlock
+    // during the pause before the unlock (clamped once the chats are loaded)
     const unlocked = Math.max(Number.isInteger(p.unlocked) ? p.unlocked : 1,
                               ...read.map(i => i + 1));
-    progress[code] = { unlocked: Math.min(unlocked, last), read };
+    progress[code] = {
+      unlocked,
+      read,
+      evidence: p.evidence && typeof p.evidence === 'object' ? p.evidence : {},
+      fired: Array.isArray(p.fired)
+        ? p.fired.filter(f => f && Number.isInteger(f.id) && typeof f.time === 'number')
+        : [],
+      intervened: p.intervened === true,
+    };
   });
+}
+
+// Drop what does not fit the loaded chats (e.g. after editing the JSON)
+function clampProgress() {
+  const p = langProgress();
+  const last = lastChatIndex();
+  p.read = p.read.filter(i => i <= last);
+  p.unlocked = Math.min(Math.max(p.unlocked, 1), last);
+  p.fired = p.fired.filter(f => f.id < story.team.length);
 }
 
 function saveState() {
@@ -147,70 +233,171 @@ function markRead(index) {
 }
 
 // ---------------------------------------------------------------------------
+// Story data
+// ---------------------------------------------------------------------------
+
+// Story of the current version, or null if it could not be loaded:
+// { agent, chats: [{ user, messages, finale }], case, evidence, team, archived }
+async function loadStory() {
+  const code = lang;
+  if (storyCache[code]) return storyCache[code];
+  const { file } = LANGS[code];
+  try {
+    const response = await fetch(file);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    storyCache[code] = normalizeStory(LANGS[code], await response.json());
+    return storyCache[code];
+  } catch (error) {
+    console.error(`Error loading ${file}:`, error);
+    return null;
+  }
+}
+
+function normalizeStory(v, data) {
+  if (!v.agent) {
+    if (!Array.isArray(data)) throw new Error('unexpected format');
+    return {
+      agent: false,
+      chats: data.map((messages, i) => ({ user: i ? v.users[i - 1] : null, messages, finale: null })),
+      case: {}, evidence: {}, team: [], archived: [],
+    };
+  }
+  if (!data || !Array.isArray(data.chats)) throw new Error('unexpected format');
+  return {
+    agent: true,
+    chats: data.chats.map(c => ({
+      user: c.user || null,
+      messages: Array.isArray(c.messages) ? c.messages : [],
+      finale: Array.isArray(c.finale) ? c.finale : null,
+    })),
+    case: data.case || {},
+    evidence: data.evidence || {},
+    team: Array.isArray(data.team) ? data.team : [],
+    archived: Array.isArray(data.archived) ? data.archived : [],
+  };
+}
+
+// Display name of a sender: "agent" and "partner" are the case's agents
+function senderName(sender) {
+  if (sender === 'agent') return (story && story.case.agent) || 'agent';
+  if (sender === 'partner') return (story && story.case.partner) || 'partner';
+  return sender;
+}
+
+// Split a text with evidence markup into [{ text, key? }]
+function parseText(text) {
+  const parts = [];
+  let last = 0;
+  for (const match of text.matchAll(EVIDENCE_RE)) {
+    if (match.index > last) parts.push({ text: text.slice(last, match.index) });
+    parts.push({ text: match[2], key: match[1] });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}
+
+function plainText(text) {
+  return text.replace(EVIDENCE_RE, '$2');
+}
+
+// ---------------------------------------------------------------------------
 // Sidebar
 // ---------------------------------------------------------------------------
 
 function buildSidebar() {
-  const [title, ...names] = LANGS[lang].users;
   const heading = document.createElement('h1');
   heading.className = 'sidebar-title';
-  heading.textContent = title;
+  heading.textContent = version().title;
   chatList.replaceChildren(heading);
+  if (!story) return;
 
-  names.forEach((name, i) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'chat-link hidden';
-    button.dataset.chat = i + 1;
-    button.textContent = name;
-    chatList.appendChild(button);
+  story.chats.forEach((chat, i) => {
+    if (i === 0) return; // z's first "???", shown during the login
+    chatList.appendChild(sidebarButton(chat.user, { chat: i }));
   });
+
+  if (story.archived.length) {
+    const label = document.createElement('p');
+    label.className = 'sidebar-section hidden';
+    label.textContent = ui().archived;
+    chatList.appendChild(label);
+    story.archived.forEach((entry, i) => {
+      const button = sidebarButton(entry.user, { archived: i });
+      button.classList.add('archived');
+      if (!Array.isArray(entry.messages)) button.classList.add('locked');
+      if (entry.date) button.appendChild(createSpan('chat-date', entry.date));
+      chatList.appendChild(button);
+    });
+  }
   updateSidebar();
+}
+
+function sidebarButton(label, data) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chat-link hidden';
+  Object.assign(button.dataset, data);
+  button.appendChild(createSpan('chat-name', label));
+  return button;
 }
 
 function updateSidebar() {
   const finale = document.body.classList.contains('finale');
+  const session = loggedIn && !introPending && !finale && story !== null;
   const { unlocked, read } = langProgress();
   chatList.querySelectorAll('.chat-link').forEach(button => {
-    const index = Number(button.dataset.chat);
-    const visible = loggedIn && !introPending && !finale && index <= unlocked;
-    const active = index === activeChat;
-    button.classList.toggle('show', visible);
-    button.classList.toggle('hidden', !visible);
+    const archived = button.dataset.archived !== undefined;
+    const index = Number(archived ? button.dataset.archived : button.dataset.chat);
+    const visible = session && (archived || index <= unlocked);
+    const active = archived ? index === activeArchived : index === activeChat;
+    const done = !archived && read.includes(index);
+    setVisible(button, visible);
     button.classList.toggle('active', active);
-    button.classList.toggle('read', read.includes(index));
-    button.classList.toggle('new', visible && !active && !read.includes(index));
-    button.tabIndex = visible ? 0 : -1;
-    button.toggleAttribute('aria-hidden', !visible);
+    button.classList.toggle('read', done);
+    button.classList.toggle('new', !archived && visible && !active && !done);
     if (active) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
   });
+  const section = chatList.querySelector('.sidebar-section');
+  if (section) section.classList.toggle('hidden', !session);
+}
+
+function setVisible(button, visible) {
+  button.classList.toggle('show', visible);
+  button.classList.toggle('hidden', !visible);
+  button.tabIndex = visible ? 0 : -1;
+  button.toggleAttribute('aria-hidden', !visible);
 }
 
 chatList.addEventListener('click', event => {
   const button = event.target.closest('.chat-link');
-  if (button) openChat(Number(button.dataset.chat));
+  if (!button) return;
+  if (button.dataset.archived !== undefined) openArchived(Number(button.dataset.archived));
+  else openChat(Number(button.dataset.chat));
 });
 
 // ---------------------------------------------------------------------------
-// Language
+// Version (language)
 // ---------------------------------------------------------------------------
 
-function applyLanguage() {
-  document.documentElement.lang = lang;
+function applyVersion() {
+  document.documentElement.lang = version().htmlLang;
   skipButton.textContent = ui().skip;
+  story = storyCache[lang] || null;
+  document.body.classList.toggle('mode-agent', Boolean(version().agent));
   buildSidebar();
 }
 
-// The version (language) is chosen on the login screen and is fixed once
-// logged in: the selector only exists there
+// The version is chosen on the login screen and is fixed once logged in:
+// the selector only exists there
 function onVersionChange(event) {
   const code = event.target.value;
   if (!(code in LANGS) || loggedIn) return;
   const typed = readLoginInputs();
   lang = code;
   saveState();
-  applyLanguage();
+  applyVersion();
   renderLogin(typed);
   document.getElementById('language-select').focus();
 }
@@ -240,9 +427,11 @@ function stopRun() {
   if (run && run.finished && run.chatIndex < lastChatIndex()) unlock(run.chatIndex + 1);
   run = null;
   activeChat = null;
+  activeArchived = null;
   removeTyping();
   skipButton.hidden = true;
-  document.body.classList.remove('finale');
+  document.body.classList.remove('finale', 'intervening');
+  setComposer('observer');
   updateSidebar();
 }
 
@@ -267,7 +456,8 @@ function formatTime(seconds) {
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }
 
-// Append a message, grouping it with the previous one if it has the same sender
+// Append a message, grouping it with the previous one if it has the same
+// sender. Returns its bubble.
 function appendMessage({ sender, message }, time) {
   removeTyping();
   const prev = log.lastElementChild;
@@ -283,18 +473,29 @@ function appendMessage({ sender, message }, time) {
   const bubble = document.createElement('div');
   bubble.className = 'message';
   if (!grouped && sender !== 'z' && sender !== 'admin') {
-    bubble.appendChild(createSpan('message-sender', sender));
+    bubble.appendChild(createSpan('message-sender', senderName(sender)));
   }
-  bubble.appendChild(createSpan('message-text', message));
-  if (sender !== 'admin') {
-    const clock = document.createElement('time');
-    clock.className = 'message-time';
-    clock.textContent = formatTime(time);
-    clock.dateTime = clock.textContent;
-    bubble.appendChild(clock);
-  }
+  bubble.appendChild(richText('message-text', message));
+  if (sender !== 'admin') bubble.appendChild(createTime('message-time', time));
   container.appendChild(bubble);
   log.appendChild(container);
+  return bubble;
+}
+
+// A span with the text, its evidence fragments wrapped in .evidence
+function richText(className, text) {
+  const span = document.createElement('span');
+  span.className = className;
+  parseText(text).forEach(part => {
+    if (!part.key) {
+      span.append(part.text);
+      return;
+    }
+    const mark = createSpan('evidence', part.text);
+    mark.dataset.evidence = part.key;
+    span.appendChild(mark);
+  });
+  return span;
 }
 
 function createSpan(className, text) {
@@ -304,18 +505,30 @@ function createSpan(className, text) {
   return span;
 }
 
+function createTime(className, seconds) {
+  const clock = document.createElement('time');
+  clock.className = className;
+  clock.textContent = formatTime(seconds);
+  clock.dateTime = clock.textContent;
+  return clock;
+}
+
 // Hidden from screen readers: the log would announce every indicator
-function showTyping(sender) {
-  removeTyping();
+function typingIndicator(className, sender) {
   const indicator = document.createElement('div');
-  indicator.classList.add('typing-indicator', sender);
+  indicator.classList.add(className, sender);
   indicator.setAttribute('aria-hidden', 'true');
   const dots = createSpan('typing-dots', '');
   dots.append(document.createElement('span'), document.createElement('span'),
               document.createElement('span'));
-  indicator.append(createSpan('typing-name', sender), ' ',
+  indicator.append(createSpan('typing-name', senderName(sender)), ' ',
                    createSpan('typing-label', ui().typing), dots);
-  keepAtBottom(() => log.appendChild(indicator));
+  return indicator;
+}
+
+function showTyping(sender) {
+  removeTyping();
+  keepAtBottom(() => log.appendChild(typingIndicator('typing-indicator', sender)));
 }
 
 function removeTyping() {
@@ -335,55 +548,35 @@ function showLoadError() {
 // Chats
 // ---------------------------------------------------------------------------
 
-// Parsed chats of the current language, or null if they could not be loaded
-async function fetchChats() {
-  const code = lang;
-  if (chatsCache[code]) return chatsCache[code];
-  try {
-    const response = await fetch(LANGS[code].file);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const chats = await response.json();
-    if (!Array.isArray(chats)) throw new Error('unexpected format');
-    chatsCache[code] = chats;
-    return chats;
-  } catch (error) {
-    console.error(`Error loading ${LANGS[code].file}:`, error);
-    return null;
-  }
+// Every line of a chat: its messages, then its finale (if any)
+function chatLines(chat) {
+  return chat.finale ? chat.messages.concat(chat.finale) : chat.messages;
 }
 
-// Fictional time (seconds since midnight) of each message of a chat
-function chatTimes(chats, chatIndex) {
+// Fictional time (seconds since midnight) of each line of a chat
+function chatTimes(chatIndex) {
   let t = CLOCK_START;
   for (let c = 0; c < chatIndex; c++) {
-    chats[c].forEach(m => { t += messageWait(m, true) / 1000; });
+    chatLines(story.chats[c]).forEach(m => { t += messageWait(m, true) / 1000; });
     t += CHAT_GAP;
   }
-  return chats[chatIndex].map(m => (t += messageWait(m, true) / 1000));
+  return chatLines(story.chats[chatIndex]).map(m => (t += messageWait(m, true) / 1000));
 }
 
 // Open the chat with the given index (the same index as its sidebar entry).
 // Read chats are shown at once; new ones are animated and can be skipped.
-async function openChat(chatIndex) {
+function openChat(chatIndex) {
   if (run && run.chatIndex === chatIndex && !run.finished) return;
   stopRun();
-  const myRun = runId;
-
-  const chats = await fetchChats();
-  if (myRun !== runId) return; // something else was requested meanwhile
-  if (!chats) {
-    showLoadError();
-    return;
-  }
-  const messages = chats[chatIndex];
-  if (!messages) return;
+  const chat = story.chats[chatIndex];
+  if (!chat) return;
 
   activeChat = chatIndex;
-  const times = chatTimes(chats, chatIndex);
+  const times = chatTimes(chatIndex);
   log.replaceChildren();
 
   if (isRead(chatIndex)) {
-    messages.forEach((m, i) => appendMessage(m, times[i]));
+    chatLines(chat).forEach((m, i) => appendMessage(m, times[i]));
     scroller.scrollTop = 0;
     updateSidebar();
     return;
@@ -394,12 +587,14 @@ async function openChat(chatIndex) {
     document.body.classList.add('finale');
     log.focus({ preventScroll: true });
   }
-  run = { chatIndex, messages, times, shown: 0, finished: false };
+  run = { chatIndex, messages: chat.messages, times, shown: 0, finished: false,
+          awaitingFinale: false, finale: null };
   skipButton.hidden = false;
   updateSidebar();
+  fireTrigger(`chat:${chatIndex}:start`, times[0] || CLOCK_START, false);
 
   let at = 0;
-  messages.forEach(m => {
+  chat.messages.forEach(m => {
     const wait = messageWait(m);
     if (m.sender !== 'admin' && wait >= TYPING_MIN) {
       schedule(() => showTyping(m.sender), at + wait * TYPING_START);
@@ -407,25 +602,37 @@ async function openChat(chatIndex) {
     at += wait;
     schedule(showNextMessage, at);
   });
+  if (!chat.messages.length) schedule(() => messagesDone(false), 0);
 }
 
 function showNextMessage() {
-  keepAtBottom(() => appendMessage(run.messages[run.shown], run.times[run.shown]));
+  const i = run.shown;
+  let bubble;
+  keepAtBottom(() => { bubble = appendMessage(run.messages[i], run.times[i]); });
   run.shown++;
-  if (run.shown === run.messages.length) finishRun(false);
+  onMessageShown(run.messages[i], run.times[i], bubble, false);
+  if (run && run.shown === run.messages.length) messagesDone(false);
 }
 
 // Show the rest of the current chat at once
 function skipRun() {
-  if (!run || run.finished) return;
+  if (!run || run.finished || run.shown === run.messages.length) return;
   cancelTimers();
   keepAtBottom(() => {
     while (run.shown < run.messages.length) {
-      appendMessage(run.messages[run.shown], run.times[run.shown]);
+      const i = run.shown;
+      const bubble = appendMessage(run.messages[i], run.times[i]);
       run.shown++;
+      onMessageShown(run.messages[i], run.times[i], bubble, true);
     }
   });
-  finishRun(true);
+  flushTeam();
+  messagesDone(true);
+  if (run && run.finale) {
+    // the player's turn will take the focus to the composer
+    log.focus({ preventScroll: true });
+    return;
+  }
   // The skip button is now hidden: move the focus to the chat just unlocked
   const next = chatList.querySelector('.chat-link.new');
   if (next) next.focus();
@@ -433,6 +640,18 @@ function skipRun() {
 }
 
 skipButton.addEventListener('click', skipRun);
+
+// Every message of the chat is shown: play its finale, or finish it
+function messagesDone(skipped) {
+  skipButton.hidden = true;
+  fireTrigger(`chat:${run.chatIndex}:end`, run.times[run.messages.length - 1] || CLOCK_START, skipped);
+  if (story.chats[run.chatIndex].finale) {
+    run.awaitingFinale = true;
+    maybeStartFinale();
+    return;
+  }
+  finishRun(skipped);
+}
 
 // The chat was read to the end: unlock the next one, or end the story
 function finishRun(skipped) {
@@ -447,6 +666,437 @@ function finishRun(skipped) {
 }
 
 // ---------------------------------------------------------------------------
+// Archived chats (investigation version)
+// ---------------------------------------------------------------------------
+
+// Locked entries show an "access denied" screen; entries with messages are
+// read-only transcripts
+function openArchived(index) {
+  stopRun();
+  const entry = story.archived[index];
+  if (!entry) return;
+  activeArchived = index;
+  updateSidebar();
+
+  if (Array.isArray(entry.messages)) {
+    log.replaceChildren();
+    let t = parseClock(entry.start);
+    entry.messages.forEach(m => appendMessage(m, (t += messageWait(m, true) / 1000)));
+    scroller.scrollTop = 0;
+    return;
+  }
+
+  const screen = document.createElement('div');
+  screen.className = 'locked-screen';
+  screen.setAttribute('role', 'status');
+  const icon = document.createElement('div');
+  icon.className = 'locked-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  const title = document.createElement('h2');
+  title.className = 'locked-title';
+  title.textContent = ui().locked;
+  const meta = createSpan('locked-meta', [entry.user, entry.date].filter(Boolean).join(' · '));
+  const text = document.createElement('p');
+  text.className = 'locked-text';
+  text.textContent = entry.note || ui().lockedText;
+  screen.append(icon, title, meta, text);
+  log.replaceChildren(screen);
+}
+
+// "HH:MM" -> seconds since midnight (00:00 if missing or malformed)
+function parseClock(text) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(text || '');
+  return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 : 0;
+}
+
+// ---------------------------------------------------------------------------
+// Evidence and dossier (investigation version)
+// ---------------------------------------------------------------------------
+
+// A chat message has just been shown: record its evidence and fire its cue
+function onMessageShown(message, time, bubble, instant) {
+  if (!isAgent()) return;
+  parseText(message.message).forEach(part => {
+    if (part.key) recordEvidence(part.key, part.text, time, bubble, instant);
+  });
+  if (message.cue) fireTrigger(`cue:${message.cue}`, time, instant);
+}
+
+// The first mention of each key goes to the dossier; later ones are only
+// highlighted
+function recordEvidence(key, value, time, bubble, instant) {
+  const p = langProgress();
+  if (p.evidence[key]) return;
+  p.evidence[key] = { value, chat: story.chats[run.chatIndex].user, time };
+  saveState();
+  renderDossier(key);
+  if (!instant) stampEvidence(bubble, key);
+  fireTrigger(`evidence:${key}`, time, instant);
+}
+
+function stampEvidence(bubble, key) {
+  bubble.querySelectorAll(`.evidence[data-evidence="${key}"]`)
+    .forEach(mark => mark.classList.add('flash'));
+  const stamp = createSpan('evidence-stamp', ui().recorded);
+  stamp.setAttribute('aria-hidden', 'true');
+  stamp.addEventListener('animationend', () => stamp.remove());
+  bubble.appendChild(stamp);
+}
+
+function renderDossier(freshKey) {
+  const p = langProgress();
+  const keys = Object.keys(p.evidence);
+  if (!keys.length) {
+    const empty = document.createElement('li');
+    empty.className = 'dossier-empty';
+    empty.textContent = ui().dossierEmpty;
+    dossierList.replaceChildren(empty);
+    return;
+  }
+  dossierList.replaceChildren(...keys.map(key => {
+    const entry = p.evidence[key];
+    const def = story.evidence[key] || {};
+    const check = verified[key] || { status: ui().unverified, tone: 'pending' };
+
+    const item = document.createElement('li');
+    item.className = 'dossier-entry';
+    item.dataset.evidence = key;
+    if (key === freshKey) item.classList.add('fresh');
+    const head = document.createElement('div');
+    head.className = 'dossier-head';
+    head.append(createSpan('dossier-label', def.label || key),
+                createSpan(`dossier-status ${check.tone || 'pending'}`, check.status));
+    const meta = document.createElement('div');
+    meta.className = 'dossier-meta';
+    meta.append(`${entry.chat || '?'} · `, createTime('', entry.time));
+    item.append(head, createSpan('dossier-value', entry.value), meta);
+    return item;
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Team channel (investigation version)
+// ---------------------------------------------------------------------------
+
+// Each team sequence (story.team[i]) plays once, when its trigger happens:
+// "start", "chat:N:start", "chat:N:end", "evidence:KEY" or "cue:NAME".
+// Sequences queue up and play on their own clock, independent of the chat
+// being shown.
+function fireTrigger(on, time, instant) {
+  if (!isAgent()) return;
+  const p = langProgress();
+  story.team.forEach((sequence, id) => {
+    if (sequence.on !== on || p.fired.some(f => f.id === id)) return;
+    p.fired.push({ id, time });
+    team.queue.push({ id, time });
+  });
+  saveState();
+  if (instant) flushTeam();
+  else if (!team.current) playNextTeam();
+}
+
+// Fictional times of a sequence: from its trigger, at the mean typing pace
+function teamTimes({ id, time }) {
+  let t = time;
+  return story.team[id].messages.map(m => (t += messageWait(m, true) / 1000));
+}
+
+function playNextTeam() {
+  const item = team.queue.shift();
+  if (!item) {
+    team.current = null;
+    return;
+  }
+  const messages = story.team[item.id].messages;
+  team.current = { messages, times: teamTimes(item), shown: 0 };
+
+  let at = TEAM_LEAD;
+  messages.forEach(m => {
+    const wait = messageWait(m);
+    if (wait >= TYPING_MIN) teamSchedule(() => showTeamTyping(m.sender), at + wait * TYPING_START);
+    at += wait;
+    teamSchedule(showNextTeamMessage, at);
+  });
+  if (!messages.length) playNextTeam();
+}
+
+function teamSchedule(fn, ms) {
+  team.timers.push(setTimeout(fn, ms));
+}
+
+function showNextTeamMessage() {
+  const current = team.current;
+  appendTeamMessage(current.messages[current.shown], current.times[current.shown], true);
+  current.shown++;
+  if (current.shown === current.messages.length) {
+    team.timers = [];
+    playNextTeam();
+  }
+}
+
+// Show at once everything still pending in the team channel
+function flushTeam() {
+  team.timers.forEach(clearTimeout);
+  team.timers = [];
+  const current = team.current;
+  if (current) {
+    while (current.shown < current.messages.length) {
+      appendTeamMessage(current.messages[current.shown], current.times[current.shown], false);
+      current.shown++;
+    }
+  }
+  team.queue.splice(0).forEach(item => {
+    const times = teamTimes(item);
+    story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], false));
+  });
+  team.current = null;
+}
+
+function appendTeamMessage(m, time, live) {
+  removeTeamTyping();
+  const line = document.createElement('div');
+  line.className = `team-msg ${m.sender}`;
+  line.append(createTime('team-time', time), createSpan('team-from', senderName(m.sender)),
+              richText('team-text', m.message));
+  const stick = teamLog.scrollHeight - teamLog.scrollTop - teamLog.clientHeight <= SCROLL_SLACK;
+  teamLog.appendChild(line);
+  if (stick) teamLog.scrollTop = teamLog.scrollHeight;
+  if (live) {
+    line.classList.add('live');
+    notifyTeam();
+  }
+  applyTeamEffects(m, live);
+}
+
+// A team message can verify a piece of evidence and/or order the intervention
+function applyTeamEffects(m, live) {
+  if (m.verify && m.verify.key) {
+    verified[m.verify.key] = { status: m.verify.status || '', tone: m.verify.tone || 'pending' };
+    renderDossier();
+    if (live) {
+      const entry = dossierList.querySelector(`[data-evidence="${m.verify.key}"]`);
+      if (entry) entry.classList.add('updated');
+    }
+  }
+  if (m.action === 'intervene') {
+    const p = langProgress();
+    if (!p.intervened) {
+      p.intervened = true;
+      saveState();
+    }
+    maybeStartFinale();
+  }
+}
+
+function showTeamTyping(sender) {
+  removeTeamTyping();
+  teamLog.appendChild(typingIndicator('team-typing', sender));
+  teamLog.scrollTop = teamLog.scrollHeight;
+}
+
+function removeTeamTyping() {
+  const indicator = teamLog.querySelector('.team-typing');
+  if (indicator) indicator.remove();
+}
+
+// The channel and the dossier as the saved progress leaves them
+function renderTeamFromState() {
+  verified = {};
+  teamLog.replaceChildren();
+  langProgress().fired.forEach(item => {
+    const times = teamTimes(item);
+    story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], false));
+  });
+  renderDossier();
+  teamLog.scrollTop = teamLog.scrollHeight;
+  document.getElementById('team-sub').textContent =
+    [story.case.agent, story.case.partner].filter(Boolean).join(' ↔ ');
+  document.getElementById('dossier-file').textContent = story.case.file || '';
+}
+
+// On small screens the panel is a drawer: count what arrives while closed
+function notifyTeam() {
+  if (!isDrawer() || teamPanel.classList.contains('open')) return;
+  team.unread++;
+  updateTeamToggle();
+}
+
+function isDrawer() {
+  return window.matchMedia('(max-width: 999px)').matches;
+}
+
+function updateTeamToggle() {
+  const badge = teamToggle.querySelector('.team-badge');
+  badge.textContent = team.unread ? String(team.unread) : '';
+  teamToggle.classList.toggle('unread', team.unread > 0);
+}
+
+function setDrawer(open) {
+  teamPanel.classList.toggle('open', open);
+  teamToggle.setAttribute('aria-expanded', String(open));
+  if (open) {
+    team.unread = 0;
+    updateTeamToggle();
+    teamLog.scrollTop = teamLog.scrollHeight;
+    teamClose.focus();
+  } else {
+    teamToggle.focus();
+  }
+}
+
+teamToggle.addEventListener('click', () => setDrawer(!teamPanel.classList.contains('open')));
+teamClose.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && teamPanel.classList.contains('open')) setDrawer(false);
+});
+
+// Show the panel (and its toggle) only during a session of this version
+function updatePanel() {
+  const visible = isAgent() && loggedIn && !introPending;
+  teamPanel.hidden = !visible;
+  teamToggle.hidden = !visible;
+  composerForm.hidden = !visible;
+  document.body.classList.toggle('show-panel', visible);
+  if (!visible) teamPanel.classList.remove('open');
+}
+
+// ---------------------------------------------------------------------------
+// Finale: the agent steps into the last chat (investigation version)
+// ---------------------------------------------------------------------------
+
+function maybeStartFinale() {
+  if (!run || !run.awaitingFinale) return;
+  const ordered = story.team.some(s => s.messages.some(m => m.action === 'intervene'));
+  if (ordered && !langProgress().intervened) return; // wait for the order
+  run.awaitingFinale = false;
+  run.finale = { steps: story.chats[run.chatIndex].finale, shown: 0 };
+  document.body.classList.add('intervening');
+  playFinaleStep();
+}
+
+// Lines of other senders are animated as usual; lines of the agent are typed
+// by the player
+function playFinaleStep() {
+  const { finale } = run;
+  if (finale.shown === finale.steps.length) {
+    endFinale();
+    return;
+  }
+  const step = finale.steps[finale.shown];
+  if (step.sender === 'agent') {
+    promptPlayer(step.message, () => showFinaleStep(step));
+    return;
+  }
+  setComposer('waiting');
+  const wait = messageWait(step);
+  if (step.sender !== 'admin' && wait >= TYPING_MIN) {
+    schedule(() => showTyping(step.sender), wait * TYPING_START);
+  }
+  schedule(() => showFinaleStep(step), wait);
+}
+
+function showFinaleStep(step) {
+  const { finale } = run;
+  const time = run.times[run.messages.length + finale.shown];
+  keepAtBottom(() => appendMessage(step, time));
+  finale.shown++;
+  playFinaleStep();
+}
+
+function endFinale() {
+  setComposer('closed');
+  finishRun(false);
+  schedule(showClosing, CLOSING_PAUSE);
+}
+
+function showClosing() {
+  const overlay = document.createElement('div');
+  overlay.className = 'closing-screen';
+  overlay.setAttribute('role', 'status');
+  const text = document.createElement('p');
+  text.className = 'closing-text';
+  text.textContent = story.case.closing || ui().closed;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'closing-button';
+  button.textContent = ui().close;
+  button.addEventListener('click', () => {
+    overlay.remove();
+    log.focus({ preventScroll: true });
+  });
+  overlay.append(text, button);
+  document.body.appendChild(overlay);
+  button.focus();
+}
+
+// ---------------------------------------------------------------------------
+// Composer: read-only while observing, typed by the player in the finale
+// ---------------------------------------------------------------------------
+
+// state: "observer" (locked), "prompt" (the player types), "waiting" or "closed"
+function setComposer(state) {
+  composerForm.dataset.state = state;
+  const active = state === 'prompt';
+  composerInput.disabled = !active;
+  composerSend.disabled = !active;
+  if (!active) {
+    composer.target = '';
+    composer.revealed = 0;
+    composer.onSend = null;
+    composerInput.value = '';
+  }
+  const t = ui();
+  if (!t.observer) return;
+  composerInput.placeholder = { observer: t.observer, prompt: t.write, waiting: t.waiting,
+                                closed: t.closed }[state];
+}
+
+function promptPlayer(text, onSend) {
+  setComposer('prompt');
+  composer.target = plainText(text);
+  composer.revealed = 0;
+  composer.onSend = onSend;
+  composerInput.focus({ preventScroll: true });
+}
+
+// Whatever is typed, the script appears: REVEAL_STEP characters per key
+composerInput.addEventListener('input', event => {
+  if (!composer.target) {
+    composerInput.value = '';
+    return;
+  }
+  const deleting = event.inputType && event.inputType.startsWith('delete');
+  if (!deleting) {
+    composer.revealed = Math.min(composer.target.length, composer.revealed + REVEAL_STEP);
+  }
+  composerInput.value = composer.target.slice(0, composer.revealed);
+  composerForm.classList.toggle('ready', composer.revealed === composer.target.length);
+});
+
+// Enter (or the button) completes the line; once complete, it sends it
+composerForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!composer.target) return;
+  if (composer.revealed < composer.target.length) {
+    composer.revealed = composer.target.length;
+    composerInput.value = composer.target;
+    composerForm.classList.add('ready');
+    return;
+  }
+  const send = composer.onSend;
+  composerForm.classList.remove('ready');
+  setComposer('waiting');
+  send();
+});
+
+// While it is the player's turn, any key brings the focus to the composer
+document.addEventListener('keydown', event => {
+  if (composerForm.dataset.state !== 'prompt' || document.activeElement === composerInput) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+  composerInput.focus({ preventScroll: true });
+});
+
+// ---------------------------------------------------------------------------
 // Timing
 // ---------------------------------------------------------------------------
 
@@ -454,7 +1104,8 @@ function finishRun(skipped) {
 // depending on its length (the mean one when mean is true)
 function messageWait(message, mean = false) {
   if (message.delay !== undefined) return message.delay;
-  return mean ? meanTypingDelay(message.message) : typingDelay(message.message);
+  const text = plainText(message.message);
+  return mean ? meanTypingDelay(text) : typingDelay(text);
 }
 
 function meanTypingDelay(text) {
@@ -487,6 +1138,7 @@ function renderLogin(typed = {}) {
   const t = ui();
   fragment.querySelector('.login-title').textContent = t.loginTitle;
   fragment.querySelector('.login-button').textContent = t.loginButton;
+  fragment.querySelector('.login-hint').textContent = version().hint;
   [['#username', t.username, typed.username], ['#password', t.password, typed.password]]
     .forEach(([selector, label, value]) => {
       const input = fragment.querySelector(selector);
@@ -511,7 +1163,8 @@ function readLoginInputs() {
 function onLoginSubmit(event) {
   event.preventDefault();
   const { username, password } = readLoginInputs();
-  if (username === CREDENTIALS.username && password === CREDENTIALS.password) {
+  const { credentials } = version();
+  if (username === credentials.username && password === credentials.password) {
     startIntro(event.currentTarget);
   } else {
     document.getElementById('error-message').textContent = ui().loginError;
@@ -526,6 +1179,7 @@ function startIntro(form) {
   introPending = true;
   langProgress();
   saveState();
+  const loading = loadStory();
 
   const spinner = document.createElement('div');
   spinner.className = 'spinner';
@@ -543,30 +1197,51 @@ function startIntro(form) {
   }, 1500);
   schedule(() => appendMessage({ sender: 'z', message: '???' }, CLOCK_START), 2700);
   schedule(finishIntro, 4200);
-  schedule(() => log.replaceChildren(), 5200);
+  schedule(async () => {
+    log.replaceChildren();
+    if (!(await loading)) showLoadError();
+  }, 5200);
 }
 
 function finishIntro() {
   introPending = false;
   document.body.classList.add('logged-in');
-  updateSidebar();
+  startSession();
 }
 
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 
+// Load the chats of the session and show the sidebar (and, in the
+// investigation version, the team panel)
+async function startSession() {
+  const loaded = await loadStory();
+  if (!loaded || !loggedIn || introPending) {
+    if (!loaded) showLoadError();
+    return;
+  }
+  story = loaded;
+  clampProgress();
+  buildSidebar();
+  updatePanel();
+  if (!isAgent()) return;
+  setComposer('observer');
+  renderTeamFromState();
+  fireTrigger('start', CLOCK_START, false);
+}
+
 // Show what corresponds to the saved state: login or an empty chat
-function renderCurrentState(typed) {
+function renderCurrentState() {
   if (!loggedIn) {
-    renderLogin(typed);
+    renderLogin();
     return;
   }
   document.body.classList.add('logged-in');
   log.replaceChildren();
-  updateSidebar();
+  startSession();
 }
 
 loadState();
-applyLanguage();
+applyVersion();
 renderCurrentState();
