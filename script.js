@@ -1,177 +1,221 @@
+// ---------------------------------------------------------------------------
+// Configuration
+// ---------------------------------------------------------------------------
 
-//Language
-var lang = "en";
-document.getElementById('apply-button').addEventListener('click', async function() {
-  lang = document.getElementById('language-select').value;
-  localStorage.setItem('language', lang);
+// Per language: the conversations file and the sidebar entries.
+// users[i] is the sidebar label for chats[i]; users[0] is the title.
+const LANGS = {
+  es: {
+    file: 'chats_es_adaptacion.json',
+    users: ['La diferencia', 'jvicehan', 'bleepening', 'user11344', 'pimpimpq',
+            'flickspirals', 'yottagod', 'hazygun', 'aredshadow', 'i'],
+  },
+  en: {
+    file: 'chats.json',
+    users: ['The Difference', 'jvicehan', 'bleepening', 'flickspirals', 'pimpimpq',
+            'yottagod', 'surpr', 'hazygun', 'aredshadow', 'i'],
+  },
+};
+const DEFAULT_LANG = 'es';
 
-  esp = document.getElementById('lang_es');
-  eng = document.getElementById('lang_en');
-  switch (lang) {
-    case 'en':
-      esp.style.display = 'none';
-      eng.style.display = 'block';
-      break;
-    case 'es':
-      esp.style.display = 'block';
-      eng.style.display = 'none';
-      break;
-  }
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+
+let lang = DEFAULT_LANG;
+let unlockedUpTo = 0;   // sidebar entries with index <= this are visible
+let activeChat = null;  // index of the chat being shown
+let finale = false;     // last chat: every entry except the title disappears
+let runId = 0;          // identifies the current chat run, to discard stale ones
+let timers = [];        // pending timeouts of the current chat run
+const chatsCache = {};  // lang -> parsed chats
+
+// ---------------------------------------------------------------------------
+// Sidebar
+// ---------------------------------------------------------------------------
+
+const chatList = document.getElementById('chat-links');
+
+function buildSidebar() {
+  chatList.innerHTML = '';
+  LANGS[lang].users.forEach((name, index) => {
+    const link = document.createElement('a');
+    link.textContent = name;
+    if (index === 0) {
+      link.classList.add('sidebar-title');
+    } else {
+      link.dataset.chat = index;
+      link.classList.add('hidden');
+    }
+    chatList.appendChild(link);
+  });
+  updateSidebar();
+}
+
+function updateSidebar() {
+  chatList.querySelectorAll('a[data-chat]').forEach(link => {
+    const index = Number(link.dataset.chat);
+    const visible = !finale && index <= unlockedUpTo;
+    link.classList.toggle('show', visible);
+    link.classList.toggle('hidden', !visible);
+    link.classList.toggle('active', index === activeChat);
+  });
+}
+
+function unlock(index) {
+  unlockedUpTo = Math.max(unlockedUpTo, index);
+  updateSidebar();
+}
+
+chatList.addEventListener('click', event => {
+  const link = event.target.closest('a[data-chat]');
+  if (link) loadChat(Number(link.dataset.chat));
 });
-// document.getElementById('language').addEventListener('click', async function() {
-//   lang = document.getElementById('language').options[document.getElementById('language').selectedIndex].value
-// });
 
-// Fetch the chats from the JSON file
-async function fetchChats() {
+// ---------------------------------------------------------------------------
+// Language
+// ---------------------------------------------------------------------------
+
+const languageSelect = document.getElementById('language-select');
+
+function readSavedLang() {
   try {
-    var response;
-    var lang = document.getElementById('language-select').value;
-      switch (lang) {
-        case 'en':
-          response = await fetch('chats.json');
-          break;
-        case 'es':
-          response = await fetch('chats_es_adaptacion.json');
-          break;
-      }
-    const chats = await response.json();
-    return chats;
+    const saved = localStorage.getItem('language');
+    return saved in LANGS ? saved : DEFAULT_LANG;
+  } catch (e) {
+    return DEFAULT_LANG;
+  }
+}
+
+document.getElementById('apply-button').addEventListener('click', () => {
+  lang = languageSelect.value;
+  try { localStorage.setItem('language', lang); } catch (e) { /* storage unavailable */ }
+  buildSidebar();
+});
+
+lang = readSavedLang();
+languageSelect.value = lang;
+buildSidebar();
+
+// ---------------------------------------------------------------------------
+// Chats
+// ---------------------------------------------------------------------------
+
+async function fetchChats() {
+  if (chatsCache[lang]) return chatsCache[lang];
+  try {
+    const response = await fetch(LANGS[lang].file);
+    chatsCache[lang] = await response.json();
+    return chatsCache[lang];
   } catch (error) {
     console.error('Error fetching chats:', error);
     return [];
   }
 }
 
-// Load a chat conversation based on the chat index
-let currentChatIndex = 1;
-async function loadChat(chatIndex) {
-  const chats = await fetchChats();
-
-  // Hide other chats
-  var chatLinks;
-  if (lang == "en") {
-     chatLinks = document.getElementById('lang_en').getElementsByTagName('a');
-
-  } else {
-    chatLinks = document.getElementById('lang_es').getElementsByTagName('a');
-  }
-  for (let i = 0; i < chatLinks.length; i++) {
-    if (i +1== chatIndex){
-      chatLinks[i].classList.add("active");
-    } else {
-      chatLinks[i].classList.remove("active");
-    }
-      if (chatIndex == 10 && i != 0){
-        chatLinks[i].classList.remove("show");
-        chatLinks[i].classList.add("hidden"); 
-      } else if (chatIndex > i){
-        chatLinks[i].classList.remove("hidden");
-        chatLinks[i].classList.add("show");
-      }      
-  }
-  
-  const chatMessages = chats[chatIndex - 1];
-  const chatMessagesContainer = document.getElementById('chat-messages');
-  chatMessagesContainer.innerHTML = '';
-
-  let delay = 0; // Initial delay
-  chatMessages.forEach((message, index) => {
-    
-    if (message.delay !== undefined){
-        delay += message.delay;
-      } else {
-        delay += getRandomNormal(text = message.message);
-        }
-    console.log(`${message.message}, ${delay}`);
-    const timeId = setTimeout(() => {
-      const messageElement = document.createElement('div'); // div for bubble message
-      messageElement.classList.add('message-container'); // add class to div
-      messageElement.classList.add(message.sender); // add sub-class to div
-      if (!(["self","admin"].includes(message.sender))){
-        messageElement.innerHTML = `
-          <div class="message"><b>${message.sender}</b><br> ${message.message}</div>
-        `;
-      } else {
-        messageElement.innerHTML = `
-          <div class="message">${message.message}</div>
-        `;
-      }
-      chatMessagesContainer.appendChild(messageElement); // add message to parent div
-
-      chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
-      
-      if (index === chatMessages.length - 1) {
-        previousTimeout = setTimeout(() => {
-          // Show the next chat when the current chat is complete
-          chatLinks[chatIndex].classList.remove("hidden");
-          chatLinks[chatIndex].classList.add("show");
-        }, getRandomNormal(text = 'ignore',mean = 4000, sd = 800)); 
-      }
-    }, delay);
-
-    // stop timeout when move to other chat
-    for (var i = 0 ; i < chatLinks.length; i++) {
-      chatLinks[i].addEventListener('click' , stopTimeout ) ; 
-    }
-    function stopTimeout() {
-      clearTimeout(timeId);
-      console.log('Timeout stopped.');
-    }
-  });
-  currentChatIndex = chatIndex; // update current chat
+function cancelTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
 }
 
-// Generate a random normal waiting time given text length or mean&sd
-function getRandomNormal(text = 'ignore', mean = null, sd = null) {
-  if (text != 'ignore'){
-    let words_per_second = 1.5;
-    let word_length = text.split(' ').length;
-    let inter = 1.5;
-  
-    mean = (inter + word_length)*(1/words_per_second)*1000;
-    sd = mean/10;
-  } 
+function schedule(fn, ms) {
+  timers.push(setTimeout(fn, ms));
+}
 
+function createMessageElement({ sender, message }) {
+  const container = document.createElement('div');
+  container.classList.add('message-container', sender);
+
+  const bubble = document.createElement('div');
+  bubble.classList.add('message');
+  if (!['self', 'admin'].includes(sender)) {
+    const name = document.createElement('b');
+    name.textContent = sender;
+    bubble.append(name, document.createElement('br'), ` ${message}`);
+  } else {
+    bubble.textContent = message;
+  }
+  container.appendChild(bubble);
+  return container;
+}
+
+// Play the chat with the given index (the same index as its sidebar entry)
+async function loadChat(chatIndex) {
+  cancelTimers();
+  const myRun = ++runId;
+
+  const chats = await fetchChats();
+  if (myRun !== runId) return; // another chat was requested meanwhile
+  const chatMessages = chats[chatIndex];
+  if (!chatMessages) return;
+
+  activeChat = chatIndex;
+  finale = chatIndex === LANGS[lang].users.length - 1;
+  unlock(chatIndex);
+
+  const scroller = document.getElementById('chat-content');
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+
+  let delay = 0;
+  chatMessages.forEach((message, index) => {
+    delay += message.delay !== undefined ? message.delay : typingDelay(message.message);
+    schedule(() => {
+      container.appendChild(createMessageElement(message));
+      scroller.scrollTop = scroller.scrollHeight;
+
+      if (index === chatMessages.length - 1) {
+        // Chat finished: unlock the next one after a short pause
+        schedule(() => unlock(chatIndex + 1), randomNormal(4000, 800));
+      }
+    }, delay);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Timing
+// ---------------------------------------------------------------------------
+
+// Time (ms) before a message is shown, depending on its length
+function typingDelay(text) {
+  const wordsPerSecond = 1.5;
+  const inter = 1.5;
+  const words = text.split(' ').length;
+  const mean = (inter + words) * (1 / wordsPerSecond) * 1000;
+  return randomNormal(mean, mean / 10);
+}
+
+// Normally distributed random number (Box-Muller)
+function randomNormal(mean, sd) {
   let u = 0, v = 0;
   while (u === 0) u = Math.random(); // Ensuring 0 < u < 1
   while (v === 0) v = Math.random(); // Ensuring 0 < v < 1
   const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-  const randomValue = mean + z * sd;
-  return Math.round(randomValue);
+  return Math.round(mean + z * sd);
 }
 
+// ---------------------------------------------------------------------------
+// Theme (not wired to anything yet)
+// ---------------------------------------------------------------------------
 
-// Toggle between light and dark themes (not working)
 function toggleTheme() {
-  const body = document.body;
-  body.classList.toggle('dark-theme');
+  document.body.classList.toggle('dark-theme');
 }
-var div = document.getElementById("chat-content");
 
-// Function to check if the div content has overflowed
-function checkScroll() {
-  // Compare the div's scroll height with its client height
-  if (div.scrollHeight > div.clientHeight) {
-    div.scrollTop = div.scrollHeight; // Scroll to the bottom
-  }
-}
-// Monitor changes in the div content
-div.addEventListener("DOMNodeInserted", checkScroll);
+// ---------------------------------------------------------------------------
+// Login
+// ---------------------------------------------------------------------------
 
-// login form
-document.getElementById('login-form').addEventListener('submit', function(event) {
+document.getElementById('login-form').addEventListener('submit', event => {
   event.preventDefault();
-  var username = document.getElementById('username').value;
-  var password = document.getElementById('password').value;
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
 
-  // Here, you can add your own logic to handle the login process
-  // For this example, let's just display an error message if the username or password is empty
   if (username === 'i' && password === 'z') {
     document.getElementById('login-form').innerHTML = `<div class="d-flex flex-column align-items-center justify-content-center">
       <div class="row">
           <div class="spinner-border text-success" role="status">
-              
+
           </div>
         </div>
         <div class="row">
@@ -179,21 +223,17 @@ document.getElementById('login-form').addEventListener('submit', function(event)
         </div>
     </div> `;
     setTimeout(() => {
-      // add first z messsage
-      document.getElementById('chat-content').innerHTML += ` <div class="message-container z"><div class="message"><b>z</b><br>???</div></div>`
+      // first message from z
+      document.getElementById('chat-content').innerHTML += ` <div class="message-container z"><div class="message"><b>z</b><br>???</div></div>`;
       setTimeout(() => {
-        // show first user
-        lista =document.getElementById('chat-list');
-        jv = lista.getElementsByTagName('a')[1];
-        jv.classList.remove("hidden");
-        jv.classList.add("show");
+        // reveal the first user
+        unlock(1);
         setTimeout(() => {
           document.getElementById('chat-content').innerHTML = `<div id="chat-messages"></div>`;
-          },1000)
-        },1500);
-    },1500);
+        }, 1000);
+      }, 1500);
+    }, 1500);
   } else {
     document.getElementById('error-message').textContent = 'Please provide correct credentials.';
-    // Perform login or redirect to another page
   }
 });

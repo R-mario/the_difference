@@ -13,7 +13,7 @@ body {
     pointer-events: none;
   }
   
-  .show:not(#null) {
+  .show {
     display: block;
     opacity: 1;
     border-width: 1px 0px 1px 10px ;
@@ -119,7 +119,7 @@ body {
 }
 
 /* Links on mouse-over */
-.sidebar a:hover:not(.active):not(#null) {
+.sidebar a:hover:not(.active):not(.sidebar-title) {
   background-color: #143338;
   color: #d0edff;
 }
@@ -190,7 +190,7 @@ button:hover {
 #error-message {
   color: red;
 }
-#null {
+.sidebar a.sidebar-title {
   font-weight: bold;
   font-size: 20px;
   margin-bottom: 20px;

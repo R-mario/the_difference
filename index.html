@@ -25,30 +25,7 @@
 <body>
   <div class="chat-container">
     <div id="chat-list" class="sidebar">
-        <div id="lang_es">
-          <a id="null">La diferencia</a>
-          <a onclick="loadChat(2)" class="hidden">jvicehan</a>
-          <a onclick="loadChat(3)" class="hidden">bleepening</a>
-          <a onclick="loadChat(4)" class="hidden">user11344</a>
-          <a onclick="loadChat(5)" class="hidden">pimpimpq</a>
-          <a onclick="loadChat(6)" class="hidden">flickspirals</a>
-          <a onclick="loadChat(7)" class="hidden">yottagod</a>
-          <a onclick="loadChat(8)" class="hidden">hazygun</a>
-          <a onclick="loadChat(9)" class="hidden">aredshadow</a>
-          <a onclick="loadChat(10)" class="hidden">i</a>
-        </div>
-        <div id="lang_en" style="display:none;">
-          <a id="null">The Difference</a>
-          <a onclick="loadChat(2)" class="hidden">jvicehan</a>
-          <a onclick="loadChat(3)" class="hidden">bleepening</a>
-          <a onclick="loadChat(4)" class="hidden">flickspirals</a>
-          <a onclick="loadChat(5)" class="hidden">pimpimpq</a>
-          <a onclick="loadChat(6)" class="hidden">yottagod</a>
-          <a onclick="loadChat(7)" class="hidden">surpr</a>
-          <a onclick="loadChat(8)" class="hidden">hazygun</a>
-          <a onclick="loadChat(9)" class="hidden">aredshadow</a>
-          <a onclick="loadChat(10)" class="hidden">i</a>
-        </div>
+        <div id="chat-links"></div>
         <div id="language">
           <select id="language-select">
             <option value="es">Spanish</option>
@@ -57,15 +34,6 @@
           <button id="apply-button">Apply</button>
         </div>
 
-        <!-- <div class="dropdown">
-          <button id="language" type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
-            Idioma
-          </button>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" value="es">Español</a></li>
-            <li><a class="dropdown-item" value="es">English</a></li>
-          </ul>
-        </div> -->
     </div>
 
     <div id="chat-content">
