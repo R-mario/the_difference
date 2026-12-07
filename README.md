@@ -14,6 +14,14 @@ python3 -m http.server 8000
 
 Después abre <http://localhost:8000>.
 
+## Interfaz
+
+Tiene la forma de una app de mensajería:
+
+- **Lista de conversaciones** (barra lateral): cada chat con su avatar (inicial sobre un color propio; i, un cuadrado frío), la hora y la última línea si ya se ha leído, «Nueva conversación» con un punto rojo si está sin abrir, o un candado en los archivados cifrados. El pie lleva los botones de sonido.
+- **Cabecera del chat**: nombre y avatar de la conversación abierta y, debajo, quién ha hablado en ella o quién está escribiendo.
+- **En el móvil** (≤ 700 px) la lista es un cajón que sale por la izquierda: se abre con el botón de menú de la cabecera (que lleva un punto rojo si hay chats nuevos) y se cierra al elegir un chat, con la flecha, tocando fuera o con Escape. Tras iniciar sesión empieza abierto.
+
 ## Versiones
 
 En la pantalla de login se elige la versión, que queda fija hasta volver a empezar:
@@ -41,7 +49,7 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 
 | Archivo | Descripción |
 | --- | --- |
-| `index.html` | Estructura de la página: barra lateral, login y zona de chat. |
+| `index.html` | Estructura de la página: lista de conversaciones, cabecera del chat, login y zona de chat. |
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |

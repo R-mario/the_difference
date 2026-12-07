@@ -26,6 +26,9 @@ const UI_ES = {
   signedOn: 'i se ha conectado',
   typing: 'está escribiendo',
   skip: 'Saltar',
+  chats: 'Conversaciones',
+  close: 'Cerrar',
+  newChat: 'Nueva conversación',
   loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
 };
 
@@ -52,6 +55,9 @@ const LANGS = {
       signedOn: 'i signed on',
       typing: 'is typing',
       skip: 'Skip',
+      chats: 'Chats',
+      close: 'Close',
+      newChat: 'New conversation',
       loadError: 'The conversations could not be loaded. Reload the page to try again.',
     },
   },
@@ -132,7 +138,18 @@ const team = { queue: [], timers: [], current: null };
 const fw = { tab: 'team', minimized: false, x: null, y: null, unread: { team: 0, dossier: 0 } };
 let verified = {};          // evidence key -> { status, tone }, from the team messages shown
 
+const sidebar = document.getElementById('chat-list');
+const sidebarTitle = document.getElementById('sidebar-title');
 const chatList = document.getElementById('chat-links');
+const drawerClose = document.getElementById('drawer-close');
+const drawerBackdrop = document.getElementById('drawer-backdrop');
+const chatHeader = document.getElementById('chat-header');
+const menuButton = document.getElementById('menu-button');
+const menuBadge = document.getElementById('menu-badge');
+const chatAvatar = document.getElementById('chat-avatar');
+const chatTitle = document.getElementById('chat-title');
+const chatStatus = document.getElementById('chat-status');
+const phoneQuery = window.matchMedia('(max-width: 700px)');
 const scroller = document.getElementById('chat-content');
 const log = document.getElementById('chat-messages');
 const skipButton = document.getElementById('skip-button');
@@ -295,6 +312,12 @@ function senderName(sender) {
   return sender;
 }
 
+// Name of a sender inside the chat: the agent signs as the case's chatName
+function displayName(sender) {
+  if (sender === 'agent' && story && story.case.chatName) return story.case.chatName;
+  return senderName(sender);
+}
+
 // Split a text with evidence markup into [{ text, key? }]
 function parseText(text) {
   const parts = [];
@@ -317,11 +340,12 @@ function plainText(text) {
 // ---------------------------------------------------------------------------
 
 function buildSidebar() {
-  const heading = document.createElement('h1');
-  heading.className = 'sidebar-title';
-  heading.textContent = version().title;
-  chatList.replaceChildren(heading);
-  if (!story) return;
+  sidebarTitle.textContent = version().title;
+  chatList.replaceChildren();
+  if (!story) {
+    updateSidebar();
+    return;
+  }
 
   story.chats.forEach((chat, i) => {
     if (i === 0) return; // z's first "???", shown during the login
@@ -337,20 +361,39 @@ function buildSidebar() {
       const button = sidebarButton(entry.user, { archived: i });
       button.classList.add('archived');
       if (!Array.isArray(entry.messages)) button.classList.add('locked');
-      if (entry.date) button.appendChild(createSpan('chat-date', entry.date));
       chatList.appendChild(button);
     });
   }
   updateSidebar();
 }
 
+// A conversation in the list: avatar, name and time, last line and a mark
+// (new, read or locked)
 function sidebarButton(label, data) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'chat-link hidden';
   Object.assign(button.dataset, data);
-  button.appendChild(createSpan('chat-name', label));
+  const top = createSpan('chat-row', '');
+  top.append(createSpan('chat-name', label), createSpan('chat-time', ''));
+  const bottom = createSpan('chat-row', '');
+  bottom.append(createSpan('chat-preview', ''), createSpan('chat-mark', ''));
+  const body = createSpan('chat-body', '');
+  body.append(top, bottom);
+  button.append(avatarFor(createSpan('avatar', ''), label), body);
+  button.firstChild.setAttribute('aria-hidden', 'true');
   return button;
+}
+
+// Initial on a colour of its own, the same for a name every time. i gets
+// its cold square instead.
+function avatarFor(el, name) {
+  let hue = 0;
+  for (const ch of name || '') hue = (hue * 31 + ch.codePointAt(0)) % 360;
+  el.style.setProperty('--hue', hue);
+  el.textContent = name ? name[0].toUpperCase() : '';
+  el.classList.toggle('i', name === 'i');
+  return el;
 }
 
 function updateSidebar() {
@@ -369,9 +412,12 @@ function updateSidebar() {
     button.classList.toggle('new', !archived && visible && !active && !done);
     if (active) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
+    if (visible) updatePreview(button);
   });
   const section = chatList.querySelector('.sidebar-section');
   if (section) section.classList.toggle('hidden', !session);
+  menuBadge.hidden = !chatList.querySelector('.chat-link.new');
+  updateHeader();
 }
 
 function setVisible(button, visible) {
@@ -381,12 +427,114 @@ function setVisible(button, visible) {
   button.toggleAttribute('aria-hidden', !visible);
 }
 
+// The last line of a conversation and its time, under its name. Only what
+// has already been read: a new chat just says so.
+function updatePreview(button) {
+  const preview = button.querySelector('.chat-preview');
+  const time = button.querySelector('.chat-time');
+  let line = null;
+  let at = null;
+  if (button.dataset.archived !== undefined) {
+    const entry = story.archived[Number(button.dataset.archived)];
+    if (Array.isArray(entry.messages) && entry.messages.length) {
+      line = entry.messages[entry.messages.length - 1];
+    } else {
+      line = { sender: 'admin', message: ui().locked };
+    }
+    time.textContent = entry.date || '';
+  } else {
+    const index = Number(button.dataset.chat);
+    if (isRead(index)) {
+      const lines = chatLines(story.chats[index]);
+      const times = chatTimes(index);
+      line = lines[lines.length - 1];
+      at = times[times.length - 1];
+    } else if (run && run.chatIndex === index && run.shown > 0) {
+      line = run.messages[run.shown - 1];
+      at = run.times[run.shown - 1];
+    } else if (button.classList.contains('new')) {
+      line = { sender: 'admin', message: ui().newChat };
+    }
+    time.textContent = at === null ? '' : formatTime(at);
+  }
+
+  preview.replaceChildren();
+  preview.classList.toggle('system', Boolean(line) && line.sender === 'admin');
+  if (!line) return;
+  if (line.sender !== 'admin') preview.appendChild(createSpan('chat-who', `${displayName(line.sender)}: `));
+  preview.append(plainText(line.message));
+}
+
+function previewChat(index) {
+  const button = chatList.querySelector(`.chat-link[data-chat="${index}"]`);
+  if (button && !button.classList.contains('hidden')) updatePreview(button);
+}
+
 chatList.addEventListener('click', event => {
   const button = event.target.closest('.chat-link');
   if (!button) return;
+  setDrawer(false);
   if (button.dataset.archived !== undefined) openArchived(Number(button.dataset.archived));
   else openChat(Number(button.dataset.chat));
 });
+
+// ---------------------------------------------------------------------------
+// Chat header: who you are reading, who is in, who is typing
+// ---------------------------------------------------------------------------
+
+function updateHeader(typing = log.querySelector('.typing-indicator')) {
+  let name = null;
+  if (activeArchived !== null && story) name = story.archived[activeArchived].user;
+  else if (activeChat !== null && story) name = story.chats[activeChat].user;
+
+  chatHeader.classList.toggle('idle', name === null);
+  chatTitle.textContent = name === null ? version().title : name;
+  avatarFor(chatAvatar, name);
+  chatAvatar.hidden = name === null;
+
+  let status = '';
+  if (typing) {
+    status = `${displayName(typing.dataset.sender)} ${ui().typing}…`;
+  } else if (name !== null) {
+    const people = new Set();
+    log.querySelectorAll('.message-container').forEach(m => {
+      if (m.dataset.sender !== 'admin') people.add(displayName(m.dataset.sender));
+    });
+    status = [...people].join(', ');
+  }
+  chatStatus.textContent = status;
+  chatStatus.classList.toggle('typing', Boolean(typing));
+}
+
+// ---------------------------------------------------------------------------
+// Drawer (phones): the conversation list slides in from the left
+// ---------------------------------------------------------------------------
+
+function setDrawer(open) {
+  const phone = phoneQuery.matches;
+  const shown = open && phone;
+  const wasShown = document.body.classList.contains('drawer-open');
+  document.body.classList.toggle('drawer-open', shown);
+  drawerBackdrop.hidden = !shown;
+  menuButton.setAttribute('aria-expanded', String(shown));
+  sidebar.inert = phone && !shown;
+  if (shown && !wasShown) {
+    const target = chatList.querySelector('.chat-link.active:not(.hidden), .chat-link.new, .chat-link:not(.hidden)');
+    (target || drawerClose).focus({ preventScroll: true });
+  } else if (!shown && wasShown &&
+             (sidebar.contains(document.activeElement) || document.activeElement === document.body)) {
+    menuButton.focus({ preventScroll: true });
+  }
+}
+
+menuButton.addEventListener('click', () => setDrawer(true));
+drawerClose.addEventListener('click', () => setDrawer(false));
+drawerBackdrop.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
+});
+phoneQuery.addEventListener('change', () => setDrawer(false));
+setDrawer(false);
 
 // ---------------------------------------------------------------------------
 // Version (language)
@@ -395,6 +543,8 @@ chatList.addEventListener('click', event => {
 function applyVersion() {
   document.documentElement.lang = version().htmlLang;
   skipButton.textContent = ui().skip;
+  menuButton.setAttribute('aria-label', ui().chats);
+  drawerClose.setAttribute('aria-label', ui().close);
   story = storyCache[lang] || null;
   document.body.classList.toggle('mode-agent', Boolean(version().agent));
   buildSidebar();
@@ -486,14 +636,13 @@ function appendMessage({ sender, message }, time, target = log) {
   const bubble = document.createElement('div');
   bubble.className = 'message';
   if (!grouped && sender !== 'z' && sender !== 'admin') {
-    const name = sender === 'agent' && story && story.case.chatName
-      ? story.case.chatName : senderName(sender);
-    bubble.appendChild(createSpan('message-sender', name));
+    bubble.appendChild(createSpan('message-sender', displayName(sender)));
   }
   bubble.appendChild(richText('message-text', message));
   if (sender !== 'admin') bubble.appendChild(createTime('message-time', time));
   container.appendChild(bubble);
   target.appendChild(container);
+  if (target === log) updateHeader(null);
   return bubble;
 }
 
@@ -532,11 +681,12 @@ function createTime(className, seconds) {
 function typingIndicator(className, sender) {
   const indicator = document.createElement('div');
   indicator.classList.add(className, sender);
+  indicator.dataset.sender = sender;
   indicator.setAttribute('aria-hidden', 'true');
   const dots = createSpan('typing-dots', '');
   dots.append(document.createElement('span'), document.createElement('span'),
               document.createElement('span'));
-  indicator.append(createSpan('typing-name', senderName(sender)), ' ',
+  indicator.append(createSpan('typing-name', displayName(sender)), ' ',
                    createSpan('typing-label', ui().typing), dots);
   return indicator;
 }
@@ -544,11 +694,20 @@ function typingIndicator(className, sender) {
 function showTyping(sender, target = log) {
   removeTyping();
   keepAtBottom(() => target.appendChild(typingIndicator('typing-indicator', sender)));
+  if (target === log) updateHeader();
 }
 
 function removeTyping() {
   const indicator = log.querySelector('.typing-indicator');
-  if (indicator) indicator.remove();
+  if (!indicator) return;
+  indicator.remove();
+  updateHeader(null);
+}
+
+// Empty the chat log (or fill it with `nodes`) and refresh the header
+function clearLog(...nodes) {
+  log.replaceChildren(...nodes);
+  updateHeader(null);
 }
 
 function showLoadError() {
@@ -598,7 +757,7 @@ function openChat(chatIndex) {
 
   activeChat = chatIndex;
   const times = chatTimes(chatIndex);
-  log.replaceChildren();
+  clearLog();
 
   if (isRead(chatIndex)) {
     chatLines(chat).forEach((m, i) => appendMessage(m, times[i]));
@@ -635,6 +794,7 @@ function showNextMessage() {
   let bubble;
   keepAtBottom(() => { bubble = appendMessage(run.messages[i], run.times[i]); });
   run.shown++;
+  previewChat(run.chatIndex);
   Sound.message(run.messages[i].sender);
   onMessageShown(run.messages[i], run.times[i], bubble, false);
   if (run && run.shown === run.messages.length) messagesDone(false);
@@ -652,6 +812,7 @@ function skipRun() {
       onMessageShown(run.messages[i], run.times[i], bubble, true);
     }
   });
+  previewChat(run.chatIndex);
   flushTeam();
   messagesDone(true);
   if (run && run.finale) {
@@ -660,7 +821,8 @@ function skipRun() {
   }
   // The skip button is now hidden: move the focus to the chat just unlocked
   const next = chatList.querySelector('.chat-link.new');
-  if (next) next.focus();
+  if (next && !sidebar.inert) next.focus();
+  else if (next) menuButton.focus();
   else log.focus({ preventScroll: true });
 }
 
@@ -704,7 +866,7 @@ function openArchived(index) {
   updateSidebar();
 
   if (Array.isArray(entry.messages)) {
-    log.replaceChildren();
+    clearLog();
     let t = parseClock(entry.start);
     entry.messages.forEach(m => appendMessage(m, (t += messageWait(m, true) / 1000)));
     scroller.scrollTop = 0;
@@ -725,7 +887,7 @@ function openArchived(index) {
   text.className = 'locked-text';
   text.textContent = entry.note || ui().lockedText;
   screen.append(icon, title, meta, text);
-  log.replaceChildren(screen);
+  clearLog(screen);
   Sound.denied();
 }
 
@@ -1038,13 +1200,14 @@ function updateBadges() {
   document.getElementById('fw-badge').textContent = fw.minimized && total ? String(total) : '';
 }
 
-// Keep the window inside the viewport (default: top right, over the chat)
+// Keep the window inside the viewport (default: top right, over the chat,
+// under its header)
 function placeWindow(x, y) {
   const width = teamWindow.offsetWidth;
   const height = teamWindow.offsetHeight;
   if (x === null || y === null) {
     x = window.innerWidth - width - 24;
-    y = window.innerWidth <= 700 ? window.innerHeight - height - 150 : 24;
+    y = window.innerWidth <= 700 ? window.innerHeight - height - 150 : chatHeader.offsetHeight + 16;
   }
   fw.x = Math.round(Math.min(Math.max(x, WINDOW_MARGIN), window.innerWidth - width - WINDOW_MARGIN));
   fw.y = Math.round(Math.min(Math.max(y, WINDOW_MARGIN), window.innerHeight - height - WINDOW_MARGIN));
@@ -1267,7 +1430,7 @@ const SCENES = {
     closeTerminal();
     document.body.classList.remove('blackout', 'relay', 'intervening');
     document.body.classList.add('isolated');
-    log.replaceChildren();
+    clearLog();
     if (step.message) appendMessage({ sender: 'admin', message: step.message }, run.clock);
     setComposer('open');
     tvOn();
@@ -1294,6 +1457,7 @@ function reducedMotion() {
 
 // The whole screen collapses into a line, then a dot, and goes black
 function tvOff(done) {
+  setDrawer(false);
   removeTyping();
   Sound.tvOff();
   document.body.classList.add('screen-dark');
@@ -1770,6 +1934,8 @@ async function startSession() {
   clampProgress();
   buildSidebar();
   updateWindow();
+  // On a phone the list starts open: there is nothing else to see yet
+  if (activeChat === null && activeArchived === null && !langProgress().ended) setDrawer(true);
   if (!isAgent()) return;
   setComposer('observer');
   renderTeamFromState();
