@@ -2133,6 +2133,79 @@ body.isolated #team-window {
     height: min(420px, 58dvh);
   }
 
+  /* minimized on a phone: a small circle, like a chat head. Tap opens it,
+     drag moves it (script.js keeps its place apart from the window's) */
+  .fw.minimized {
+    width: 56px;
+    height: 56px;
+    border-color: #3d4046;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #34373c, var(--fw-bg) 72%);
+    overflow: visible;
+    animation: fw-bubble 0.22s ease-out;
+  }
+
+  .fw.minimized .fw-bar {
+    position: relative;
+    justify-content: center;
+    height: 100%;
+    padding: 0;
+    border-radius: inherit;
+    background: none;
+  }
+
+  .fw.minimized .fw-title,
+  .fw.minimized .fw-sub,
+  .fw.minimized .fw-dots span:not(:first-child) {
+    display: none;
+  }
+
+  /* the whole circle is the button; a prompt for an icon */
+  .fw.minimized .fw-min {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23d9dcdf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7l5 5-5 5'/%3E%3Cpath d='M12 17h7'/%3E%3C/svg%3E");
+    background-size: 24px;
+  }
+
+  /* connection light, like an "online" dot */
+  .fw.minimized .fw-dots {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .fw.minimized .fw-dots span:first-child {
+    width: 12px;
+    height: 12px;
+    box-shadow: 0 0 0 2px var(--fw-bg), 0 0 6px var(--fw-green);
+  }
+
+  .fw.minimized .fw-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    z-index: 1;
+    box-shadow: 0 0 0 2px var(--fw-bg);
+    pointer-events: none;
+  }
+
+  /* something new arrived: a ring goes out from the circle */
+  .fw.minimized.ping::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 2px solid var(--ev);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: bubble-ping 1.2s ease-out forwards;
+  }
+
   .composer-send {
     padding: 8px 14px;
   }
@@ -2245,6 +2318,16 @@ body.isolated #team-window {
   to   { opacity: 1; transform: none; }
 }
 
+@keyframes fw-bubble {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes bubble-ping {
+  from { opacity: 0.9; transform: scale(1); }
+  to   { opacity: 0;   transform: scale(1.6); }
+}
+
 @keyframes tab-ping {
   0%, 40% { background-color: rgba(242, 184, 75, 0.22); }
   100%    { background-color: transparent; }
@@ -2313,9 +2396,14 @@ body.isolated #team-window {
   }
 
   .fw,
+  .fw.minimized,
   .fw-tab.ping,
   .fw-caret {
     animation: none;
+  }
+
+  .fw.minimized.ping::after {
+    display: none;
   }
 
   .typing-dots span {

@@ -139,7 +139,13 @@ const storyCache = {};      // version -> story
 
 // Investigation version only
 const team = { queue: [], timers: [], current: null, draft: null, draftTimer: null };
-const fw = { tab: 'team', minimized: false, x: null, y: null, unread: { team: 0, dossier: 0 } };
+// pos: the open window (and the minimized bar on desktop); bubble: the
+// minimized circle on phones, which keeps its own place
+const fw = {
+  tab: 'team', minimized: false,
+  pos: { x: null, y: null }, bubble: { x: null, y: null },
+  unread: { team: 0, dossier: 0 },
+};
 let verified = {};          // evidence key -> { status, tone }, from the team messages shown
 
 const sidebar = document.getElementById('chat-list');
@@ -1298,8 +1304,13 @@ function setMinimized(minimized) {
   windowMin.setAttribute('aria-expanded', String(!minimized));
   windowMin.setAttribute('aria-label', minimized ? ui().restore : ui().minimize);
   clearUnread();
-  placeWindow(fw.x, fw.y);
+  placeWindow();
   saveWindow();
+}
+
+// On phones, minimized is a small circle (styled in style.css)
+function isBubble() {
+  return fw.minimized && phoneQuery.matches;
 }
 
 // Count what arrives where the player is not looking
@@ -1311,6 +1322,9 @@ function notifyWindow(tab) {
   button.classList.remove('ping');
   void button.offsetWidth; // restart the animation
   button.classList.add('ping');
+  teamWindow.classList.remove('ping');
+  void teamWindow.offsetWidth;
+  teamWindow.classList.add('ping');
 }
 
 function clearUnread() {
@@ -1327,19 +1341,26 @@ function updateBadges() {
   document.getElementById('fw-badge').textContent = fw.minimized && total ? String(total) : '';
 }
 
+function windowPos() {
+  return isBubble() ? fw.bubble : fw.pos;
+}
+
 // Keep the window inside the viewport (default: top right, over the chat,
-// under its header)
+// under its header; on phones, bottom right, above the composer). Without
+// arguments it stays where it was.
 function placeWindow(x, y) {
+  const pos = windowPos();
+  if (x === undefined) ({ x, y } = pos);
   const width = teamWindow.offsetWidth;
   const height = teamWindow.offsetHeight;
   if (x === null || y === null) {
-    x = window.innerWidth - width - 24;
-    y = window.innerWidth <= 700 ? window.innerHeight - height - 150 : chatHeader.offsetHeight + 16;
+    x = window.innerWidth - width - (isBubble() ? 16 : 24);
+    y = phoneQuery.matches ? window.innerHeight - height - 150 : chatHeader.offsetHeight + 16;
   }
-  fw.x = Math.round(Math.min(Math.max(x, WINDOW_MARGIN), window.innerWidth - width - WINDOW_MARGIN));
-  fw.y = Math.round(Math.min(Math.max(y, WINDOW_MARGIN), window.innerHeight - height - WINDOW_MARGIN));
-  teamWindow.style.left = `${fw.x}px`;
-  teamWindow.style.top = `${fw.y}px`;
+  pos.x = Math.round(Math.min(Math.max(x, WINDOW_MARGIN), window.innerWidth - width - WINDOW_MARGIN));
+  pos.y = Math.round(Math.min(Math.max(y, WINDOW_MARGIN), window.innerHeight - height - WINDOW_MARGIN));
+  teamWindow.style.left = `${pos.x}px`;
+  teamWindow.style.top = `${pos.y}px`;
 }
 
 // Position and minimized state are a per-viewer convenience
@@ -1348,9 +1369,10 @@ function restoreWindow() {
   try {
     saved = JSON.parse(localStorage.getItem(WINDOW_KEY));
   } catch (e) { /* storage unavailable or corrupt */ }
-  const valid = saved && typeof saved.x === 'number' && typeof saved.y === 'number';
-  fw.x = valid ? saved.x : null;
-  fw.y = valid ? saved.y : null;
+  const point = (x, y) => typeof x === 'number' && typeof y === 'number'
+    ? { x, y } : { x: null, y: null };
+  fw.pos = point(saved && saved.x, saved && saved.y);
+  fw.bubble = point(saved && saved.bx, saved && saved.by);
   // on phones it starts minimized, so the chat is visible
   setMinimized(saved && typeof saved.minimized === 'boolean'
     ? saved.minimized : window.innerWidth <= 700);
@@ -1359,34 +1381,51 @@ function restoreWindow() {
 
 function saveWindow() {
   try {
-    localStorage.setItem(WINDOW_KEY, JSON.stringify({ x: fw.x, y: fw.y, minimized: fw.minimized }));
+    localStorage.setItem(WINDOW_KEY, JSON.stringify({
+      x: fw.pos.x, y: fw.pos.y, bx: fw.bubble.x, by: fw.bubble.y, minimized: fw.minimized,
+    }));
   } catch (e) { /* storage unavailable */ }
 }
 
-// Drag it by its title bar
+// Drag it by its title bar (the bubble, from anywhere on it)
+const DRAG_SLOP = 6;          // px a press may wander and still be a tap
 let drag = null;
+let dragged = false;          // the press that just ended moved the window
 teamBar.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || event.target.closest('button')) return;
-  drag = { id: event.pointerId, dx: event.clientX - fw.x, dy: event.clientY - fw.y };
+  if (event.button !== 0 || (event.target.closest('button') && !isBubble())) return;
+  const pos = windowPos();
+  drag = { id: event.pointerId, x0: event.clientX, y0: event.clientY,
+    dx: event.clientX - pos.x, dy: event.clientY - pos.y, moved: false };
+  dragged = false;
   teamBar.setPointerCapture(event.pointerId);
   teamWindow.classList.add('dragging');
   event.preventDefault();
 });
 teamBar.addEventListener('pointermove', event => {
-  if (drag && event.pointerId === drag.id) placeWindow(event.clientX - drag.dx, event.clientY - drag.dy);
+  if (!drag || event.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < DRAG_SLOP) return;
+  drag.moved = true;
+  placeWindow(event.clientX - drag.dx, event.clientY - drag.dy);
 });
 function endDrag(event) {
   if (!drag || event.pointerId !== drag.id) return;
+  dragged = drag.moved;
   drag = null;
   teamWindow.classList.remove('dragging');
   saveWindow();
+  setTimeout(() => { dragged = false; }, 0);
 }
 teamBar.addEventListener('pointerup', endDrag);
 teamBar.addEventListener('pointercancel', endDrag);
 teamBar.addEventListener('dblclick', event => {
-  if (!event.target.closest('button')) setMinimized(!fw.minimized);
+  if (!event.target.closest('button') && !isBubble()) setMinimized(!fw.minimized);
 });
-windowMin.addEventListener('click', () => setMinimized(!fw.minimized));
+// The button, or a tap on the bubble (not the end of a drag), opens or
+// closes it. Listened on the bar: with pointer capture the click may land there.
+teamBar.addEventListener('click', event => {
+  if (dragged) return;
+  if (event.target.closest('#fw-min') || isBubble()) setMinimized(!fw.minimized);
+});
 
 teamWindow.querySelector('.fw-tabs').addEventListener('click', event => {
   const button = event.target.closest('.fw-tab');
@@ -1407,7 +1446,7 @@ teamWindow.addEventListener('keydown', event => {
 });
 teamWindow.addEventListener('animationend', event => event.target.classList.remove('ping'));
 window.addEventListener('resize', () => {
-  if (!teamWindow.hidden) placeWindow(fw.x, fw.y);
+  if (!teamWindow.hidden) placeWindow();
 });
 
 // ---------------------------------------------------------------------------
