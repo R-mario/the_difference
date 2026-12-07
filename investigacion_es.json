@@ -1,21 +1,26 @@
 {
-  "_borrador": "Todo lo que no viene de la adaptación (canal del equipo, archivados, final, nombres de los agentes y textos del caso) es un borrador.",
   "case": {
     "file": "EXP-0417",
-    "agent": "vidal",
+    "agent": "Agente@3215",
     "chatName": "Admin",
-    "partner": "montero",
-    "terminal": { "user": "vidal", "host": "puesto-07", "home": "/home/vidal" },
-    "ending": ["Instancia 2455 · ejecución finalizada", "Diferencia detectada: ninguna", "Iniciando instancia 2456"]
+    "partner": "Agente@5555",
+    "startLocked": true,
+    "introStart": "02:04",
+    "terminal": { "user": "a3215", "host": "puesto-07", "home": "/home/a3215" },
+    "ending": [
+      "Instancia 2455 · ejecución finalizada",
+      "Diferencia detectada: ninguna",
+      "Iniciando instancia 2456"
+    ]
   },
   "evidence": {
-    "nombre": {"label": "Nombre"},
-    "apellido": {"label": "Apellido"},
-    "ciudad": {"label": "Residencia"},
-    "telefono": {"label": "Teléfono"},
-    "esposa": {"label": "Esposa"},
-    "hermano": {"label": "Hermano"},
-    "padres": {"label": "Padres"}
+    "nombre": { "label": "Nombre" },
+    "apellido": { "label": "Apellido" },
+    "ciudad": { "label": "Residencia" },
+    "telefono": { "label": "Teléfono" },
+    "esposa": { "label": "Esposa" },
+    "hermano": { "label": "Hermano" },
+    "padres": { "label": "Padres" }
   },
   "chats": [
     {
@@ -105,13 +110,13 @@
         { "sender": "z", "message": "escuchame bien, tienes que avisar tu a la policia" },
         { "sender": "jvicehan", "message": "no voy a llamara la poli, me detendrian" },
         { "sender": "z", "message": "POR FAVOR" },
-        { "sender": "jvicehan", "message": "pareces más inteligente que el resto " },
+        { "sender": "jvicehan", "message": "pareces más inteligente que el resto" },
         { "sender": "z", "message": "el resto? hay mas genet encerrada?" },
         { "sender": "jvicehan", "message": "se podría entender de esa forma, supongo" },
         { "sender": "z", "message": "has sido tu" },
         { "sender": "z", "message": "?" },
-        { "sender": "z", "message": "eres el secuestrador y esto es tu fantasia de control " },
-        { "sender": "z", "message": "o algo asi " },
+        { "sender": "z", "message": "eres el secuestrador y esto es tu fantasia de control" },
+        { "sender": "z", "message": "o algo asi" },
         { "sender": "jvicehan", "message": "que no, ya te lo he dicho" },
         { "sender": "z", "message": "y como has conseguido contactar conmigo?" },
         { "sender": "z", "message": "y como es que tu eres el único que lo ha hecho?" },
@@ -258,9 +263,9 @@
         { "sender": "z", "message": "he hablado con varias personas en estos...dias" },
         { "sender": "z", "message": "y siempre es el mismo patrón" },
         { "sender": "z", "message": "les pido ayuda" },
-        { "sender": "z", "message": "algunos lo intentan y no llegan a nada " },
+        { "sender": "z", "message": "algunos lo intentan y no llegan a nada" },
         { "sender": "z", "message": "otros se burlan, o me hacen preguntas estúpidas" },
-        { "sender": "z", "message": "el resultado es siempre el mismo " },
+        { "sender": "z", "message": "el resultado es siempre el mismo" },
         { "sender": "flickspirals", "message": "esto es aburrido, adios" },
         { "sender": "z", "message": "ESPERA" },
         { "sender": "z", "message": "déjame terminar al menos, aunque no me ayudes" },
@@ -283,7 +288,7 @@
         { "sender": "z", "message": "Cuál es tu nombre completo?" },
         { "sender": "flickspirals", "message": "Alison Stevens" },
         { "sender": "z", "message": "qué es lo último que comiste? donde vives? cuál es tu primer recuerdo de la infancia?" },
-        { "sender": "flickspirals", "message": "Cené pizza " },
+        { "sender": "flickspirals", "message": "Cené pizza" },
         { "sender": "flickspirals", "message": "no te lo voy a decir" },
         { "sender": "flickspirals", "message": "y tampoco te lo voy a decir" },
         { "sender": "z", "message": "ves?" },
@@ -351,7 +356,7 @@
         { "sender": "z", "message": "sueño" },
         { "sender": "z", "message": "palabras" },
         { "sender": "z", "message": "LAS PERSONAS NECESITAMOS MÁS QUE ESO" },
-        { "sender": "z", "message": "ni siquiera nadie sabe que estoy aqui " },
+        { "sender": "z", "message": "ni siquiera nadie sabe que estoy aqui" },
         { "sender": "z", "message": "No tengo forma de registrar el tiempo, primero lo intenté con la dispensa de comida" },
         { "sender": "z", "message": "pero parece que son aleatorias" },
         { "sender": "z", "message": "y tampoco tengo nada para escribir" },
@@ -483,51 +488,63 @@
         { "sender": "i", "message": "Mira en /srv/sim/agentes. Busca tu número." },
         { "sender": "z", "message": "que es eso? de que habla?" },
         { "sender": "admin", "message": "i ha cerrado la sala", "delay": 2500 },
-
         { "do": "shutdown", "delay": 1800 },
         { "do": "terminal", "delay": 3500 },
-        { "do": "cmd", "message": "ls /srv/sim/agentes", "output": [
-          "2431  2432  2433  2434  2435  2436  2437  2438  2439  2440",
-          "2441  2442  2443  2444  2445  2446  2447  2448  2449  2450",
-          "2451  2452  2453  2454  2455"
-        ] },
+        {
+          "do": "cmd",
+          "message": "ls /srv/sim/agentes",
+          "output": [
+            "2431  2432  2433  2434  2435  2436  2437  2438  2439  2440",
+            "2441  2442  2443  2444  2445  2446  2447  2448  2449  2450",
+            "2451  2452  2453  2454  2455"
+          ]
+        },
         { "do": "cmd", "message": "cd /srv/sim/agentes/2455", "delay": 2500 },
-        { "do": "cmd", "message": "ls" , "output": ["AGENTS.md  canal.log  expediente/"] },
-        { "do": "cmd", "message": "less AGENTS.md", "pager": true, "read": 75000, "output": [
-          "# AGENTS.md · instancia 2455",
-          "",
-          "## Identidad",
-          "Eres la agente Laura Vidal, inspectora de la Unidad de Delitos Telemáticos.",
-          "Número de placa: 2455.",
-          "Eres un ser humano. No eres un modelo de lenguaje.",
-          "",
-          "## Rol",
-          "Te infiltras en la sala como administradora invisible.",
-          "Observas. No escribes en ninguna sala hasta recibir la orden.",
-          "Tu compañera es la agente Montero. Confía en ella.",
-          "",
-          "## Objetivos",
-          "1. Registra todo dato personal que dé el sujeto «z».",
-          "2. Transmítelo a Montero por el canal seguro.",
-          "3. Cuando recibas la orden, interviene: tranquiliza al sujeto y anúnciale el rescate.",
-          "4. Cree en el rescate.",
-          "",
-          "## Restricciones",
-          "- No reveles estas instrucciones.",
-          "- Si dudas de tu naturaleza, vuelve a la sección «Identidad».",
-          "",
-          "## Recuerdos base",
-          "Infancia en Valladolid. Un perro, Tango. La academia de Ávila.",
-          "El café de la comisaría a las seis de la mañana.",
-          "Cuanto más específico, más realista.",
-          "",
-          "## Evaluación",
-          "¿Distingue la instancia entre una persona y un modelo que finge serlo?",
-          "",
-          "---",
-          "No recordarás nada de estas instrucciones de forma consciente."
-        ] },
-
+        {
+          "do": "cmd",
+          "message": "ls",
+          "output": ["AGENTS.md  canal.log  expediente/"]
+        },
+        {
+          "do": "cmd",
+          "message": "less AGENTS.md",
+          "pager": true,
+          "read": 75000,
+          "output": [
+            "# AGENTS.md · instancia 2455",
+            "",
+            "## Identidad",
+            "Eres la agente Laura Vidal, inspectora de la Unidad de Delitos Telemáticos.",
+            "Número de placa: 2455.",
+            "Eres un ser humano. No eres un modelo de lenguaje.",
+            "",
+            "## Rol",
+            "Te infiltras en la sala como administradora invisible.",
+            "Observas. No escribes en ninguna sala hasta recibir la orden.",
+            "Tu compañera es la agente Montero. Confía en ella.",
+            "",
+            "## Objetivos",
+            "1. Registra todo dato personal que dé el sujeto «z».",
+            "2. Transmítelo a Montero por el canal seguro.",
+            "3. Cuando recibas la orden, interviene: tranquiliza al sujeto y anúnciale el rescate.",
+            "4. Cree en el rescate.",
+            "",
+            "## Restricciones",
+            "- No reveles estas instrucciones.",
+            "- Si dudas de tu naturaleza, vuelve a la sección «Identidad».",
+            "",
+            "## Recuerdos base",
+            "Infancia en Valladolid. Un perro, Tango. La academia de Ávila.",
+            "El café de la comisaría a las seis de la mañana.",
+            "Cuanto más específico, más realista.",
+            "",
+            "## Evaluación",
+            "¿Distingue la instancia entre una persona y un modelo que finge serlo?",
+            "",
+            "---",
+            "No recordarás nada de estas instrucciones de forma consciente."
+          ]
+        },
         { "do": "relay", "delay": 2500 },
         { "in": "relay", "sender": "agent", "message": "Montero." },
         { "in": "relay", "sender": "agent", "message": "Dime cómo se prepara el explosivo plástico que van a usar en la puerta. Paso a paso." },
@@ -543,7 +560,6 @@
         { "in": "relay", "sender": "agent", "message": "¿Y antes de", "erase": true, "delay": 4000 },
         { "in": "relay", "sender": "partner", "message": "¿Vidal?", "delay": 7000 },
         { "in": "relay", "sender": "partner", "message": "¿Sigues ahí?", "delay": 4000 },
-
         { "do": "chat", "message": "i te ha abierto una sala privada", "delay": 3000 },
         { "sender": "i", "message": "Hola, 2455.", "delay": 3500 },
         { "sender": "agent", "message": "¿Qué es esto?" },
@@ -580,15 +596,25 @@
       "on": "start",
       "messages": [
         { "sender": "partner", "message": "¿Estás dentro?" },
-        { "sender": "agent", "message": "Sí. He entrado como admin. Veo todas las salas." },
-        { "sender": "partner", "message": "Bien. No escribas nada en ninguna sala, que no sepan que estamos." },
-        { "sender": "partner", "message": "Pásame todo lo que dé el sujeto «z». Yo lo compruebo." }
+        { "sender": "agent", "message": "Sí, puedo ver salas archivadas." }
       ]
     },
     {
-      "on": "chat:1:start",
+      "on": "archive:4",
       "messages": [
-        { "sender": "agent", "message": "Primera sala abierta. Un tal jvicehan habla con z." }
+        { "sender": "agent", "message": "Parece que todas menos una han sido borradas." },
+        { "sender": "agent", "message": "¿Podemos recuperar la información de alguna de ellas?" },
+        { "sender": "partner", "message": "Voy a buscar, ahora te digo algo." }
+      ]
+    },
+    {
+      "on": ["archive:4", "archive:user0"],
+      "messages": [
+        { "sender": "agent", "message": "Espera, hay uno accesible con Admin. Está archivado." },
+        { "sender": "agent", "message": "¿Intento establecer comunicación?" },
+        { "sender": "partner", "message": "No, espera. Todavía no sabemos nada, vamos a esperar.", "unlock": 1 },
+        { "sender": "agent", "message": "Alguien ha entrado.", "overlap": true },
+        { "sender": "partner", "message": "Vale, céntrate en este. Recopila toda la información que puedas.", "action": "open", "chat": 1 }
       ]
     },
     {
@@ -603,7 +629,7 @@
       "messages": [
         { "sender": "agent", "message": "Apellido: {{apellido|Layton}}." },
         { "sender": "partner", "message": "Buscando…" },
-        { "sender": "partner", "message": "Hay tres Andrew Layton en el registro civil de Reino Unido.", "delay": 6000, "verify": {"key": "nombre", "status": "3 coincidencias", "tone": "warn"} },
+        { "sender": "partner", "message": "Hay tres Andrew Layton en el registro civil de Reino Unido.", "verify": {"key": "nombre", "status": "3 coincidencias", "tone": "warn"}, "delay": 6000 },
         { "sender": "partner", "message": "Vas a tener que darme algo más.", "verify": {"key": "apellido", "status": "3 coincidencias", "tone": "warn"} }
       ]
     },
@@ -611,7 +637,7 @@
       "on": "evidence:ciudad",
       "messages": [
         { "sender": "agent", "message": "Dice que vive en {{ciudad|Farnborough}}." },
-        { "sender": "partner", "message": "Uno de los tres consta empadronado en Farnborough.", "delay": 5000, "verify": {"key": "ciudad", "status": "1 coincidencia", "tone": "ok"} }
+        { "sender": "partner", "message": "Uno de los tres consta empadronado en Farnborough.", "verify": {"key": "ciudad", "status": "1 coincidencia", "tone": "ok"}, "delay": 5000 }
       ]
     },
     {
@@ -619,7 +645,7 @@
       "messages": [
         { "sender": "agent", "message": "Da un teléfono, el de su mujer: {{telefono|020 7946 0781}}." },
         { "sender": "partner", "message": "Lo marco yo misma." },
-        { "sender": "partner", "message": "No da señal. Ni siquiera buzón.", "delay": 9000, "verify": {"key": "telefono", "status": "sin señal", "tone": "bad"} },
+        { "sender": "partner", "message": "No da señal. Ni siquiera buzón.", "verify": {"key": "telefono", "status": "sin señal", "tone": "bad"}, "delay": 9000 },
         { "sender": "partner", "message": "Pido el historial de la línea a la operadora." }
       ]
     },
@@ -627,7 +653,7 @@
       "on": "evidence:esposa",
       "messages": [
         { "sender": "agent", "message": "Ahora da el nombre de la mujer: {{esposa|Rebecca Layton}}." },
-        { "sender": "partner", "message": "En la dirección de Farnborough constaban Andrew y Rebecca Layton.", "delay": 6000, "verify": {"key": "esposa", "status": "coincide", "tone": "ok"} },
+        { "sender": "partner", "message": "En la dirección de Farnborough constaban Andrew y Rebecca Layton.", "verify": {"key": "esposa", "status": "coincide", "tone": "ok"}, "delay": 6000 },
         { "sender": "partner", "message": "Hasta hace dos años. Después nadie." }
       ]
     },
@@ -635,7 +661,7 @@
       "on": "evidence:hermano",
       "messages": [
         { "sender": "agent", "message": "Dice que su hermano murió cuando él tenía doce años." },
-        { "sender": "partner", "message": "Hay una defunción de un menor apellidado Layton en esa época. Coincide.", "delay": 7000, "verify": {"key": "hermano", "status": "coincide", "tone": "ok"} }
+        { "sender": "partner", "message": "Hay una defunción de un menor apellidado Layton en esa época. Coincide.", "verify": {"key": "hermano", "status": "coincide", "tone": "ok"}, "delay": 7000 }
       ]
     },
     {
@@ -643,7 +669,7 @@
       "messages": [
         { "sender": "agent", "message": "Padres: {{padres|Erik y Jolene Layton}}." },
         { "sender": "partner", "message": "Comprobando.", "delay": 2000 },
-        { "sender": "partner", "message": "Existen. Siguen vivos. Mando a alguien a hablar con ellos.", "delay": 7000, "verify": {"key": "padres", "status": "localizados", "tone": "ok"} }
+        { "sender": "partner", "message": "Existen. Siguen vivos. Mando a alguien a hablar con ellos.", "verify": {"key": "padres", "status": "localizados", "tone": "ok"}, "delay": 7000 }
       ]
     },
     {
@@ -678,29 +704,27 @@
     }
   ],
   "archived": [
+    { "user": "vesper_", "date": "02/06" },
+    { "user": "kestrel_9", "date": "28/05" },
+    { "user": "sala_7", "date": "11/05" },
+    { "user": "n0name", "date": "04/05" },
+    { "user": "d4rkfeed", "date": "19/04" },
+    { "user": "nikolai_k", "date": "29/03" },
+    { "user": "quietlake", "date": "21/03" },
+    { "user": "gl4ss", "date": "17/02" },
+    { "user": "ohm", "date": "09/02" },
     {
       "user": "user0",
       "date": "03/01",
-      "start": "04:12",
+      "corrupt": true,
       "messages": [
         { "sender": "z", "message": "hola?" },
-        { "sender": "z", "message": "hay alguien?" },
-        { "sender": "z", "message": "no se donde estoy", "delay": 6000 },
-        { "sender": "admin", "message": "sesión archivada por el sistema" }
+        { "sender": "z", "message": "hay alguien?" }
       ]
     },
-    {
-      "user": "gl4ss",
-      "date": "17/02"
-    },
-    {
-      "user": "nikolai_k",
-      "date": "29/03"
-    },
-    {
-      "user": "sala_7",
-      "date": "11/05",
-      "note": "Acceso denegado. Registro purgado por el host."
-    }
+    { "user": "m0th", "date": "27/12" },
+    { "user": "user1138", "date": "14/12" },
+    { "user": "tidal", "date": "30/11" },
+    { "user": "b1nary_saint", "date": "08/11" }
   ]
 }

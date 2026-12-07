@@ -83,12 +83,15 @@ const LANGS = {
       minimize: 'Minimizar',
       restore: 'Abrir el canal',
       archived: 'Archivados',
-      locked: 'Archivo cifrado',
-      lockedText: 'Acceso denegado. Este registro requiere una clave de nivel superior.',
+      archivedChat: 'Archivado',
+      locked: 'Datos borrados',
+      lockedText: 'El contenido de esta sala fue eliminado por el host. No queda nada que recuperar.',
+      corrupt: 'Registro dañado · datos corruptos',
+      corruptEnd: 'fin del fragmento legible',
     },
   },
 };
-const DEFAULT_LANG = 'es';
+const DEFAULT_LANG = 'en';
 const STORAGE_KEY = 'the-difference';
 
 // Fictional clock, in seconds since midnight. Each chat starts CHAT_GAP after
@@ -103,6 +106,7 @@ const SCROLL_SLACK = 80;     // px from the bottom that still count as "at the b
 const TEAM_LEAD = 1500;      // ms before the team reacts to a trigger
 const DRAFT_CHAR = 55;       // mean ms per character the agent types (channel and finale)
 const DRAFT_SEND = 450;      // ms between the last character and sending it
+const OVERLAP_RESUME = 700;  // ms the agent waits to finish a line the partner beat
 const WINDOW_KEY = 'the-difference-window';  // position of the floating window
 const WINDOW_MARGIN = 8;     // px the floating window keeps from the viewport edges
 const CLOSING_PAUSE = 3000;  // ms between the end of the finale and the closing screen
@@ -123,7 +127,7 @@ const EVIDENCE_RE = /\{\{([\w-]+)\|([^}]*)\}\}/g;
 
 let lang = DEFAULT_LANG;
 let loggedIn = false;
-let progress = {};          // version -> { unlocked, read, evidence, fired, intervened, ended }
+let progress = {};          // version -> { unlocked, read, evidence, fired, events, archives, intervened, ended }
 let introPending = false;   // logged in, but the login animation is still running
 let story = null;           // data of the current version, once loaded (see loadStory)
 let activeChat = null;      // index of the chat being shown
@@ -134,7 +138,7 @@ let timers = [];            // pending timeouts of the current run
 const storyCache = {};      // version -> story
 
 // Investigation version only
-const team = { queue: [], timers: [], current: null };
+const team = { queue: [], timers: [], current: null, draft: null, draftTimer: null };
 const fw = { tab: 'team', minimized: false, x: null, y: null, unread: { team: 0, dossier: 0 } };
 let verified = {};          // evidence key -> { status, tone }, from the team messages shown
 
@@ -192,7 +196,8 @@ function langProgress() {
 }
 
 function emptyProgress() {
-  return { unlocked: 1, read: [], evidence: {}, fired: [], intervened: false, ended: false };
+  return { unlocked: 0, read: [], evidence: {}, fired: [], events: [], archives: [],
+           intervened: false, ended: false };
 }
 
 function isRead(index) {
@@ -206,7 +211,7 @@ function loadState() {
   } catch (e) { /* storage unavailable or corrupt */ }
   if (!saved || typeof saved !== 'object') return;
 
-  if (saved.lang in LANGS) lang = saved.lang;
+  if (Object.hasOwn(LANGS, saved.lang)) lang = saved.lang;
   loggedIn = saved.loggedIn === true;
   Object.keys(LANGS).forEach(code => {
     const p = saved.progress && saved.progress[code];
@@ -214,7 +219,7 @@ function loadState() {
     const read = Array.isArray(p.read) ? p.read.filter(i => Number.isInteger(i) && i >= 1) : [];
     // A read chat always unlocks the next one, even if the page was closed
     // during the pause before the unlock (clamped once the chats are loaded)
-    const unlocked = Math.max(Number.isInteger(p.unlocked) ? p.unlocked : 1,
+    const unlocked = Math.max(Number.isInteger(p.unlocked) ? p.unlocked : 0,
                               ...read.map(i => i + 1));
     progress[code] = {
       unlocked,
@@ -223,6 +228,8 @@ function loadState() {
       fired: Array.isArray(p.fired)
         ? p.fired.filter(f => f && Number.isInteger(f.id) && typeof f.time === 'number')
         : [],
+      events: Array.isArray(p.events) ? p.events.filter(e => typeof e === 'string') : [],
+      archives: Array.isArray(p.archives) ? p.archives.filter(i => Number.isInteger(i) && i >= 0) : [],
       intervened: p.intervened === true,
       ended: p.ended === true,
     };
@@ -234,8 +241,15 @@ function clampProgress() {
   const p = langProgress();
   const last = lastChatIndex();
   p.read = p.read.filter(i => i <= last);
-  p.unlocked = Math.min(Math.max(p.unlocked, 1), last);
+  p.unlocked = Math.min(Math.max(p.unlocked, firstUnlocked()), last);
   p.fired = p.fired.filter(f => f.id < story.team.length);
+  p.archives = p.archives.filter(i => i < story.archived.length);
+}
+
+// The first chat is open from the start, unless the case keeps it locked
+// until the team channel unlocks it ("case": { "startLocked": true })
+function firstUnlocked() {
+  return story.case.startLocked ? 0 : 1;
 }
 
 function saveState() {
@@ -360,7 +374,8 @@ function buildSidebar() {
     story.archived.forEach((entry, i) => {
       const button = sidebarButton(entry.user, { archived: i });
       button.classList.add('archived');
-      if (!Array.isArray(entry.messages)) button.classList.add('locked');
+      if (entry.corrupt) button.classList.add('corrupt');
+      else if (!Array.isArray(entry.messages)) button.classList.add('locked');
       chatList.appendChild(button);
     });
   }
@@ -424,7 +439,8 @@ function setVisible(button, visible) {
   button.classList.toggle('show', visible);
   button.classList.toggle('hidden', !visible);
   button.tabIndex = visible ? 0 : -1;
-  button.toggleAttribute('aria-hidden', !visible);
+  if (visible) button.removeAttribute('aria-hidden');
+  else button.setAttribute('aria-hidden', 'true');
 }
 
 // The last line of a conversation and its time, under its name. Only what
@@ -436,7 +452,9 @@ function updatePreview(button) {
   let at = null;
   if (button.dataset.archived !== undefined) {
     const entry = story.archived[Number(button.dataset.archived)];
-    if (Array.isArray(entry.messages) && entry.messages.length) {
+    if (entry.corrupt) {
+      line = { sender: 'admin', message: ui().archivedChat || ui().archived };
+    } else if (Array.isArray(entry.messages) && entry.messages.length) {
       line = entry.messages[entry.messages.length - 1];
     } else {
       line = { sender: 'admin', message: ui().locked };
@@ -554,7 +572,7 @@ function applyVersion() {
 // the selector only exists there
 function onVersionChange(event) {
   const code = event.target.value;
-  if (!(code in LANGS) || loggedIn) return;
+  if (!Object.hasOwn(LANGS, code) || loggedIn) return;
   const input = document.getElementById('login-input');
   const draft = input ? input.value : '';
   lang = code;
@@ -865,14 +883,55 @@ function openArchived(index) {
   activeArchived = index;
   updateSidebar();
 
-  if (Array.isArray(entry.messages)) {
+  if (entry.corrupt) {
+    showCorrupt(entry);
+  } else if (Array.isArray(entry.messages)) {
     clearLog();
     let t = parseClock(entry.start);
     entry.messages.forEach(m => appendMessage(m, (t += messageWait(m, true) / 1000)));
     scroller.scrollTop = 0;
-    return;
+  } else {
+    showLocked(entry);
   }
+  archiveOpened(index);
+}
 
+// The team channel reacts to what the agent looks at: "archive:N" when N
+// different archived chats have been opened, "archive:USER" for each one
+function archiveOpened(index) {
+  if (!isAgent()) return;
+  const p = langProgress();
+  if (!p.archives.includes(index)) {
+    p.archives.push(index);
+    saveState();
+    fireTrigger(`archive:${p.archives.length}`, teamClock(), false);
+  }
+  fireTrigger(`archive:${story.archived[index].user}`, teamClock(), false);
+}
+
+// A damaged record: a few raw lines survive, without names or times
+function showCorrupt(entry) {
+  const screen = document.createElement('div');
+  screen.className = 'corrupt-log';
+  const head = createSpan('corrupt-head', entry.note || ui().corrupt);
+  const meta = createSpan('corrupt-meta', [entry.user, entry.date].filter(Boolean).join(' · '));
+  screen.append(head, meta);
+  (entry.messages || []).forEach(m => {
+    const line = document.createElement('p');
+    line.className = 'corrupt-line';
+    line.textContent = `> ${plainText(m.message)}`;
+    screen.appendChild(line);
+  });
+  const noise = document.createElement('p');
+  noise.className = 'corrupt-noise';
+  noise.setAttribute('aria-hidden', 'true');
+  noise.textContent = '▒░▓ ░▒░░▓▒ ▓░ ▒▒░ ░▓▒░';
+  screen.append(noise, createSpan('corrupt-end', `[${ui().corruptEnd}]`));
+  clearLog(screen);
+  scroller.scrollTop = 0;
+}
+
+function showLocked(entry) {
   const screen = document.createElement('div');
   screen.className = 'locked-screen';
   screen.setAttribute('role', 'status');
@@ -969,14 +1028,18 @@ function renderDossier(freshKey) {
 // ---------------------------------------------------------------------------
 
 // Each team sequence (story.team[i]) plays once, when its trigger happens:
-// "start", "chat:N:start", "chat:N:end", "evidence:KEY" or "cue:NAME".
-// Sequences queue up and play on their own clock, independent of the chat
-// being shown.
+// "start", "chat:N:start", "chat:N:end", "evidence:KEY", "cue:NAME",
+// "archive:N" or "archive:USER". `on` can also be a list of triggers: the
+// sequence plays when the last of them happens. Sequences queue up and play
+// on their own clock, independent of the chat being shown.
 function fireTrigger(on, time, instant) {
   if (!isAgent()) return;
   const p = langProgress();
+  if (!p.events.includes(on)) p.events.push(on);
   story.team.forEach((sequence, id) => {
-    if (sequence.on !== on || p.fired.some(f => f.id === id)) return;
+    const needs = [].concat(sequence.on);
+    if (!needs.includes(on) || p.fired.some(f => f.id === id)) return;
+    if (!needs.every(event => p.events.includes(event))) return;
     p.fired.push({ id, time });
     team.queue.push({ id, time });
   });
@@ -989,6 +1052,17 @@ function fireTrigger(on, time, instant) {
 function teamTimes({ id, time }) {
   let t = time;
   return story.team[id].messages.map(m => (t += messageWait(m, true) / 1000));
+}
+
+// Clock of the channel outside the chats (before the first one, while the
+// agent looks at the archive): right after the last sequence played, or
+// the case's introStart
+function teamClock() {
+  const start = story.case.introStart ? parseClock(story.case.introStart) : CLOCK_START;
+  return langProgress().fired.reduce((t, item) => {
+    const times = teamTimes(item);
+    return Math.max(t, times[times.length - 1] || item.time);
+  }, start);
 }
 
 function playNextTeam() {
@@ -1010,24 +1084,63 @@ function playTeamMessage(lead = 0) {
     playNextTeam();
     return;
   }
-  const m = current.messages[current.shown];
+  const index = current.shown;
+  const m = current.messages[index];
   const wait = messageWait(m);
   if (m.sender === 'agent') {
-    teamSchedule(() => typeDraft(plainText(m.message), 1), lead + Math.min(wait * TYPING_START, 1200));
+    const draft = team.draft;
+    if (draft && draft.index === index) {
+      // Started while the partner was typing: finish it now that it is its turn
+      if (draft.held) {
+        draft.held = false;
+        team.draftTimer = setTimeout(typeDraft, OVERLAP_RESUME);
+      }
+      return;
+    }
+    teamSchedule(() => startDraft(index), lead + Math.min(wait * TYPING_START, 1200));
     return;
   }
-  if (wait >= TYPING_MIN) teamSchedule(() => showTeamTyping(m.sender), lead + wait * TYPING_START);
+  // The partner types; "unlock" opens a chat in the sidebar meanwhile, and
+  // a following agent line with "overlap" starts being typed at the same time
+  const typingAt = lead + (wait >= TYPING_MIN ? wait * TYPING_START : wait);
+  teamSchedule(() => {
+    if (wait >= TYPING_MIN) showTeamTyping(m.sender);
+    if (Number.isInteger(m.unlock)) unlock(m.unlock);
+  }, typingAt);
+  const next = current.messages[index + 1];
+  if (next && next.sender === 'agent' && next.overlap) {
+    const typing = plainText(next.message).length * DRAFT_CHAR;
+    const at = Math.max(typingAt + 400, lead + wait - typing - 1200);
+    teamSchedule(() => startDraft(index + 1), Math.min(at, lead + wait - 300));
+  }
   teamSchedule(showNextTeamMessage, lead + wait);
 }
 
-function typeDraft(text, count) {
-  teamDraft.textContent = text.slice(0, count);
+// The agent's line, letter by letter in the window's input line. A line
+// typed ahead of its turn (overlap) stops before its last letter until the
+// message before it has been sent.
+function startDraft(index) {
+  const text = plainText(team.current.messages[index].message);
+  team.draft = { index, text, count: 0, held: false };
   teamWindow.classList.add('drafting');
-  if (count === text.length) {
-    teamSchedule(showNextTeamMessage, DRAFT_SEND);
+  typeDraft();
+}
+
+function typeDraft() {
+  const draft = team.draft;
+  if (!draft) return;
+  const ahead = !team.current || team.current.shown !== draft.index;
+  if (ahead && draft.count >= draft.text.length - 1) {
+    draft.held = true;
     return;
   }
-  teamSchedule(() => typeDraft(text, count + 1), keystrokeDelay(text, count));
+  draft.count++;
+  teamDraft.textContent = draft.text.slice(0, draft.count);
+  if (draft.count >= draft.text.length) {
+    team.draftTimer = setTimeout(showNextTeamMessage, DRAFT_SEND);
+    return;
+  }
+  team.draftTimer = setTimeout(typeDraft, keystrokeDelay(draft.text, draft.count));
 }
 
 // Pause before typing the next character: a little irregular, with a breath
@@ -1038,6 +1151,9 @@ function keystrokeDelay(text, count) {
 }
 
 function clearDraft() {
+  clearTimeout(team.draftTimer);
+  team.draftTimer = null;
+  team.draft = null;
   teamDraft.textContent = '';
   teamWindow.classList.remove('drafting');
 }
@@ -1048,7 +1164,7 @@ function teamSchedule(fn, ms) {
 
 function showNextTeamMessage() {
   const current = team.current;
-  clearDraft();
+  if (team.draft && team.draft.index === current.shown) clearDraft();
   appendTeamMessage(current.messages[current.shown], current.times[current.shown], 'live');
   current.shown++;
   playTeamMessage();
@@ -1091,8 +1207,11 @@ function appendTeamMessage(m, time, mode) {
   applyTeamEffects(m, mode === 'live');
 }
 
-// A team message can verify a piece of evidence and/or order the intervention
+// A team message can verify a piece of evidence, unlock or open a chat,
+// and/or order the intervention
 function applyTeamEffects(m, live) {
+  if (Number.isInteger(m.unlock)) unlock(m.unlock);
+  if (m.action === 'open' && live && Number.isInteger(m.chat)) openFromTeam(m.chat);
   if (m.verify && m.verify.key) {
     verified[m.verify.key] = { status: m.verify.status || '', tone: m.verify.tone || 'pending' };
     renderDossier();
@@ -1109,6 +1228,14 @@ function applyTeamEffects(m, live) {
     }
     maybeStartFinale();
   }
+}
+
+// The team sends the agent to a chat: open it, unless it is already open
+function openFromTeam(index) {
+  if (index > langProgress().unlocked || activeChat === index) return;
+  if (document.body.classList.contains('finale')) return;
+  setDrawer(false);
+  openChat(index);
 }
 
 function showTeamTyping(sender) {
@@ -1944,7 +2071,7 @@ async function startSession() {
     showEnding();
     return;
   }
-  fireTrigger('start', CLOCK_START, false);
+  fireTrigger('start', teamClock(), false);
 }
 
 // Show what corresponds to the saved state: login or an empty chat

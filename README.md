@@ -24,11 +24,11 @@ Tiene la forma de una app de mensajería:
 
 ## Versiones
 
-En la pantalla de login se elige la versión, que queda fija hasta volver a empezar:
+En la pantalla de login se elige la versión, que queda fija hasta volver a empezar. Por defecto se abre la original en inglés:
 
+- **English · original** (`chats.json`), la versión por defecto.
 - **Español · adaptación** (`chats_es_adaptacion.json`).
-- **English · original** (`chats.json`).
-- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta su propio `AGENTS.md` (se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic). Después escribe a su compañera por el canal, y por último i la cita a solas en una sala privada. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
+- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web (Agente@3215, con su compañera Agente@5555 al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat se abre solo. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta su propio `AGENTS.md` (se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic). Después escribe a su compañera por el canal, y por último i la cita a solas en una sala privada. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
 
 ## Inicio de sesión
 
@@ -53,9 +53,11 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |
-| `chats_es_adaptacion.json` | Conversaciones en español (idioma por defecto). |
-| `investigacion_es.json` | Caso completo de la versión de investigación (borrador). |
-| `chats.json` | Texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
+| `chats_es_adaptacion.json` | Conversaciones en español. |
+| `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
+| `guion/investigacion_es.txt` | Guion de la versión de investigación, en texto. Formato y flujo con Google Docs en `guion/FORMATO.md`. |
+| `herramientas/guion.js` | Conversor guion ↔ JSON (`node herramientas/guion.js a-json`). |
+| `chats.json` | Versión por defecto: texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
 | `favicon.svg` | Icono de la pestaña. |
 
 ## Formato de los JSON
@@ -85,6 +87,8 @@ Cada archivo es una lista de chats; cada chat es una lista de mensajes:
 Para añadir otro idioma, crea su JSON con el mismo orden de chats y regístralo en `LANGS` (`script.js`) junto con las etiquetas de la barra lateral y una opción en el selector de `index.html`.
 
 ### Investigación (`investigacion_es.json`)
+
+> Este JSON se genera desde `guion/investigacion_es.txt` (ver `guion/FORMATO.md`). Lo que sigue describe el resultado.
 
 Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; el resto (canal, archivados, final, nombres) es un borrador para reescribir.
 
@@ -121,8 +125,12 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
 }
 ```
 
+- **Inicio**: con `case.startLocked` el primer chat no aparece hasta que un mensaje del canal lo desbloquea (`unlock`). `case.introStart` es la hora del canal antes del primer chat.
 - **Evidencias**: `{{clave|texto}}` dentro de un mensaje resalta el texto. La primera vez que aparece una clave en un chat se registra en el expediente (con el sello «Registrado») y dispara `evidence:clave`. `evidence.clave.label` es el nombre que se ve en el expediente.
-- **Canal del equipo**: cada entrada de `team` se reproduce una sola vez cuando ocurre su disparador `on`: `start` (al entrar), `chat:N:start`, `chat:N:end`, `evidence:CLAVE` o `cue:NOMBRE` (un mensaje de chat con `"cue": "NOMBRE"`). Las secuencias van en cola, a su propio ritmo, aunque cambies de chat. `agent` y `partner` se muestran con los nombres de `case`.
+- **Canal del equipo**: cada entrada de `team` se reproduce una sola vez cuando ocurre su disparador `on`: `start` (al entrar), `chat:N:start`, `chat:N:end`, `evidence:CLAVE`, `cue:NOMBRE` (un mensaje de chat con `"cue": "NOMBRE"`), `archive:N` (al abrir N salas archivadas distintas) o `archive:USUARIO` (al abrir esa sala). `on` también puede ser una lista: la secuencia se reproduce cuando han ocurrido todos. Las secuencias van en cola, a su propio ritmo, aunque cambies de chat. `agent` y `partner` se muestran con los nombres de `case`.
+  - `"unlock": N` (en un mensaje de `partner`) hace aparecer el chat N en la barra lateral mientras escribe.
+  - `"overlap": true` (en un mensaje de `agent` justo después de uno de `partner`) hace que la agente empiece a escribirlo a la vez que su compañera; se queda a una letra de terminar hasta que ella envía el suyo.
+  - `"action": "open", "chat": N` abre el chat N al mostrarse el mensaje (si no está ya abierto).
   - `verify` cambia el estado de una ficha del expediente; `tone` puede ser `pending`, `ok`, `warn` o `bad`.
   - `"action": "intervene"` es la orden de intervenir.
 - **Final**: el chat con `finale` no termina con sus mensajes. Espera la orden de intervenir (si existe alguna) y después reproduce `finale`, un guion de pasos que se ejecutan en orden:
@@ -136,5 +144,5 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
     - `retract`: el último mensaje de `sender` (por defecto `partner`) en el canal se sustituye por «mensaje eliminado».
     - `chat`: la pantalla se enciende en una sala nueva y vacía, sin canal; `message` es su línea de sistema.
   - Al acabar, la pantalla se apaga y aparecen las líneas de `case.ending` (o `case.closing`) con un botón para volver a empezar, que borra el progreso de esta versión. El transcript del último chat solo incluye las líneas anteriores a la primera escena.
-- **Archivados**: sin `messages` aparecen con candado y muestran «acceso denegado» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`.
+- **Archivados**: sin `messages` aparecen con candado y muestran «datos borrados» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`. Con `"corrupt": true` aparecen solo como «Archivado» y sus mensajes se muestran como líneas sueltas (`> hola?`) en un registro dañado.
 - «Saltar» muestra de golpe el resto del chat, registra sus evidencias y vacía el canal, pero no se salta la parte interactiva del final.

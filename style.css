@@ -1863,6 +1863,65 @@ body.agent-session .skip-button {
   font-size: 13px;
 }
 
+/* ---- corrupted archive: a few raw lines survive ---- */
+.corrupt-log {
+  display: grid;
+  gap: 6px;
+  max-width: 460px;
+  margin: 10vh auto 0;
+  padding: 22px 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  animation: fade-in 0.3s ease-out;
+}
+
+.corrupt-head {
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.corrupt-meta {
+  margin-bottom: 10px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.corrupt-line {
+  color: var(--text);
+  font-size: 15px;
+  animation: corrupt-flicker 4s steps(1) infinite;
+}
+
+.corrupt-line:nth-of-type(2n) {
+  animation-delay: -1.7s;
+}
+
+.corrupt-noise {
+  margin-top: 6px;
+  color: var(--text-faint);
+  letter-spacing: 0.1em;
+  overflow-wrap: anywhere;
+}
+
+.corrupt-end {
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+@keyframes corrupt-flicker {
+  0%, 91%, 100% { opacity: 1; transform: none; }
+  92% { opacity: 0.35; transform: translateX(2px); }
+  94% { opacity: 0.8; transform: translateX(-1px); }
+}
+
+.chat-link.corrupt .chat-preview {
+  font-family: var(--font-mono);
+}
+
 /* ---- closing screen, after the finale ---- */
 .closing-screen {
   position: fixed;
@@ -2231,6 +2290,8 @@ body.isolated #team-window {
   .composer[data-state="typing"] #composer-input,
   .composer.ready .composer-send,
   .locked-screen,
+  .corrupt-log,
+  .corrupt-line,
   .closing-screen,
   .closing-text::after,
   .chat-container.tv-off,
@@ -2281,4 +2342,13 @@ body.isolated #team-window {
   .login-send {
     transition: none;
   }
+}
+
+/* Shown when a version's chats cannot be loaded */
+.chat-error {
+  margin: 2rem auto;
+  max-width: 32rem;
+  padding: 0 1rem;
+  text-align: center;
+  color: #ff8a8a;
 }

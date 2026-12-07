@@ -1,0 +1,579 @@
+#!/usr/bin/env node
+// Convierte el guion de la versión de investigación entre texto y JSON.
+//
+//   node herramientas/guion.js a-json   guion/investigacion_es.txt → investigacion_es.json
+//   node herramientas/guion.js a-guion  investigacion_es.json → guion/investigacion_es.txt
+//
+// Opciones: --entrada RUTA, --salida RUTA. El formato está descrito en
+// guion/FORMATO.md. Las notas (líneas que empiezan por «>») solo viven en el
+// texto: al pasar de JSON a guion se pierden, así que el guion es la fuente.
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const RAIZ = path.join(__dirname, '..');
+const GUION = path.join(RAIZ, 'guion', 'investigacion_es.txt');
+const JSON_FILE = path.join(RAIZ, 'investigacion_es.json');
+
+// --- Vocabulario -----------------------------------------------------------
+
+const SENDERS = { agent: 'agente', partner: 'compañera' };
+const SENDERS_INV = invert(SENDERS);
+
+const TONOS = { pending: 'pendiente', ok: 'bien', warn: 'aviso', bad: 'mal' };
+const TONOS_INV = invert(TONOS);
+
+const CASO = [ // [clave en el guion, ruta en el JSON, tipo]
+  ['expediente', 'file'],
+  ['agente', 'agent'],
+  ['nombre en el chat', 'chatName'],
+  ['compañera', 'partner'],
+  ['empieza bloqueado', 'startLocked', 'bool'],
+  ['hora de inicio', 'introStart'],
+  ['terminal usuario', 'terminal.user'],
+  ['terminal máquina', 'terminal.host'],
+  ['terminal carpeta', 'terminal.home'],
+  ['final', 'ending', 'list'],
+  ['cierre', 'closing', 'list'],
+];
+
+const ESCENAS = { shutdown: 'apagar', terminal: 'terminal', relay: 'canal' };
+const ESCENAS_INV = invert(ESCENAS);
+
+function invert(o) { return Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a])); }
+const senderOut = s => SENDERS[s] || s;
+const senderIn = s => SENDERS_INV[s] || s;
+
+// --- Utilidades ------------------------------------------------------------
+
+function segundos(ms) {
+  return `${+(ms / 1000).toFixed(3)}s`;
+}
+function aMs(txt) {
+  const m = /^(\d+(?:[.,]\d+)?)\s*(ms|s)?$/.exec(txt.trim());
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(',', '.'));
+  if (m[2] === 'ms') return Math.round(n);
+  if (m[2] === 's') return Math.round(n * 1000);
+  return n >= 100 ? Math.round(n) : Math.round(n * 1000); // sin unidad: s salvo números grandes
+}
+function valorLibre(txt) {
+  const t = txt.trim();
+  if (t === 'sí' || t === 'si') return true;
+  if (t === 'no') return false;
+  try { return JSON.parse(t); } catch { return t; }
+}
+function textoLibre(v) {
+  if (v === true) return 'sí';
+  if (v === false) return 'no';
+  return typeof v === 'string' ? v : JSON.stringify(v);
+}
+const escapa = t => t.replace(/\n/g, '\\n');
+const desescapa = t => t.replace(/\\n/g, '\n');
+const comillas = t => t.replace(/[“”«»]/g, '"');
+
+// =========================================================================
+// JSON → guion
+// =========================================================================
+
+function aGuion(d) {
+  const out = [];
+  const L = s => out.push(s);
+  const chats = d.chats || [];
+  const nombreChat = i => (chats[i] && chats[i].user && chats.filter(c => c.user === chats[i].user).length === 1)
+    ? chats[i].user : `#${i}`;
+  const ref = i => (Number.isInteger(i) ? nombreChat(i) : String(i));
+
+  const disparador = on => [].concat(on).map(t => {
+    let m;
+    if (t === 'start') return 'al empezar';
+    if ((m = /^chat:(\d+):(start|end)$/.exec(t))) return `${m[2] === 'start' ? 'inicio' : 'fin'} chat ${nombreChat(+m[1])}`;
+    if ((m = /^evidence:(.+)$/.exec(t))) return `evidencia ${m[1]}`;
+    if ((m = /^cue:(.+)$/.exec(t))) return `señal ${m[1]}`;
+    if ((m = /^archive:(\d+)$/.exec(t))) return `archivos abiertos ${m[1]}`;
+    if ((m = /^archive:(.+)$/.exec(t))) return `archivo ${m[1]}`;
+    return t;
+  }).join(' + ');
+
+  const opciones = (m, usadas) => {
+    const o = [];
+    const resto = { ...m };
+    for (const k of usadas) delete resto[k];
+    if ('cue' in resto) { o.push(`señal ${resto.cue}`); delete resto.cue; }
+    if (resto.erase === true) { o.push('borrar'); delete resto.erase; }
+    if (resto.overlap === true) { o.push('a la vez'); delete resto.overlap; }
+    if (Number.isInteger(resto.unlock)) { o.push(`desbloquea ${ref(resto.unlock)}`); delete resto.unlock; }
+    if (resto.action === 'open' && Number.isInteger(resto.chat)) { o.push(`abre ${ref(resto.chat)}`); delete resto.action; delete resto.chat; }
+    if (resto.action === 'intervene') { o.push('intervenir'); delete resto.action; }
+    if (resto.verify && typeof resto.verify === 'object') {
+      const v = resto.verify;
+      o.push(`verifica ${v.key} "${v.status || ''}"${v.tone ? ' ' + (TONOS[v.tone] || v.tone) : ''}`);
+      delete resto.verify;
+    }
+    if (resto.pager === true) { o.push('pager'); delete resto.pager; }
+    if (Number.isFinite(resto.read)) { o.push(`lectura ${segundos(resto.read)}`); delete resto.read; }
+    if (Number.isFinite(resto.delay)) { o.push(`espera ${segundos(resto.delay)}`); delete resto.delay; }
+    for (const [k, v] of Object.entries(resto)) o.push(`${k}: ${JSON.stringify(v)}`);
+    return o.length ? '  ' + o.map(x => `[${x}]`).join(' ') : '';
+  };
+
+  const linea = m => `${senderOut(m.sender)}: ${escapa(String(m.message ?? '').trim())}${opciones(m, ['sender', 'message'])}`;
+
+  // Bloques del canal: los que dependen de un momento concreto de un chat se
+  // colocan ahí; el resto, en la sección CANAL
+  const team = d.team || [];
+  const anclas = new Map(); // clave → [entradas]
+  const sueltas = [];
+  const primeraEvidencia = {};
+  chats.forEach((c, i) => c.messages.forEach((m, j) => {
+    for (const x of String(m.message || '').matchAll(/\{\{([^|}]+)\|/g))
+      if (!(x[1] in primeraEvidencia)) primeraEvidencia[x[1]] = `${i}:${j}`;
+  }));
+  const cues = {};
+  chats.forEach((c, i) => c.messages.forEach((m, j) => { if (m.cue && !(m.cue in cues)) cues[m.cue] = `${i}:${j}`; }));
+  for (const t of team) {
+    let clave = null, m;
+    if (typeof t.on === 'string') {
+      if ((m = /^chat:(\d+):(start|end)$/.exec(t.on))) clave = `${m[1]}:${m[2]}`;
+      else if ((m = /^evidence:(.+)$/.exec(t.on)) && primeraEvidencia[m[1]]) clave = primeraEvidencia[m[1]];
+      else if ((m = /^cue:(.+)$/.exec(t.on)) && cues[m[1]]) clave = cues[m[1]];
+    }
+    if (clave) { if (!anclas.has(clave)) anclas.set(clave, []); anclas.get(clave).push(t); }
+    else sueltas.push(t);
+  }
+  const bloque = t => {
+    L('');
+    L(`=== CANAL · ${disparador(t.on)} ===`);
+    t.messages.forEach(m => L(linea(m)));
+    const extra = Object.keys(t).filter(k => k !== 'on' && k !== 'messages');
+    if (extra.length) throw new Error(`Bloque del canal con campos desconocidos: ${extra.join(', ')}`);
+    L('=== fin canal ===');
+    L('');
+  };
+  const anclados = k => (anclas.get(k) || []).forEach(bloque);
+
+  L('> Guion de «La diferencia · investigación». Se convierte a investigacion_es.json');
+  L('> con: node herramientas/guion.js a-json  (formato en guion/FORMATO.md).');
+  L('> Las líneas que empiezan por «>» son notas: no aparecen en el juego.');
+  if (d._borrador) L(`> ${d._borrador}`);
+  L('');
+
+  L('# CASO');
+  const caso = { ...(d.case || {}) };
+  const terminal = { ...(caso.terminal || {}) };
+  for (const [nombre, ruta, tipo] of CASO) {
+    const [a, b] = ruta.split('.');
+    const v = b ? terminal[b] : caso[a];
+    if (v === undefined) continue;
+    if (b) delete terminal[b]; else delete caso[a];
+    if (tipo === 'list') v.forEach(x => L(`${nombre}: ${x}`));
+    else L(`${nombre}: ${textoLibre(v)}`);
+  }
+  if (Object.keys(terminal).length) caso.terminal = terminal; else delete caso.terminal;
+  for (const [k, v] of Object.entries(caso)) L(`${k}: ${textoLibre(v)}`);
+  L('');
+
+  L('# EVIDENCIAS');
+  for (const [k, v] of Object.entries(d.evidence || {})) {
+    const { label, ...resto } = v;
+    L(`${k}: ${label ?? ''}${Object.entries(resto).map(([a, b]) => `  [${a}: ${JSON.stringify(b)}]`).join('')}`);
+  }
+  L('');
+
+  L('# ARCHIVADOS');
+  for (const a of d.archived || []) {
+    const { user, date, messages, ...resto } = a;
+    const o = [];
+    if (resto.corrupt === true) { o.push('corrupto'); delete resto.corrupt; }
+    if (resto.start) { o.push(`inicio ${resto.start}`); delete resto.start; }
+    if (resto.note) { o.push(`nota "${resto.note}"`); delete resto.note; }
+    for (const [k, v] of Object.entries(resto)) o.push(`${k}: ${JSON.stringify(v)}`);
+    L(`## ${user}${date ? ' · ' + date : ''}${o.length ? '  ' + o.map(x => `[${x}]`).join(' ') : ''}`);
+    (messages || []).forEach(m => L(linea(m)));
+  }
+  L('');
+
+  L('# CANAL');
+  L('> Bloques del canal que no dependen de un chat concreto.');
+  sueltas.forEach(bloque);
+  L('');
+
+  chats.forEach((c, i) => {
+    const extra = Object.keys(c).filter(k => !['user', 'messages', 'finale'].includes(k));
+    if (extra.length) throw new Error(`Chat ${i} con campos desconocidos: ${extra.join(', ')}`);
+    L(`# CHAT ${c.user == null ? '(sin usuario)' : c.user}`);
+    anclados(`${i}:start`);
+    c.messages.forEach((m, j) => { L(linea(m)); anclados(`${i}:${j}`); });
+    anclados(`${i}:end`);
+    if (c.finale) {
+      L('');
+      L('## FINAL');
+      let enCanal = false;
+      for (const p of c.finale) {
+        const canal = p.in === 'relay';
+        if (canal !== enCanal) { L(canal ? '=== CANAL ===' : '=== fin canal ==='); enCanal = canal; }
+        if (canal) { const { in: _, ...m } = p; L(linea(m)); continue; }
+        if (p.do) L(escena(p, opciones));
+        else L(linea(p));
+      }
+      if (enCanal) L('=== fin canal ===');
+    }
+    L('');
+  });
+
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+}
+
+function escena(p, opciones) {
+  if (p.do === 'cmd') {
+    const lineas = [`$ ${p.message || ''}${opciones(p, ['do', 'message', 'output'])}`];
+    (p.output || []).forEach(o => lineas.push(o === '' ? '|' : `| ${o}`));
+    if (Array.isArray(p.output) && !p.output.length) lineas.push('|-');
+    return lineas.join('\n');
+  }
+  if (p.do === 'retract') return `ESCENA: retirar${p.sender ? ' ' + senderOut(p.sender) : ''}${opciones(p, ['do', 'sender'])}`;
+  if (p.do === 'chat') return `ESCENA: sala nueva${p.message ? ': ' + p.message : ''}${opciones(p, ['do', 'message'])}`;
+  return `ESCENA: ${ESCENAS[p.do] || p.do}${opciones(p, ['do'])}`;
+}
+
+// =========================================================================
+// Guion → JSON
+// =========================================================================
+
+function aJson(texto) {
+  const lineas = texto.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ').split('\n');
+  const d = { case: {}, evidence: {}, chats: [], team: [], archived: [] };
+  const errores = [];
+  const avisos = [];
+  const pendientes = []; // referencias a chats por nombre, se resuelven al final
+
+  let seccion = null;   // CASO | EVIDENCIAS | ARCHIVADOS | CANAL | CHAT
+  let chat = null, archivo = null, enFinal = false;
+  let bloque = null;    // { team } | { relay: true }
+  let ultimoCmd = null;
+
+  const err = (n, msg) => errores.push(`línea ${n + 1}: ${msg}`);
+
+  const leeOpciones = (texto, n) => {
+    const o = [];
+    let t = texto;
+    let m;
+    while ((m = /\s*\[([^\[\]]*)\]\s*$/.exec(t))) {
+      o.unshift(m[1].trim());
+      t = t.slice(0, m.index);
+    }
+    return { texto: t.replace(/\s+$/, ''), opciones: o };
+  };
+
+  const aplicaOpciones = (obj, opciones, n) => {
+    for (const op of opciones) {
+      let m;
+      if ((m = /^espera\s+(.+)$/i.exec(op))) {
+        const ms = aMs(m[1]);
+        if (ms == null) err(n, `espera no válida: [${op}]`); else obj.delay = ms;
+      } else if ((m = /^lectura\s+(.+)$/i.exec(op))) {
+        const ms = aMs(m[1]);
+        if (ms == null) err(n, `lectura no válida: [${op}]`); else obj.read = ms;
+      } else if ((m = /^señal\s+(\S+)$/i.exec(op))) obj.cue = m[1];
+      else if (/^borrar$/i.test(op)) obj.erase = true;
+      else if (/^a la vez$/i.test(op)) obj.overlap = true;
+      else if (/^pager$/i.test(op)) obj.pager = true;
+      else if (/^intervenir$/i.test(op)) obj.action = 'intervene';
+      else if ((m = /^desbloquea\s+(.+)$/i.exec(op))) pendientes.push({ obj, campo: 'unlock', nombre: m[1].trim(), n });
+      else if ((m = /^abre\s+(.+)$/i.exec(op))) { obj.action = 'open'; pendientes.push({ obj, campo: 'chat', nombre: m[1].trim(), n }); }
+      else if ((m = /^verifica\s+(\S+)\s+"([^"]*)"\s*(\S+)?$/i.exec(comillas(op)))) {
+        obj.verify = { key: m[1], status: m[2] };
+        if (m[3]) {
+          if (!(m[3] in TONOS_INV) && !(m[3] in TONOS)) err(n, `tono desconocido «${m[3]}» (usa: ${Object.values(TONOS).join(', ')})`);
+          obj.verify.tone = TONOS_INV[m[3]] || m[3];
+        }
+      } else if ((m = /^([A-Za-z_]\w*):\s*(.*)$/.exec(op))) obj[m[1]] = valorLibre(comillas(m[2]));
+      else err(n, `opción desconocida: [${op}]`);
+    }
+    return obj;
+  };
+
+  const leeMensaje = (raw, n) => {
+    const m = /^([^\s:\[\]]+):\s?(.*)$/.exec(raw);
+    if (!m) { err(n, `no entiendo esta línea (¿falta «nombre: »?): ${raw}`); return null; }
+    const { texto, opciones } = leeOpciones(m[2], n);
+    return aplicaOpciones({ sender: senderIn(m[1]), message: desescapa(texto) }, opciones, n);
+  };
+
+  const leeDisparador = (txt, n) => {
+    const partes = txt.split(/\s+\+\s+/).map(p => {
+      p = p.trim();
+      let m;
+      if (/^al empezar$/i.test(p)) return 'start';
+      if ((m = /^(inicio|fin) chat (.+)$/i.exec(p))) {
+        const r = { on: null };
+        pendientes.push({ obj: r, campo: 'on', nombre: m[2].trim(), n, molde: i => `chat:${i}:${m[1].toLowerCase() === 'inicio' ? 'start' : 'end'}` });
+        return r;
+      }
+      if ((m = /^evidencia (\S+)$/i.exec(p))) return `evidence:${m[1]}`;
+      if ((m = /^señal (\S+)$/i.exec(p))) return `cue:${m[1]}`;
+      if ((m = /^archivos abiertos (\d+)$/i.exec(p))) return `archive:${m[1]}`;
+      if ((m = /^archivo (\S+)$/i.exec(p))) return `archive:${m[1]}`;
+      if (/^[\w:]+$/.test(p)) return p;
+      err(n, `disparador desconocido: «${p}»`);
+      return p;
+    });
+    return partes;
+  };
+
+  for (let n = 0; n < lineas.length; n++) {
+    const raw = lineas[n].replace(/\s+$/, '');
+    const t = raw.trim();
+    if (!t || t.startsWith('>')) continue;
+    let m;
+
+    // Bloques del canal
+    if ((m = /^===\s*(.*?)\s*===$/.exec(t))) {
+      const dentro = m[1];
+      if (/^fin( canal)?$/i.test(dentro)) {
+        if (!bloque) err(n, '«fin canal» sin bloque abierto');
+        bloque = null;
+        continue;
+      }
+      const c = /^CANAL(?:\s*·\s*(.+))?$/i.exec(dentro);
+      if (!c) { err(n, `separador desconocido: ${t}`); continue; }
+      if (bloque) err(n, 'bloque del canal sin cerrar antes de abrir otro');
+      if (c[1]) {
+        const entry = { on: leeDisparador(c[1], n), messages: [] };
+        d.team.push(entry);
+        bloque = { team: entry };
+      } else {
+        if (!enFinal) err(n, 'un bloque «=== CANAL ===» sin disparador solo puede ir dentro de ## FINAL');
+        bloque = { relay: true };
+      }
+      ultimoCmd = null;
+      continue;
+    }
+
+    if (bloque) {
+      const msg = leeMensaje(t, n);
+      if (!msg) continue;
+      if (bloque.team) bloque.team.messages.push(msg);
+      else if (chat) chat.finale.push({ in: 'relay', ...msg });
+      continue;
+    }
+
+    // Secciones
+    if ((m = /^#\s+(.+)$/.exec(t)) && !t.startsWith('##')) {
+      const titulo = m[1].trim();
+      chat = archivo = null; enFinal = false; ultimoCmd = null;
+      if ((m = /^CHAT\s*(.*)$/i.exec(titulo))) {
+        seccion = 'CHAT';
+        const u = m[1].trim();
+        chat = { user: !u || /^\(sin usuario\)$/i.test(u) ? null : u, messages: [] };
+        d.chats.push(chat);
+      } else if (/^(CASO|EVIDENCIAS|ARCHIVADOS|CANAL)$/i.test(titulo)) seccion = titulo.toUpperCase();
+      else err(n, `sección desconocida: ${titulo}`);
+      continue;
+    }
+    if ((m = /^##\s+(.+)$/.exec(t))) {
+      const titulo = m[1].trim();
+      ultimoCmd = null;
+      if (seccion === 'CHAT' && /^FINAL$/i.test(titulo)) { enFinal = true; chat.finale = []; continue; }
+      if (seccion === 'ARCHIVADOS') {
+        const { texto, opciones } = leeOpciones(titulo, n);
+        const [user, date] = texto.split(/\s+·\s+/);
+        archivo = { user: user.trim() };
+        if (date) archivo.date = date.trim();
+        for (const op of opciones) {
+          let x;
+          if (/^corrupto$/i.test(op)) archivo.corrupt = true;
+          else if ((x = /^inicio\s+(\S+)$/i.exec(op))) archivo.start = x[1];
+          else if ((x = /^nota\s+"(.*)"$/i.exec(comillas(op)))) archivo.note = x[1];
+          else aplicaOpciones(archivo, [op], n);
+        }
+        d.archived.push(archivo);
+        continue;
+      }
+      err(n, `subsección inesperada: ${t}`);
+      continue;
+    }
+
+    switch (seccion) {
+      case 'CASO': {
+        const x = /^([^:]+):\s?(.*)$/.exec(t);
+        if (!x) { err(n, `esperaba «clave: valor»: ${t}`); break; }
+        const clave = x[1].trim(), valor = x[2].trim();
+        const def = CASO.find(c => c[0] === clave.toLowerCase());
+        if (!def) { d.case[clave] = valorLibre(valor); break; }
+        const [, ruta, tipo] = def;
+        const [a, b] = ruta.split('.');
+        const v = tipo === 'bool' ? valorLibre(valor) : valor;
+        if (b) (d.case[a] = d.case[a] || {})[b] = v;
+        else if (tipo === 'list') (d.case[a] = d.case[a] || []).push(v);
+        else d.case[a] = v;
+        break;
+      }
+      case 'EVIDENCIAS': {
+        const x = /^(\S+):\s?(.*)$/.exec(t);
+        if (!x) { err(n, `esperaba «clave: Etiqueta»: ${t}`); break; }
+        const { texto, opciones } = leeOpciones(x[2], n);
+        d.evidence[x[1]] = aplicaOpciones({ label: texto }, opciones, n);
+        break;
+      }
+      case 'ARCHIVADOS': {
+        if (!archivo) { err(n, `mensaje fuera de un archivado (falta «## usuario · fecha»): ${t}`); break; }
+        const msg = leeMensaje(t, n);
+        if (msg) (archivo.messages = archivo.messages || []).push(msg);
+        break;
+      }
+      case 'CHAT': {
+        if (enFinal && (m = /^ESCENA:\s*(.+)$/i.exec(t))) {
+          const { texto, opciones } = leeOpciones(m[1], n);
+          let paso, x;
+          if ((x = /^retirar(?:\s+(\S+))?$/i.exec(texto))) { paso = { do: 'retract' }; if (x[1]) paso.sender = senderIn(x[1]); }
+          else if ((x = /^sala nueva(?::\s*(.*))?$/i.exec(texto))) { paso = { do: 'chat' }; if (x[1]) paso.message = x[1]; }
+          else paso = { do: ESCENAS_INV[texto] || texto };
+          if (!['shutdown', 'terminal', 'relay', 'retract', 'chat'].includes(paso.do))
+            avisos.push(`línea ${n + 1}: escena desconocida «${texto}»`);
+          chat.finale.push(aplicaOpciones(paso, opciones, n));
+          ultimoCmd = null;
+          break;
+        }
+        if (enFinal && t.startsWith('$')) {
+          const { texto, opciones } = leeOpciones(t.slice(1).trim(), n);
+          ultimoCmd = aplicaOpciones({ do: 'cmd', message: texto }, opciones, n);
+          chat.finale.push(ultimoCmd);
+          break;
+        }
+        if (enFinal && t.startsWith('|')) {
+          if (!ultimoCmd) { err(n, 'línea de salida «|» sin un comando «$» antes'); break; }
+          ultimoCmd.output = ultimoCmd.output || [];
+          if (t === '|-') break;
+          ultimoCmd.output.push(raw.replace(/^\s*\|\s?/, ''));
+          break;
+        }
+        ultimoCmd = null;
+        const msg = leeMensaje(t, n);
+        if (msg) (enFinal ? chat.finale : chat.messages).push(msg);
+        break;
+      }
+      default:
+        err(n, `texto fuera de una sección: ${t}`);
+    }
+  }
+  if (bloque) errores.push('falta un «=== fin canal ===» al final');
+
+  // Referencias a chats por nombre de usuario o por número (#3)
+  for (const p of pendientes) {
+    let i;
+    const num = /^#?(\d+)$/.exec(p.nombre);
+    if (num) i = +num[1];
+    else {
+      const idx = d.chats.map((c, k) => (c.user === p.nombre ? k : -1)).filter(k => k >= 0);
+      if (idx.length !== 1) { errores.push(`línea ${p.n + 1}: ${idx.length ? 'hay varios chats' : 'no hay ningún chat'} de «${p.nombre}» (usa #número)`); continue; }
+      i = idx[0];
+    }
+    if (i >= d.chats.length) errores.push(`línea ${p.n + 1}: no existe el chat #${i}`);
+    p.obj[p.campo] = p.molde ? p.molde(i) : i;
+  }
+  for (const t of d.team) {
+    t.on = t.on.map(x => (typeof x === 'object' ? x.on : x));
+    if (t.on.length === 1) t.on = t.on[0];
+  }
+
+  // Comprobaciones de coherencia
+  const claves = new Set(Object.keys(d.evidence));
+  const cuesUsadas = new Set();
+  const todos = [
+    ...d.chats.flatMap(c => [...c.messages, ...(c.finale || [])]),
+    ...d.team.flatMap(t => t.messages),
+    ...d.archived.flatMap(a => a.messages || []),
+  ];
+  for (const m of todos) {
+    for (const x of String(m.message || '').matchAll(/\{\{([^|}]+)\|/g))
+      if (!claves.has(x[1])) avisos.push(`evidencia «${x[1]}» usada pero no definida en # EVIDENCIAS`);
+    if (m.verify && !claves.has(m.verify.key)) avisos.push(`verifica «${m.verify.key}», que no está en # EVIDENCIAS`);
+    if (m.cue) cuesUsadas.add(m.cue);
+  }
+  for (const t of d.team) for (const on of [].concat(t.on)) {
+    const c = /^cue:(.+)$/.exec(on);
+    if (c && !cuesUsadas.has(c[1])) avisos.push(`el canal espera la señal «${c[1]}», pero ningún mensaje la lanza`);
+    const e = /^evidence:(.+)$/.exec(on);
+    if (e && !claves.has(e[1])) avisos.push(`el canal espera la evidencia «${e[1]}», que no está en # EVIDENCIAS`);
+  }
+
+  // Mismo orden de claves que el JSON escrito a mano
+  const salida = { case: d.case, evidence: d.evidence, chats: d.chats, team: d.team, archived: d.archived };
+  return { json: salida, errores, avisos: [...new Set(avisos)] };
+}
+
+// JSON con objetos de mensaje en una línea, como el archivo original
+function formatea(d) {
+  const ind = n => '  '.repeat(n);
+  const corto = v => JSON.stringify(v).replace(/^\{"|,"|":/g, s => (s === '{"' ? '{ "' : s === ',"' ? ', "' : '": ')).replace(/\}$/, ' }');
+  const f = (v, n) => {
+    if (Array.isArray(v)) {
+      if (!v.length) return '[]';
+      if (v.every(x => typeof x === 'string')) return `[${v.map(x => JSON.stringify(x)).join(', ')}]`.length < 100
+        ? `[${v.map(x => JSON.stringify(x)).join(', ')}]`
+        : `[\n${v.map(x => ind(n + 1) + JSON.stringify(x)).join(',\n')}\n${ind(n)}]`;
+      return `[\n${v.map(x => ind(n + 1) + f(x, n + 1)).join(',\n')}\n${ind(n)}]`;
+    }
+    if (v && typeof v === 'object') {
+      const plano = Object.values(v).every(x => !x || typeof x !== 'object' || (!Array.isArray(x) && Object.values(x).every(y => typeof y !== 'object')));
+      if (plano && 'sender' in v || plano && 'user' in v && !('messages' in v) || (plano && corto(v).length < 100)) return corto(v);
+      return `{\n${Object.entries(v).map(([k, x]) => `${ind(n + 1)}${JSON.stringify(k)}: ${f(x, n + 1)}`).join(',\n')}\n${ind(n)}}`;
+    }
+    return JSON.stringify(v);
+  };
+  return f(d, 0) + '\n';
+}
+
+// --- CLI -------------------------------------------------------------------
+
+function main() {
+  const [modo, ...args] = process.argv.slice(2);
+  const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  if (modo === 'a-json') {
+    const entrada = opt('--entrada') || GUION;
+    const salida = opt('--salida') || JSON_FILE;
+    const { json, errores, avisos } = aJson(fs.readFileSync(entrada, 'utf8'));
+    avisos.forEach(a => console.warn(`aviso: ${a}`));
+    if (errores.length) {
+      errores.forEach(e => console.error(`error: ${e}`));
+      console.error(`\n${errores.length} error(es). No se ha escrito ${path.relative(process.cwd(), salida)}.`);
+      process.exit(1);
+    }
+    fs.writeFileSync(salida, formatea(json));
+    const msgs = json.chats.reduce((a, c) => a + c.messages.length + (c.finale || []).length, 0);
+    console.log(`${path.relative(process.cwd(), salida)}: ${json.chats.length} chats, ${msgs} líneas de chat, ${json.team.length} bloques del canal, ${json.archived.length} archivados.`);
+  } else if (modo === 'importar') {
+    // Texto descargado del Google Doc → guion/investigacion_es.txt (limpio) → JSON
+    const entrada = args.find(a => !a.startsWith('--'));
+    if (!entrada) { console.error('Uso: node herramientas/guion.js importar ARCHIVO.txt'); process.exit(1); }
+    const texto = fs.readFileSync(entrada, 'utf8')
+      .replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/ /g, ' ')
+      .replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+    const { errores, avisos } = aJson(texto);
+    avisos.forEach(a => console.warn(`aviso: ${a}`));
+    fs.writeFileSync(GUION, texto);
+    console.log(`${path.relative(process.cwd(), GUION)} actualizado desde ${entrada}.`);
+    if (errores.length) {
+      errores.forEach(e => console.error(`error: ${e}`));
+      console.error(`\n${errores.length} error(es). El JSON no se ha tocado: corrígelos en el Doc y vuelve a importar.`);
+      process.exit(1);
+    }
+    const { json } = aJson(texto);
+    fs.writeFileSync(JSON_FILE, formatea(json));
+    console.log(`${path.relative(process.cwd(), JSON_FILE)} regenerado.`);
+  } else if (modo === 'a-guion') {
+    const entrada = opt('--entrada') || JSON_FILE;
+    const salida = opt('--salida') || GUION;
+    fs.mkdirSync(path.dirname(salida), { recursive: true });
+    fs.writeFileSync(salida, aGuion(JSON.parse(fs.readFileSync(entrada, 'utf8'))));
+    console.log(`${path.relative(process.cwd(), salida)} escrito.`);
+  } else {
+    console.log('Uso: node herramientas/guion.js a-json | a-guion [--entrada RUTA] [--salida RUTA]');
+    process.exit(modo ? 1 : 0);
+  }
+}
+
+if (require.main === module) main();
+module.exports = { aGuion, aJson, formatea };
