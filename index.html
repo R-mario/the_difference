@@ -13,6 +13,14 @@
   <div class="chat-container">
     <div id="chat-list" class="sidebar">
       <div id="chat-links"></div>
+      <div id="sound-controls" class="sound-controls" role="group" aria-label="Sonido">
+        <button type="button" class="sound-toggle" data-sound="music" aria-pressed="true" aria-label="Música ambiente">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+        </button>
+        <button type="button" class="sound-toggle" data-sound="effects" aria-pressed="true" aria-label="Sonidos de los mensajes">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+        </button>
+      </div>
     </div>
 
     <div id="chat-content">
@@ -55,25 +63,46 @@
     </section>
   </div>
 
-  <!-- Login form, cloned into #chat-messages by script.js (texts are translated there) -->
+  <!-- Investigation version, after the finale: the agent's own terminal,
+       on the black screen. Filled by script.js. -->
+  <section id="terminal" class="terminal" aria-label="Terminal" tabindex="-1" hidden>
+    <div id="term-log" class="term-log" role="log" aria-live="polite"></div>
+    <div id="term-hint" class="term-hint" hidden></div>
+  </section>
+
+  <!-- Login: z's first "???" arrives and the player answers it (or, in the
+       investigation version, holds to slip in as admin). Cloned into
+       #chat-messages by script.js, which also fills in the texts. -->
   <template id="login-template">
-    <div class="login-container">
-      <h2 class="login-title">Iniciar sesión</h2>
-      <form id="login-form">
-        <select id="language-select" aria-label="Versión">
-          <option value="es" lang="es">Español · adaptación</option>
-          <option value="en" lang="en">English · original</option>
-          <option value="inv" lang="es">Español · investigación</option>
-        </select>
-        <input type="text" id="username" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-        <input type="password" id="password" required>
-        <button type="submit" class="login-button">Entrar</button>
-        <p class="login-hint">u:i;p:z</p>
+    <div class="login-container awaiting">
+      <select id="language-select" aria-label="Versión">
+        <option value="es" lang="es">Español · adaptación</option>
+        <option value="en" lang="en">English · original</option>
+        <option value="inv" lang="es">Español · investigación</option>
+      </select>
+      <div class="login-head">
+        <span class="login-signal" aria-hidden="true"></span>
+        <h2 class="login-title"></h2>
+        <time class="login-clock"></time>
+      </div>
+      <div class="login-thread" role="log" aria-live="polite"></div>
+      <form id="login-form" class="login-action login-reply" hidden>
+        <input type="text" id="login-input" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+        <button type="submit" class="login-send" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>
+        </button>
       </form>
-      <p id="error-message" role="alert"></p>
+      <div class="login-action login-hold-row" hidden>
+        <span class="composer-lock" aria-hidden="true"></span>
+        <button type="button" id="login-hold" class="login-hold">
+          <span class="login-hold-fill" aria-hidden="true"></span>
+          <span class="login-hold-label"></span>
+        </button>
+      </div>
     </div>
   </template>
 
+  <script src="audio.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

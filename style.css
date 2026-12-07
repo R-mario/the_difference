@@ -389,43 +389,207 @@ body:not(.logged-in) #chat-messages {
 }
 
 /* --------------------------------------------------------------------------
+   Sound controls (bottom of the sidebar; end of the top bar on phones)
+   -------------------------------------------------------------------------- */
+.sound-controls {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sound-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.sound-toggle:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sound-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-slash {
+  display: none;
+}
+
+.sound-toggle[aria-pressed="false"] {
+  color: var(--text-faint);
+  border-style: dashed;
+}
+
+.sound-toggle[aria-pressed="false"] .sound-slash {
+  display: inline;
+  stroke: var(--accent-text);
+}
+
+.sound-toggle[aria-pressed="false"] .sound-wave {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .sound-controls {
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .sound-toggle {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-toggle {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Login
    -------------------------------------------------------------------------- */
+/* The login is a tiny chat: z's first "???" arrives and you answer it (or,
+   as the agent, hold to slip in). No credentials. */
 .login-container {
   position: relative;
   width: 100%;
-  max-width: 360px;
+  max-width: 400px;
   margin: 0 auto;
-  padding: 28px 24px 22px;
+  padding: 18px 18px 16px;
   border: 1px solid var(--line);
   border-top: 2px solid var(--accent);
   border-radius: 6px;
   background: rgba(10, 35, 58, 0.55);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.45s ease-in, transform 0.45s ease-in;
 }
 
-.login-container h2 {
-  margin-bottom: 20px;
-  color: var(--text);
+.login-container.leaving {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.login-container #language-select {
+  margin-bottom: 16px;
+}
+
+.login-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-#login-form {
-  display: grid;
-  gap: 12px;
+.login-head h2 {
+  font-size: inherit;
+  font-weight: 600;
 }
 
-.login-container input[type="text"],
-.login-container input[type="password"] {
-  width: 100%;
+.login-clock {
+  margin-left: auto;
+  color: var(--text-faint);
+  letter-spacing: 0.06em;
+}
+
+/* someone is calling: a dot with a slow ring */
+.login-signal {
+  --signal: var(--accent-text);
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+.login-signal::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--signal);
+  border-radius: 50%;
+  opacity: 0;
+  animation: signal 1.8s ease-out infinite;
+}
+
+.login-container.entering .login-signal {
+  --signal: var(--ok);
+}
+
+.login-container.entering .login-signal::after {
+  animation: none;
+}
+
+.login-thread {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 128px;
+  padding: 18px 0 14px;
+}
+
+.login-thread .message-container.admin {
+  margin: 14px 0 2px;
+}
+
+/* the field shows up once z has spoken, and goes once you have answered */
+.login-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out, visibility 0.3s;
+}
+
+.login-action[hidden] {
+  display: none;
+}
+
+.login-container.awaiting .login-action {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+}
+
+.login-container.entering .login-reply {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#login-input {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 10px 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: 999px;
   background-color: var(--bg-deep);
   color: var(--text);
   font-family: var(--font-mono);
@@ -433,101 +597,117 @@ body:not(.logged-in) #chat-messages {
   caret-color: var(--accent-text);
 }
 
-.login-container input::placeholder {
+#login-input::placeholder {
   color: var(--text-faint);
   opacity: 1;
 }
 
-.login-container input:hover {
+#login-input:hover {
   border-color: var(--text-faint);
 }
 
-.login-container input:focus-visible {
+#login-input:focus-visible {
   outline-offset: 0;
   border-color: var(--focus);
 }
 
-.login-container button[type="submit"] {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 10px 16px;
+/* an empty, unfocused field breathes a little: it is waiting for you */
+.login-container:not(.awaiting) #login-input:placeholder-shown:not(:focus) {
+  animation: invite 2.4s ease-in-out infinite;
+}
+
+.login-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border: 0;
-  border-radius: 4px;
-  background-color: var(--accent);
-  color: #fff;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  transition: background-color 0.15s;
-}
-
-.login-container button[type="submit"]:hover {
-  background-color: var(--accent-hover);
-}
-
-.login-container button[type="submit"]:active {
-  background-color: var(--accent-active);
-}
-
-/* the clue: scribbled in a corner, easy to miss, still readable */
-.login-hint {
-  margin: 14px 2px 0 auto;
-  width: max-content;
-  max-width: 100%;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-style: italic;
-  letter-spacing: 0.06em;
-  transform: rotate(-3deg);
-  text-decoration: underline dotted rgba(123, 149, 174, 0.55);
-  text-underline-offset: 4px;
-  opacity: 0.9;
-  transition: color 0.2s, opacity 0.2s;
-}
-
-.login-container:hover .login-hint,
-.login-container:focus-within .login-hint {
-  color: var(--text-dim);
-  opacity: 1;
-}
-
-#error-message {
-  min-height: 1.4em;
-  margin-top: 10px;
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  text-align: center;
-}
-
-#error-message:empty {
-  margin-top: 0;
-  min-height: 0;
-}
-
-/* after submitting */
-.spinner {
-  width: 30px;
-  height: 30px;
-  margin: 8px auto 14px;
-  border: 3px solid var(--line);
-  border-top-color: var(--accent);
   border-radius: 50%;
-  animation: spin 0.9s linear infinite;
+  background: var(--accent);
+  color: #fff;
+  transition: background-color 0.15s, color 0.15s, transform 0.15s;
 }
 
-.login-status {
-  display: block;
-  color: var(--text-dim);
+.login-send svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.login-send:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.login-send:active:not(:disabled) {
+  background: var(--accent-active);
+  transform: scale(0.94);
+}
+
+.login-send:disabled {
+  background: var(--line);
+  color: var(--text-faint);
+  cursor: default;
+}
+
+/* ---- investigation version: hold to get in ---- */
+.login-hold {
+  --hold: 0;
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 18px;
+  overflow: hidden;
+  border: 1px dashed var(--ev-strong);
+  border-radius: 999px;
+  background: var(--bg-deep);
+  color: var(--agent-text);
   font-family: var(--font-mono);
   font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-align: center;
+  letter-spacing: 0.03em;
+  line-height: 1.35;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: border-color 0.2s;
+}
+
+.login-hold:hover,
+.login-hold.holding {
+  border-style: solid;
+}
+
+.login-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(242, 184, 75, 0.16), rgba(242, 184, 75, 0.4));
+  transform: scaleX(var(--hold));
+  transform-origin: left center;
+  transition: transform 0.45s ease-out;
+}
+
+.login-hold.holding .login-hold-fill {
+  transition: none;
+}
+
+.login-hold-label {
+  position: relative;
+}
+
+.login-hold.granted {
+  border: 1px solid var(--ev);
+  color: var(--ev-text);
+  cursor: default;
+}
+
+.login-hold.granted .login-hold-fill {
+  background: var(--ev-bg);
 }
 
 /* --------------------------------------------------------------------------
@@ -850,6 +1030,10 @@ body.mode-agent .login-container {
   border-top-color: var(--ev);
 }
 
+body.mode-agent .login-signal {
+  --signal: var(--ev);
+}
+
 /* ---- sidebar: archived chats ---- */
 .sidebar-section {
   margin: 14px 16px 4px;
@@ -979,19 +1163,25 @@ body.mode-agent .login-container {
   opacity: 1;
 }
 
+/* the player never types: the field is always disabled, but stays legible */
 #composer-input:disabled {
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+  opacity: 1;
+  cursor: default;
+}
+
+.composer[data-state="observer"] #composer-input {
   border-style: dashed;
   cursor: not-allowed;
 }
 
-.composer[data-state="prompt"] #composer-input {
+/* the agent is in the chat */
+.composer[data-state="open"] #composer-input,
+.composer[data-state="typing"] #composer-input {
   border-color: var(--ev);
   box-shadow: 0 0 0 3px rgba(242, 184, 75, 0.12);
   animation: composer-unlock 1.4s ease-out;
-}
-
-.composer[data-state="prompt"] #composer-input:focus-visible {
-  outline-offset: 0;
 }
 
 .composer-send {
@@ -1014,7 +1204,7 @@ body.mode-agent .login-container {
   cursor: not-allowed;
 }
 
-.composer[data-state="prompt"] .composer-send {
+.composer[data-state="typing"] .composer-send {
   background: var(--ev-strong);
   color: #1a1205;
 }
@@ -1510,6 +1700,165 @@ body.agent-session .skip-button {
   color: var(--text);
 }
 
+/* the ending: pure black, its lines arrive one after the other */
+.closing-screen.ending {
+  gap: 14px;
+  background: #000;
+  animation: none;
+}
+
+.ending .closing-text,
+.ending .closing-button {
+  opacity: 0;
+  animation: fade-in 1.6s ease-out forwards;
+}
+
+.ending .closing-text {
+  color: var(--text-dim);
+  font-size: clamp(12px, 2vw, 15px);
+}
+
+.ending .closing-text::after {
+  content: none;
+}
+
+.ending .closing-text:last-of-type {
+  color: var(--text);
+}
+
+.ending .closing-text:last-of-type::after {
+  content: "_";
+}
+
+.ending .closing-button {
+  margin-top: 26px;
+}
+
+/* ---- finale: the screen switches off like an old TV ---- */
+body.screen-dark,
+body.blackout {
+  background-color: #000;
+}
+
+.chat-container.tv-off {
+  transform-origin: 50% 50%;
+  animation: tv-off 1.1s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+.chat-container.tv-on {
+  transform-origin: 50% 50%;
+  animation: tv-on 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* black: nothing of the site can be read (or reached) */
+body.blackout .chat-container {
+  visibility: hidden;
+}
+
+body.blackout::after {
+  display: none;
+}
+
+/* ...except the agent's own window, when it comes back */
+body.blackout.relay #team-window {
+  visibility: visible;
+}
+
+/* the last room: no team channel any more */
+body.isolated #team-window {
+  display: none;
+}
+
+/* ---- the agent's terminal, on the black screen ---- */
+.terminal {
+  position: fixed;
+  inset: 0;
+  z-index: 44;                /* under the floating window (45) */
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: #c9ced2;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.55;
+  animation: fade-in 0.6s ease-out;
+}
+
+.terminal:focus {
+  outline: none;
+}
+
+.term-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px var(--gutter);
+}
+
+.term-line {
+  max-width: 88ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.term-prompt {
+  color: #7fdc9b;
+}
+
+.term-cmd {
+  color: #f1f3f4;
+}
+
+.term-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: #c9ced2;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.term-input.entered .term-caret {
+  display: none;
+}
+
+.term-h1 {
+  color: #fff;
+  font-weight: 700;
+}
+
+.term-h2 {
+  margin-top: 2px;
+  color: var(--ev-text);
+  font-weight: 600;
+}
+
+.term-rule {
+  color: #5d6368;
+}
+
+.term-end {
+  display: inline-block;
+  padding: 0 4px;
+  background: #c9ced2;
+  color: #000;
+}
+
+.term-hint {
+  flex: none;
+  padding: 8px var(--gutter) max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #1d2023;
+  color: #6c7177;
+  font-size: 12px;
+}
+
+/* ---- team channel: a line someone deleted ---- */
+.team-msg.retracted .team-text {
+  color: var(--fw-dim);
+  font-style: italic;
+}
+
 @media (max-width: 700px) {
   .fw {
     height: min(420px, 58dvh);
@@ -1540,8 +1889,14 @@ body.agent-session .skip-button {
   50% { opacity: 0; }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+@keyframes signal {
+  0%   { opacity: 0.8; transform: scale(0.6); }
+  100% { opacity: 0;   transform: scale(1.9); }
+}
+
+@keyframes invite {
+  0%, 100% { border-color: var(--line-strong); }
+  50%      { border-color: var(--accent-text); }
 }
 
 @keyframes pulse {
@@ -1552,6 +1907,20 @@ body.agent-session .skip-button {
 @keyframes fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* collapse to a bright line, then to a dot, then nothing */
+@keyframes tv-off {
+  0%   { transform: none; filter: none; opacity: 1; }
+  40%  { transform: scale(1, 0.006); filter: brightness(3) saturate(0); opacity: 1; }
+  70%  { transform: scale(0.004, 0.006); filter: brightness(6) saturate(0); opacity: 1; }
+  100% { transform: scale(0, 0); filter: brightness(6) saturate(0); opacity: 0; }
+}
+
+@keyframes tv-on {
+  0%   { transform: scale(0.004, 0.006); filter: brightness(6) saturate(0); opacity: 0.6; }
+  45%  { transform: scale(1, 0.006); filter: brightness(3) saturate(0); opacity: 1; }
+  100% { transform: none; filter: none; opacity: 1; }
 }
 
 @keyframes message-in {
@@ -1659,12 +2028,23 @@ body.agent-session .skip-button {
   .team-msg.live,
   .dossier-entry.fresh,
   .dossier-entry.updated .dossier-status,
-  .composer[data-state="prompt"] #composer-input,
+  .composer[data-state="open"] #composer-input,
+  .composer[data-state="typing"] #composer-input,
   .composer.ready .composer-send,
   .locked-screen,
   .closing-screen,
-  .closing-text::after {
+  .closing-text::after,
+  .chat-container.tv-off,
+  .chat-container.tv-on,
+  .terminal,
+  .term-caret {
     animation: none;
+  }
+
+  /* the ending still arrives line by line, without the fade */
+  .ending .closing-text,
+  .ending .closing-button {
+    animation-duration: 0.01s;
   }
 
   /* without its animation the stamp would never leave */
@@ -1682,15 +2062,21 @@ body.agent-session .skip-button {
     opacity: 0.8;
   }
 
-  /* keep a hint of "busy" without movement */
-  .spinner {
-    animation-duration: 3s;
+  .login-signal::after,
+  #login-input {
+    animation: none !important;
+  }
+
+  .login-container,
+  .login-action,
+  .login-hold-fill {
+    transition: none;
   }
 
   .chat-link,
   .skip-button,
   .composer-send,
-  .login-container button[type="submit"] {
+  .login-send {
     transition: none;
   }
 }

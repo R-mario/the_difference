@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 // One entry per version, picked on the login screen and fixed afterwards:
-// its data file, the sidebar title, the login credentials and the UI texts.
+// its data file, the sidebar title and the UI texts.
 //
 // Classic versions (es, en) load a plain list of chats and take the sidebar
 // labels from `users` (users[i - 1] is the label of chat i; chat 0 is z's
@@ -20,12 +20,10 @@
 // chosen version are global.
 const UI_ES = {
   language: 'Versión',
-  loginTitle: 'Iniciar sesión',
-  username: 'Usuario',
-  password: 'Contraseña',
-  loginButton: 'Entrar',
-  loginError: 'Usuario o contraseña incorrectos.',
-  starting: 'Iniciando servidor',
+  loginTitle: 'Conexión entrante',
+  reply: 'Responde a z…',
+  send: 'Enviar',
+  signedOn: 'i se ha conectado',
   typing: 'está escribiendo',
   skip: 'Saltar',
   loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
@@ -38,8 +36,6 @@ const LANGS = {
     title: 'La diferencia',
     users: ['jvicehan', 'bleepening', 'user11344', 'pimpimq', 'flickspirals',
             'yottagod', 'hazygun', 'aredshadow', 'i'],
-    credentials: { username: 'i', password: 'z' },
-    hint: 'u:i;p:z',
     ui: UI_ES,
   },
   en: {
@@ -48,16 +44,12 @@ const LANGS = {
     title: 'The Difference',
     users: ['jvicehan', 'bleepening', 'flickspirals', 'pimpimq', 'yottagod',
             'surpr', 'hazygun', 'aredshadow', 'i'],
-    credentials: { username: 'i', password: 'z' },
-    hint: 'u:i;p:z',
     ui: {
       language: 'Version',
-      loginTitle: 'Log in',
-      username: 'Username',
-      password: 'Password',
-      loginButton: 'Log in',
-      loginError: 'Please provide correct credentials.',
-      starting: 'Starting server',
+      loginTitle: 'Incoming connection',
+      reply: 'Reply to z…',
+      send: 'Send',
+      signedOn: 'i signed on',
       typing: 'is typing',
       skip: 'Skip',
       loadError: 'The conversations could not be loaded. Reload the page to try again.',
@@ -68,14 +60,17 @@ const LANGS = {
     file: 'investigacion_es.json',
     agent: true,
     title: 'La diferencia · admin',
-    credentials: { username: 'admin', password: 'z' },
-    hint: 'u:admin;p:z',
     ui: {
       ...UI_ES,
-      loginTitle: 'Acceso restringido',
-      starting: 'Accediendo como admin',
-      write: 'Escribe…',
+      loginTitle: 'Tráfico interceptado',
+      hold: 'Mantén pulsado para entrar como admin',
+      holdHelp: 'Mantén pulsado el botón (o la barra espaciadora) hasta que se llene.',
+      granted: 'Acceso concedido',
+      signedOn: 'admin conectado · invisible',
       closed: 'Conexión cerrada',
+      retracted: 'mensaje eliminado',
+      pagerHint: 'q · salir',
+      restart: 'Volver a empezar',
       dossierEmpty: 'Sin datos todavía.',
       unverified: 'sin verificar',
       recorded: 'Registrado',
@@ -84,7 +79,6 @@ const LANGS = {
       archived: 'Archivados',
       locked: 'Archivo cifrado',
       lockedText: 'Acceso denegado. Este registro requiere una clave de nivel superior.',
-      close: 'Cerrar',
     },
   },
 };
@@ -101,12 +95,18 @@ const TYPING_MIN = 500;      // waits shorter than this (ms) get no typing indic
 const TYPING_START = 0.3;    // fraction of the wait before the indicator appears
 const SCROLL_SLACK = 80;     // px from the bottom that still count as "at the bottom"
 const TEAM_LEAD = 1500;      // ms before the team reacts to a trigger
-const DRAFT_CHAR = 55;       // mean ms per character the agent types in the channel
+const DRAFT_CHAR = 55;       // mean ms per character the agent types (channel and finale)
 const DRAFT_SEND = 450;      // ms between the last character and sending it
 const WINDOW_KEY = 'the-difference-window';  // position of the floating window
 const WINDOW_MARGIN = 8;     // px the floating window keeps from the viewport edges
-const REVEAL_STEP = 3;       // characters of the script revealed per key press
 const CLOSING_PAUSE = 3000;  // ms between the end of the finale and the closing screen
+const TV_OFF_MS = 1100;      // old-TV switch-off animation (see .tv-off in style.css)
+const TV_ON_MS = 700;        // and its reverse
+const ERASE_CHAR = 32;       // ms per character when the agent deletes a line
+const ERASE_PAUSE = 900;     // ms of hesitation before deleting it
+const OUTPUT_LINE = 22;      // ms between lines of terminal output
+const ENDING_STEP = 1800;    // ms between the lines of the ending screen
+const HOLD_MS = 1400;        // how long the agent holds to slip in as admin
 
 // Evidence markup inside a message: {{key|text}}
 const EVIDENCE_RE = /\{\{([\w-]+)\|([^}]*)\}\}/g;
@@ -117,7 +117,7 @@ const EVIDENCE_RE = /\{\{([\w-]+)\|([^}]*)\}\}/g;
 
 let lang = DEFAULT_LANG;
 let loggedIn = false;
-let progress = {};          // version -> { unlocked, read, evidence, fired, intervened }
+let progress = {};          // version -> { unlocked, read, evidence, fired, intervened, ended }
 let introPending = false;   // logged in, but the login animation is still running
 let story = null;           // data of the current version, once loaded (see loadStory)
 let activeChat = null;      // index of the chat being shown
@@ -131,7 +131,6 @@ const storyCache = {};      // version -> story
 const team = { queue: [], timers: [], current: null };
 const fw = { tab: 'team', minimized: false, x: null, y: null, unread: { team: 0, dossier: 0 } };
 let verified = {};          // evidence key -> { status, tone }, from the team messages shown
-const composer = { target: '', revealed: 0, onSend: null };
 
 const chatList = document.getElementById('chat-links');
 const scroller = document.getElementById('chat-content');
@@ -139,13 +138,16 @@ const log = document.getElementById('chat-messages');
 const skipButton = document.getElementById('skip-button');
 const composerForm = document.getElementById('composer');
 const composerInput = document.getElementById('composer-input');
-const composerSend = document.getElementById('composer-send');
 const teamWindow = document.getElementById('team-window');
 const teamBar = teamWindow.querySelector('.fw-bar');
 const teamLog = document.getElementById('team-log');
 const teamDraft = document.getElementById('team-draft');
 const windowMin = document.getElementById('fw-min');
 const dossierList = document.getElementById('dossier-list');
+const screenEl = document.querySelector('.chat-container');
+const terminal = document.getElementById('terminal');
+const termLog = document.getElementById('term-log');
+const termHint = document.getElementById('term-hint');
 
 function version() {
   return LANGS[lang];
@@ -173,7 +175,7 @@ function langProgress() {
 }
 
 function emptyProgress() {
-  return { unlocked: 1, read: [], evidence: {}, fired: [], intervened: false };
+  return { unlocked: 1, read: [], evidence: {}, fired: [], intervened: false, ended: false };
 }
 
 function isRead(index) {
@@ -205,6 +207,7 @@ function loadState() {
         ? p.fired.filter(f => f && Number.isInteger(f.id) && typeof f.time === 'number')
         : [],
       intervened: p.intervened === true,
+      ended: p.ended === true,
     };
   });
 }
@@ -226,9 +229,11 @@ function saveState() {
 
 function unlock(index) {
   const p = langProgress();
+  const before = p.unlocked;
   p.unlocked = Math.min(Math.max(p.unlocked, index), lastChatIndex());
   saveState();
   updateSidebar();
+  if (p.unlocked > before) Sound.unlock();
 }
 
 function markRead(index) {
@@ -400,11 +405,12 @@ function applyVersion() {
 function onVersionChange(event) {
   const code = event.target.value;
   if (!(code in LANGS) || loggedIn) return;
-  const typed = readLoginInputs();
+  const input = document.getElementById('login-input');
+  const draft = input ? input.value : '';
   lang = code;
   saveState();
   applyVersion();
-  renderLogin(typed);
+  renderLogin({ draft, instant: true });
   document.getElementById('language-select').focus();
 }
 
@@ -437,6 +443,7 @@ function stopRun() {
   removeTyping();
   skipButton.hidden = true;
   document.body.classList.remove('finale', 'intervening');
+  resetScreen();
   setComposer('observer');
   updateSidebar();
 }
@@ -462,11 +469,11 @@ function formatTime(seconds) {
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }
 
-// Append a message, grouping it with the previous one if it has the same
-// sender. Returns its bubble.
-function appendMessage({ sender, message }, time) {
+// Append a message (to the chat log, or to `target`), grouping it with the
+// previous one if it has the same sender. Returns its bubble.
+function appendMessage({ sender, message }, time, target = log) {
   removeTyping();
-  const prev = log.lastElementChild;
+  const prev = target.lastElementChild;
   const grouped = sender !== 'admin' && prev !== null &&
     prev.classList.contains('message-container') && prev.dataset.sender === sender;
   if (grouped) prev.classList.remove('msg-last');
@@ -479,12 +486,14 @@ function appendMessage({ sender, message }, time) {
   const bubble = document.createElement('div');
   bubble.className = 'message';
   if (!grouped && sender !== 'z' && sender !== 'admin') {
-    bubble.appendChild(createSpan('message-sender', senderName(sender)));
+    const name = sender === 'agent' && story && story.case.chatName
+      ? story.case.chatName : senderName(sender);
+    bubble.appendChild(createSpan('message-sender', name));
   }
   bubble.appendChild(richText('message-text', message));
   if (sender !== 'admin') bubble.appendChild(createTime('message-time', time));
   container.appendChild(bubble);
-  log.appendChild(container);
+  target.appendChild(container);
   return bubble;
 }
 
@@ -532,9 +541,9 @@ function typingIndicator(className, sender) {
   return indicator;
 }
 
-function showTyping(sender) {
+function showTyping(sender, target = log) {
   removeTyping();
-  keepAtBottom(() => log.appendChild(typingIndicator('typing-indicator', sender)));
+  keepAtBottom(() => target.appendChild(typingIndicator('typing-indicator', sender)));
 }
 
 function removeTyping() {
@@ -554,9 +563,19 @@ function showLoadError() {
 // Chats
 // ---------------------------------------------------------------------------
 
-// Every line of a chat: its messages, then its finale (if any)
+// Every line of a chat: its messages, then the lines of its finale that
+// happen in that same room (up to its first scene)
 function chatLines(chat) {
-  return chat.finale ? chat.messages.concat(chat.finale) : chat.messages;
+  if (!chat.finale) return chat.messages;
+  const scene = chat.finale.findIndex(step => step.do);
+  const room = scene === -1 ? chat.finale : chat.finale.slice(0, scene);
+  return chat.messages.concat(room.filter(isChatLine));
+}
+
+// A finale step that is an ordinary line of the chat (not a scene, not a
+// line of the team channel, not a line the agent types and deletes)
+function isChatLine(step) {
+  return Boolean(step.sender) && !step.do && step.in !== 'relay' && !step.erase;
 }
 
 // Fictional time (seconds since midnight) of each line of a chat
@@ -616,6 +635,7 @@ function showNextMessage() {
   let bubble;
   keepAtBottom(() => { bubble = appendMessage(run.messages[i], run.times[i]); });
   run.shown++;
+  Sound.message(run.messages[i].sender);
   onMessageShown(run.messages[i], run.times[i], bubble, false);
   if (run && run.shown === run.messages.length) messagesDone(false);
 }
@@ -635,7 +655,6 @@ function skipRun() {
   flushTeam();
   messagesDone(true);
   if (run && run.finale) {
-    // the player's turn will take the focus to the composer
     log.focus({ preventScroll: true });
     return;
   }
@@ -707,6 +726,7 @@ function openArchived(index) {
   text.textContent = entry.note || ui().lockedText;
   screen.append(icon, title, meta, text);
   log.replaceChildren(screen);
+  Sound.denied();
 }
 
 // "HH:MM" -> seconds since midnight (00:00 if missing or malformed)
@@ -742,6 +762,7 @@ function recordEvidence(key, value, time, bubble, instant) {
 }
 
 function stampEvidence(bubble, key) {
+  Sound.evidence();
   bubble.querySelectorAll(`.evidence[data-evidence="${key}"]`)
     .forEach(mark => mark.classList.add('flash'));
   const stamp = createSpan('evidence-stamp', ui().recorded);
@@ -844,10 +865,14 @@ function typeDraft(text, count) {
     teamSchedule(showNextTeamMessage, DRAFT_SEND);
     return;
   }
-  // a little irregular, with a breath after punctuation
+  teamSchedule(() => typeDraft(text, count + 1), keystrokeDelay(text, count));
+}
+
+// Pause before typing the next character: a little irregular, with a breath
+// after punctuation
+function keystrokeDelay(text, count) {
   const pause = /[.,;:?!]/.test(text[count - 1]) ? 180 : 0;
-  teamSchedule(() => typeDraft(text, count + 1),
-               Math.max(15, randomNormal(DRAFT_CHAR, DRAFT_CHAR / 3)) + pause);
+  return Math.max(15, randomNormal(DRAFT_CHAR, DRAFT_CHAR / 3)) + pause;
 }
 
 function clearDraft() {
@@ -896,7 +921,10 @@ function appendTeamMessage(m, time, mode) {
   const stick = teamLog.scrollHeight - teamLog.scrollTop - teamLog.clientHeight <= SCROLL_SLACK;
   teamLog.appendChild(line);
   if (stick) teamLog.scrollTop = teamLog.scrollHeight;
-  if (mode === 'live') line.classList.add('live');
+  if (mode === 'live') {
+    line.classList.add('live');
+    Sound.team(m.sender);
+  }
   if (mode !== 'restore') notifyWindow('team');
   applyTeamEffects(m, mode === 'live');
 }
@@ -1102,12 +1130,16 @@ function maybeStartFinale() {
   if (ordered && !langProgress().intervened) return; // wait for the order
   run.awaitingFinale = false;
   run.finale = { steps: story.chats[run.chatIndex].finale, shown: 0 };
+  run.clock = run.times[run.messages.length - 1] || CLOCK_START;
   document.body.classList.add('intervening');
   playFinaleStep();
 }
 
-// Lines of other senders are animated as usual; lines of the agent are typed
-// by the player
+// The finale is a script of steps, played one after the other:
+// - chat lines, as usual; the agent's type themselves in the composer
+//   (with "erase": true they are typed and deleted, never sent)
+// - lines of the team channel ("in": "relay")
+// - scenes ("do"): see SCENES
 function playFinaleStep() {
   const { finale } = run;
   if (finale.shown === finale.steps.length) {
@@ -1115,115 +1147,403 @@ function playFinaleStep() {
     return;
   }
   const step = finale.steps[finale.shown];
-  if (step.sender === 'agent') {
-    promptPlayer(step.message, () => showFinaleStep(step));
+  const next = () => {
+    finale.shown++;
+    playFinaleStep();
+  };
+  if (step.do) {
+    const scene = SCENES[step.do];
+    schedule(() => (scene ? scene(step, next) : next()), step.delay || 0);
     return;
   }
-  setComposer('waiting');
+  if (step.in === 'relay') {
+    playRelayLine(step, next);
+    return;
+  }
   const wait = messageWait(step);
+  if (step.sender === 'agent') {
+    schedule(() => typeComposer(step, next), Math.min(wait * TYPING_START, 1200));
+    return;
+  }
+  if (composerForm.dataset.state === 'observer') setComposer('open');
   if (step.sender !== 'admin' && wait >= TYPING_MIN) {
     schedule(() => showTyping(step.sender), wait * TYPING_START);
   }
-  schedule(() => showFinaleStep(step), wait);
+  schedule(() => {
+    showFinaleLine(step);
+    next();
+  }, wait);
 }
 
-function showFinaleStep(step) {
-  const { finale } = run;
-  const time = run.times[run.messages.length + finale.shown];
-  keepAtBottom(() => appendMessage(step, time));
-  finale.shown++;
-  playFinaleStep();
+// Fictional time of the next line of the finale
+function advanceClock(step) {
+  run.clock += messageWait(step, true) / 1000;
+  return run.clock;
 }
+
+function showFinaleLine(step) {
+  keepAtBottom(() => appendMessage(step, advanceClock(step)));
+  Sound.message(step.sender);
+}
+
+// A line of the team channel, played inside the finale (the regular team
+// sequences have already finished by then)
+function playRelayLine(step, done) {
+  const wait = messageWait(step);
+  if (step.sender !== 'agent') {
+    if (wait >= TYPING_MIN) schedule(() => showTeamTyping(step.sender), wait * TYPING_START);
+    schedule(() => {
+      appendTeamMessage(step, advanceClock(step), 'live');
+      done();
+    }, wait);
+    return;
+  }
+  const text = plainText(step.message);
+  const set = value => {
+    teamDraft.textContent = value;
+    teamWindow.classList.add('drafting');
+  };
+  schedule(() => typeText(set, text, () => {
+    if (step.erase) {
+      eraseText(set, text, () => {
+        clearDraft();
+        schedule(done, 700);
+      });
+      return;
+    }
+    schedule(() => {
+      clearDraft();
+      appendTeamMessage(step, advanceClock(step), 'live');
+      done();
+    }, DRAFT_SEND);
+  }), Math.min(wait * TYPING_START, 1200));
+}
+
+// Scenes of the finale. Each one gets its step and calls done when finished;
+// step.delay is the pause before it starts.
+const SCENES = {
+  // The screen switches off like an old TV and stays black
+  shutdown(step, done) {
+    removeTyping();
+    setComposer('closed');
+    tvOff(done);
+  },
+
+  // A terminal opens on the black screen
+  terminal(step, done) {
+    openTerminal();
+    schedule(done, 1200);
+  },
+
+  // The agent types a command; its output follows. With "pager" the output
+  // stays on screen, like less, until the player presses a key or clicks
+  // (or "read" ms pass).
+  cmd(step, done) {
+    runCommand(step, done);
+  },
+
+  // The team window comes back, over the black screen
+  relay(step, done) {
+    document.body.classList.add('relay');
+    setMinimized(false);
+    setTab('team');
+    schedule(done, 900);
+  },
+
+  // The last line of a sender in the team channel is deleted
+  retract(step, done) {
+    const lines = teamLog.querySelectorAll(`.team-msg.${step.sender || 'partner'}:not(.retracted)`);
+    const line = lines[lines.length - 1];
+    if (line) {
+      line.classList.add('retracted');
+      line.querySelector('.team-text').textContent = ui().retracted;
+      Sound.denied();
+    }
+    done();
+  },
+
+  // The screen comes back on, in a new, empty room (the team window is gone)
+  chat(step, done) {
+    closeTerminal();
+    document.body.classList.remove('blackout', 'relay', 'intervening');
+    document.body.classList.add('isolated');
+    log.replaceChildren();
+    if (step.message) appendMessage({ sender: 'admin', message: step.message }, run.clock);
+    setComposer('open');
+    tvOn();
+    schedule(done, 1200);
+  },
+};
 
 function endFinale() {
   setComposer('closed');
   finishRun(false);
-  schedule(showClosing, CLOSING_PAUSE);
+  const p = langProgress();
+  p.ended = true;
+  saveState();
+  schedule(() => tvOff(showEnding), CLOSING_PAUSE);
 }
 
-function showClosing() {
+// ---------------------------------------------------------------------------
+// Screen effects of the finale: old TV, terminal, ending (investigation)
+// ---------------------------------------------------------------------------
+
+function reducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// The whole screen collapses into a line, then a dot, and goes black
+function tvOff(done) {
+  removeTyping();
+  Sound.tvOff();
+  document.body.classList.add('screen-dark');
+  screenEl.classList.remove('tv-on');
+  screenEl.classList.add('tv-off');
+  schedule(() => {
+    document.body.classList.add('blackout');
+    screenEl.classList.remove('tv-off');
+    done();
+  }, reducedMotion() ? 0 : TV_OFF_MS);
+}
+
+function tvOn() {
+  document.body.classList.remove('screen-dark');
+  Sound.tvOn();
+  screenEl.classList.add('tv-on');
+  schedule(() => screenEl.classList.remove('tv-on'), TV_ON_MS);
+}
+
+// Undo every screen effect (when the run is stopped)
+function resetScreen() {
+  document.body.classList.remove('blackout', 'screen-dark', 'relay', 'isolated');
+  screenEl.classList.remove('tv-off', 'tv-on');
+  closeTerminal();
+}
+
+const term = { cwd: '', pager: null };
+
+function openTerminal() {
+  const t = story.case.terminal || {};
+  term.cwd = t.home || '/';
+  termLog.replaceChildren();
+  termHint.hidden = true;
+  terminal.hidden = false;
+  newPromptLine();
+}
+
+function closeTerminal() {
+  if (term.pager) term.pager();
+  terminal.hidden = true;
+  termHint.hidden = true;
+}
+
+function promptText() {
+  const t = (story && story.case.terminal) || {};
+  const home = t.home || '';
+  const cwd = home && (term.cwd === home || term.cwd.startsWith(`${home}/`))
+    ? `~${term.cwd.slice(home.length)}` : term.cwd;
+  return `${t.user || 'agent'}@${t.host || 'localhost'}:${cwd}$`;
+}
+
+function newPromptLine() {
+  const line = document.createElement('div');
+  line.className = 'term-line term-input';
+  line.append(createSpan('term-prompt', promptText()), ' ', createSpan('term-cmd', ''),
+              createSpan('term-caret', ''));
+  termLog.appendChild(line);
+  termLog.scrollTop = termLog.scrollHeight;
+  return line;
+}
+
+function runCommand(step, done) {
+  const line = termLog.lastElementChild;
+  const cmd = line.querySelector('.term-cmd');
+  const text = step.message;
+  schedule(() => typeText(value => { cmd.textContent = value; }, text, () => schedule(() => {
+    line.classList.add('entered');
+    Sound.team('agent');
+    const cd = /^cd\s+(.+)$/.exec(text.trim());
+    if (cd) term.cwd = resolvePath(cd[1]);
+    printOutput(step.output || [], () => {
+      if (step.pager) {
+        waitPager(step, () => {
+          newPromptLine();
+          schedule(done, 1500);
+        });
+        return;
+      }
+      newPromptLine();
+      schedule(done, 1200);
+    });
+  }, 350)), 900);
+}
+
+function resolvePath(path) {
+  const home = (story.case.terminal || {}).home || '/';
+  const parts = path.startsWith('/') ? [] : (path.startsWith('~') ? home : term.cwd).split('/');
+  path.replace(/^~/, '').split('/').forEach(part => {
+    if (part === '..') parts.pop();
+    else if (part && part !== '.') parts.push(part);
+  });
+  return `/${parts.filter(Boolean).join('/')}`;
+}
+
+// Output appears a line at a time; Markdown headings and rules get their style
+function printOutput(lines, done, i = 0) {
+  if (i === lines.length) {
+    done();
+    return;
+  }
+  const text = lines[i];
+  const kind = /^# /.test(text) ? 'term-h1' : /^## /.test(text) ? 'term-h2'
+    : /^---+$/.test(text) ? 'term-rule' : 'term-out';
+  const line = document.createElement('div');
+  line.className = `term-line ${kind}`;
+  line.textContent = text || ' ';
+  termLog.appendChild(line);
+  termLog.scrollTop = termLog.scrollHeight;
+  schedule(() => printOutput(lines, done, i + 1), OUTPUT_LINE);
+}
+
+// Like less: "(END)" until the player presses a key or clicks
+function waitPager(step, done) {
+  const end = document.createElement('div');
+  end.className = 'term-line term-end';
+  end.textContent = '(END)';
+  termLog.appendChild(end);
+  termHint.textContent = ui().pagerHint || '';
+  termHint.hidden = false;
+  // its last lines matter most: keep them (and "(END)") in view
+  termLog.scrollTop = termLog.scrollHeight;
+  terminal.focus({ preventScroll: true });
+
+  const myRun = runId;
+  let timer = null;
+  const finish = () => {
+    if (!term.pager) return;
+    term.pager();
+    if (myRun !== runId) return;
+    end.remove();
+    termHint.hidden = true;
+    done();
+  };
+  const onKey = event => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // arrows and paging keys scroll the text, as in less
+    if (/^(Arrow|Page|Home|End)/.test(event.key)) return;
+    event.preventDefault();
+    finish();
+  };
+  term.pager = () => {
+    term.pager = null;
+    clearTimeout(timer);
+    document.removeEventListener('keydown', onKey);
+    terminal.removeEventListener('click', finish);
+  };
+  // a moment before it listens, so a stray key does not close it at once
+  setTimeout(() => {
+    if (!term.pager || myRun !== runId) return;
+    document.addEventListener('keydown', onKey);
+    terminal.addEventListener('click', finish);
+  }, 1500);
+  timer = setTimeout(finish, step.read || 60000);
+}
+
+// Black screen with the case's last lines, one after the other, and a way to
+// start over (as the next instance)
+function showEnding() {
+  document.body.classList.add('blackout', 'screen-dark');
   const overlay = document.createElement('div');
-  overlay.className = 'closing-screen';
+  overlay.className = 'closing-screen ending';
   overlay.setAttribute('role', 'status');
-  const text = document.createElement('p');
-  text.className = 'closing-text';
-  text.textContent = story.case.closing || ui().closed;
+  const lines = Array.isArray(story.case.ending) && story.case.ending.length
+    ? story.case.ending : [story.case.closing || ui().closed];
+  lines.forEach((text, i) => {
+    const line = document.createElement('p');
+    line.className = 'closing-text';
+    line.textContent = text;
+    line.style.animationDelay = `${(i * ENDING_STEP) / 1000}s`;
+    overlay.appendChild(line);
+  });
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'closing-button';
-  button.textContent = ui().close;
-  button.addEventListener('click', () => {
-    overlay.remove();
-    log.focus({ preventScroll: true });
-  });
-  overlay.append(text, button);
+  button.textContent = ui().restart;
+  button.style.animationDelay = `${(lines.length * ENDING_STEP + 600) / 1000}s`;
+  button.addEventListener('click', restart);
+  overlay.appendChild(button);
   document.body.appendChild(overlay);
-  button.focus();
+  overlay.tabIndex = -1;
+  overlay.focus({ preventScroll: true });
+}
+
+// Wipe the progress of this version and go back to the login
+function restart() {
+  progress[lang] = emptyProgress();
+  loggedIn = false;
+  saveState();
+  location.reload();
 }
 
 // ---------------------------------------------------------------------------
-// Composer: read-only while observing, typed by the player in the finale
+// Composer: locked while observing, used by the agent in the finale
 // ---------------------------------------------------------------------------
 
-// state: "observer" (locked), "prompt" (the player types), "waiting" or "closed"
+// state: "observer" (locked), "open" (the agent is in the chat), "typing"
+// or "closed". The player never types: the field is always disabled.
 function setComposer(state) {
   composerForm.dataset.state = state;
-  const active = state === 'prompt';
-  composerInput.disabled = !active;
-  composerSend.disabled = !active;
-  if (!active) {
-    composer.target = '';
-    composer.revealed = 0;
-    composer.onSend = null;
-    composerInput.value = '';
-  }
-  composerInput.placeholder = active ? ui().write || '' : '';
-}
-
-function promptPlayer(text, onSend) {
-  setComposer('prompt');
-  composer.target = plainText(text);
-  composer.revealed = 0;
-  composer.onSend = onSend;
-  composerInput.focus({ preventScroll: true });
-}
-
-// Whatever is typed, the script appears: REVEAL_STEP characters per key
-composerInput.addEventListener('input', event => {
-  if (!composer.target) {
-    composerInput.value = '';
-    return;
-  }
-  const deleting = event.inputType && event.inputType.startsWith('delete');
-  if (!deleting) {
-    composer.revealed = Math.min(composer.target.length, composer.revealed + REVEAL_STEP);
-  }
-  composerInput.value = composer.target.slice(0, composer.revealed);
-  composerForm.classList.toggle('ready', composer.revealed === composer.target.length);
-});
-
-// Enter (or the button) completes the line; once complete, it sends it
-composerForm.addEventListener('submit', event => {
-  event.preventDefault();
-  if (!composer.target) return;
-  if (composer.revealed < composer.target.length) {
-    composer.revealed = composer.target.length;
-    composerInput.value = composer.target;
-    composerForm.classList.add('ready');
-    return;
-  }
-  const send = composer.onSend;
   composerForm.classList.remove('ready');
-  setComposer('waiting');
-  send();
-});
+  if (state !== 'typing') composerInput.value = '';
+}
 
-// While it is the player's turn, any key brings the focus to the composer
-document.addEventListener('keydown', event => {
-  if (composerForm.dataset.state !== 'prompt' || document.activeElement === composerInput) return;
-  if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
-  composerInput.focus({ preventScroll: true });
-});
+// The agent's line appears letter by letter, then it is sent (or deleted)
+function typeComposer(step, done) {
+  const text = plainText(step.message);
+  const set = value => {
+    composerInput.value = value;
+    composerInput.scrollLeft = composerInput.scrollWidth;
+  };
+  setComposer('typing');
+  typeText(set, text, () => {
+    if (step.erase) {
+      eraseText(set, text, () => {
+        setComposer('open');
+        schedule(done, 700);
+      });
+      return;
+    }
+    composerForm.classList.add('ready');
+    schedule(() => {
+      setComposer('open');
+      showFinaleLine(step);
+      done();
+    }, DRAFT_SEND);
+  });
+}
+
+// Write text letter by letter through set(value), then call done
+function typeText(set, text, done, count = 1) {
+  set(text.slice(0, count));
+  if (count >= text.length) {
+    done();
+    return;
+  }
+  schedule(() => typeText(set, text, done, count + 1), keystrokeDelay(text, count));
+}
+
+// After a hesitation, delete it letter by letter
+function eraseText(set, text, done) {
+  const step = count => {
+    set(text.slice(0, count));
+    if (count === 0) {
+      done();
+      return;
+    }
+    schedule(() => step(count - 1), Math.max(12, randomNormal(ERASE_CHAR, ERASE_CHAR / 4)));
+  };
+  schedule(() => step(text.length - 1), ERASE_PAUSE);
+}
 
 // ---------------------------------------------------------------------------
 // Timing
@@ -1262,78 +1582,174 @@ function randomNormal(mean, sd) {
 // Login
 // ---------------------------------------------------------------------------
 
-function renderLogin(typed = {}) {
+// No credentials: z's first "???" arrives and the player answers it, which
+// makes them i (the classic versions). In the investigation version the
+// agent cannot write without blowing their cover: they hold a button to
+// slip into the session as an invisible admin.
+function renderLogin({ draft = '', instant = false } = {}) {
+  runId++;
+  cancelTimers();
   const fragment = document.getElementById('login-template').content.cloneNode(true);
   const t = ui();
+  const card = fragment.querySelector('.login-container');
+  const thread = fragment.querySelector('.login-thread');
   fragment.querySelector('.login-title').textContent = t.loginTitle;
-  fragment.querySelector('.login-button').textContent = t.loginButton;
-  fragment.querySelector('.login-hint').textContent = version().hint;
-  [['#username', t.username, typed.username], ['#password', t.password, typed.password]]
-    .forEach(([selector, label, value]) => {
-      const input = fragment.querySelector(selector);
-      input.placeholder = label;
-      input.setAttribute('aria-label', label);
-      input.value = value || '';
-    });
+  const clock = fragment.querySelector('.login-clock');
+  clock.textContent = formatTime(CLOCK_START);
+  clock.dateTime = clock.textContent;
+
   const select = fragment.querySelector('#language-select');
   select.value = lang;
   select.setAttribute('aria-label', t.language);
   select.addEventListener('change', onVersionChange);
-  fragment.querySelector('#login-form').addEventListener('submit', onLoginSubmit);
+
+  const action = version().agent ? setupHold(fragment) : setupReply(fragment, draft);
+  action.hidden = false;
   log.replaceChildren(fragment);
-}
 
-function readLoginInputs() {
-  const username = document.getElementById('username');
-  const password = document.getElementById('password');
-  return username && password ? { username: username.value, password: password.value } : {};
-}
-
-function onLoginSubmit(event) {
-  event.preventDefault();
-  const { username, password } = readLoginInputs();
-  const { credentials } = version();
-  if (username === credentials.username && password === credentials.password) {
-    startIntro(event.currentTarget);
-  } else {
-    document.getElementById('error-message').textContent = ui().loginError;
+  const arrive = () => {
+    appendMessage({ sender: 'z', message: '???' }, CLOCK_START, thread);
+    card.classList.remove('awaiting');
+  };
+  if (instant) {
+    arrive();
+    return;
   }
+  schedule(() => showTyping('z', thread), 700);
+  schedule(() => {
+    arrive();
+    Sound.message('z');
+  }, 2100);
 }
 
-// "Starting server", then z's first message, then the first chat appears.
-// The session is saved right away, so a reload skips the login.
-function startIntro(form) {
+function setupReply(fragment, draft) {
+  const t = ui();
+  const form = fragment.querySelector('#login-form');
+  const input = form.querySelector('#login-input');
+  const send = form.querySelector('.login-send');
+  input.placeholder = t.reply;
+  input.setAttribute('aria-label', t.reply);
+  input.value = draft;
+  send.setAttribute('aria-label', t.send);
+  send.title = t.send;
+  const sync = () => { send.disabled = input.value.trim() === ''; };
+  sync();
+  input.addEventListener('input', sync);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (text) startIntro({ sender: 'i', message: text });
+  });
+  return form;
+}
+
+// Press and hold (pointer, Space or Enter) until the bar fills; letting go
+// early drains it. A click with no press behind it (assistive tech) enters
+// straight away.
+function setupHold(fragment) {
+  const t = ui();
+  const row = fragment.querySelector('.login-hold-row');
+  const button = row.querySelector('#login-hold');
+  button.querySelector('.login-hold-label').textContent = t.hold;
+  button.title = t.holdHelp;
+  let start = null;
+  let frame = 0;
+  let done = false;
+  let lastPress = 0;
+
+  const tick = now => {
+    const p = Math.min(1, (now - start) / HOLD_MS);
+    button.style.setProperty('--hold', p);
+    if (p < 1) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    done = true;
+    button.classList.remove('holding');
+    button.classList.add('granted');
+    button.querySelector('.login-hold-label').textContent = t.granted;
+    if (navigator.vibrate) navigator.vibrate(25);
+    startIntro({ sender: 'admin', message: t.signedOn });
+  };
+  const begin = () => {
+    lastPress = Date.now();
+    if (done || start !== null) return;
+    start = performance.now();
+    button.classList.add('holding');
+    frame = requestAnimationFrame(tick);
+  };
+  const release = () => {
+    lastPress = Date.now();
+    if (done || start === null) return;
+    cancelAnimationFrame(frame);
+    start = null;
+    button.classList.remove('holding');
+    button.style.setProperty('--hold', 0);
+  };
+  const isHoldKey = event => event.key === ' ' || event.key === 'Enter';
+
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    button.setPointerCapture(event.pointerId);
+    begin();
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(type =>
+    button.addEventListener(type, release));
+  button.addEventListener('keydown', event => {
+    if (!isHoldKey(event)) return;
+    event.preventDefault();
+    if (!event.repeat) begin();
+  });
+  button.addEventListener('keyup', event => {
+    if (!isHoldKey(event)) return;
+    event.preventDefault();
+    release();
+  });
+  button.addEventListener('contextmenu', event => event.preventDefault());
+  button.addEventListener('click', () => {
+    if (done || start !== null || Date.now() - lastPress < 600) return;
+    start = performance.now() - HOLD_MS;
+    tick(performance.now());
+  });
+  return row;
+}
+
+// The answer (or the admin's entrance) shows up in the thread, then the card
+// fades and the session starts. The session is saved right away, so a reload
+// skips the login.
+function startIntro(entrance) {
+  if (loggedIn) return;
   stopRun();
   loggedIn = true;
   introPending = true;
   langProgress();
   saveState();
-  const loading = loadStory();
+  loadStory();
 
-  const spinner = document.createElement('div');
-  spinner.className = 'spinner';
-  spinner.setAttribute('role', 'status');
-  spinner.setAttribute('aria-label', ui().starting);
-  const status = document.createElement('strong');
-  status.className = 'login-status';
-  status.textContent = ui().starting;
-  form.replaceChildren(spinner, status);
-  document.getElementById('error-message').textContent = '';
+  const card = log.querySelector('.login-container');
+  const thread = card.querySelector('.login-thread');
+  card.classList.add('entering');
+  const field = card.querySelector('#login-input');
+  if (field) field.disabled = true;
 
-  schedule(() => {
-    log.replaceChildren();
-    showTyping('z');
-  }, 1500);
-  schedule(() => appendMessage({ sender: 'z', message: '???' }, CLOCK_START), 2700);
-  schedule(finishIntro, 4200);
-  schedule(async () => {
-    log.replaceChildren();
-    if (!(await loading)) showLoadError();
-  }, 5200);
+  if (entrance.sender === 'i') {
+    appendMessage(entrance, CLOCK_START, thread);
+    Sound.message('i');
+    schedule(() => {
+      appendMessage({ sender: 'admin', message: ui().signedOn }, CLOCK_START, thread);
+      Sound.unlock();
+    }, 900);
+  } else {
+    appendMessage(entrance, CLOCK_START, thread);
+    Sound.unlock();
+  }
+  schedule(() => card.classList.add('leaving'), 2300);
+  schedule(finishIntro, 2800);
 }
 
 function finishIntro() {
   introPending = false;
+  if (log.querySelector('.login-container')) log.replaceChildren();
   document.body.classList.add('logged-in');
   startSession();
 }
@@ -1357,6 +1773,11 @@ async function startSession() {
   if (!isAgent()) return;
   setComposer('observer');
   renderTeamFromState();
+  // The story is over: only the ending screen is left
+  if (langProgress().ended) {
+    showEnding();
+    return;
+  }
   fireTrigger('start', CLOCK_START, false);
 }
 

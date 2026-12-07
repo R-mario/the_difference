@@ -20,19 +20,22 @@ En la pantalla de login se elige la versión, que queda fija hasta volver a empe
 
 - **Español · adaptación** (`chats_es_adaptacion.json`).
 - **English · original** (`chats.json`).
-- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y escribes tú (cualquier tecla va revelando el guion; Enter lo completa y luego lo envía).
+- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta su propio `AGENTS.md` (se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic). Después escribe a su compañera por el canal, y por último i la cita a solas en una sala privada. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
 
 ## Inicio de sesión
 
-La pantalla de login pide usuario y contraseña. La pista está en la propia página:
+No hay usuario ni contraseña: la pantalla de entrada es una conversación mínima. Llega el primer «???» de z y debajo aparece una barra para contestarle.
 
-<details>
-<summary>Spoiler: credenciales</summary>
+- **Adaptación y original**: escribes cualquier respuesta y la envías. Tu mensaje aparece con el estilo de i y una línea de sistema anuncia «i se ha conectado»: así se descubre quién eres.
+- **Investigación**: la agente no puede escribir sin delatarse, así que en lugar de la barra hay un botón que se mantiene pulsado (ratón, dedo, o la barra espaciadora / Intro) hasta que se llena; si lo sueltas antes, se vacía. Entras como admin invisible.
 
-- Adaptación y original: usuario `i`, contraseña `z`.
-- Investigación: usuario `admin`, contraseña `z` (provisional).
+## Sonido
 
-</details>
+Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay archivos de sonido.
+
+- **Efectos**: cada mensaje suena al aparecer, bajo y corto. z tiene un tono cálido; i, uno frío y cristalino; los demás usuarios, un «pop» con una nota propia; las desconexiones, dos notas que bajan. También suenan el canal seguro (un tic de terminal), las evidencias registradas, los chats nuevos y los accesos denegados. Lo que se muestra de golpe (saltar, chats ya leídos) no suena.
+- **Música ambiente**: un dron lento con acordes y notas sueltas que nunca se repite igual. Se oscurece en el último chat, añade un latido tenue cuando intervienes y se apaga en la pantalla de cierre.
+- El navegador solo permite audio tras un clic o una tecla, así que empieza al interactuar (contestar a z cuenta). Los botones del pie de la barra lateral apagan la música y los efectos por separado; la elección se guarda en el navegador.
 
 ## Estructura
 
@@ -40,6 +43,7 @@ La pantalla de login pide usuario y contraseña. La pista está en la propia pá
 | --- | --- |
 | `index.html` | Estructura de la página: barra lateral, login y zona de chat. |
 | `style.css` | Estilos. |
+| `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |
 | `chats_es_adaptacion.json` | Conversaciones en español (idioma por defecto). |
 | `investigacion_es.json` | Caso completo de la versión de investigación (borrador). |
@@ -78,7 +82,9 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
 
 ```json
 {
-  "case": { "file": "EXP-0417", "agent": "vidal", "partner": "montero", "closing": "Conexión cerrada por el host" },
+  "case": { "file": "EXP-0417", "agent": "vidal", "chatName": "Admin", "partner": "montero",
+            "terminal": { "user": "vidal", "host": "puesto-07", "home": "/home/vidal" },
+            "ending": ["Instancia 2455 · ejecución finalizada", "Iniciando instancia 2456"] },
   "evidence": { "nombre": { "label": "Nombre" } },
   "chats": [
     { "user": null, "messages": [ { "sender": "z", "message": "???" } ] },
@@ -111,6 +117,16 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
 - **Canal del equipo**: cada entrada de `team` se reproduce una sola vez cuando ocurre su disparador `on`: `start` (al entrar), `chat:N:start`, `chat:N:end`, `evidence:CLAVE` o `cue:NOMBRE` (un mensaje de chat con `"cue": "NOMBRE"`). Las secuencias van en cola, a su propio ritmo, aunque cambies de chat. `agent` y `partner` se muestran con los nombres de `case`.
   - `verify` cambia el estado de una ficha del expediente; `tone` puede ser `pending`, `ok`, `warn` o `bad`.
   - `"action": "intervene"` es la orden de intervenir.
-- **Final**: el chat con `finale` no termina con sus mensajes. Espera la orden de intervenir (si existe alguna) y después reproduce `finale`. Las líneas `agent` las escribe el jugador; las demás se animan como siempre. Al acabar aparece la pantalla de cierre (`case.closing`).
+- **Final**: el chat con `finale` no termina con sus mensajes. Espera la orden de intervenir (si existe alguna) y después reproduce `finale`, un guion de pasos que se ejecutan en orden:
+  - Líneas de chat, como siempre. Las de `agent` se escriben solas, letra a letra, en la barra del chat y se envían firmadas como `case.chatName` (en el canal se usa `case.agent`). Con `"erase": true` se escriben, se dudan y se borran sin enviarse.
+  - Líneas del canal: `{ "in": "relay", "sender": "agent" | "partner", "message": "…" }` (también admiten `erase`).
+  - Escenas, con `do` (y `delay` como pausa previa):
+    - `shutdown`: la pantalla se apaga como una tele antigua y queda en negro.
+    - `terminal`: abre la terminal de la agente (prompt según `case.terminal`).
+    - `cmd`: la agente escribe `message` y aparece `output` (lista de líneas; `#`, `##` y `---` se resaltan). `cd` cambia el directorio del prompt. Con `"pager": true` la salida espera como `less` a una tecla o un clic, o a que pasen `read` ms.
+    - `relay`: la ventana del canal vuelve a aparecer sobre el negro.
+    - `retract`: el último mensaje de `sender` (por defecto `partner`) en el canal se sustituye por «mensaje eliminado».
+    - `chat`: la pantalla se enciende en una sala nueva y vacía, sin canal; `message` es su línea de sistema.
+  - Al acabar, la pantalla se apaga y aparecen las líneas de `case.ending` (o `case.closing`) con un botón para volver a empezar, que borra el progreso de esta versión. El transcript del último chat solo incluye las líneas anteriores a la primera escena.
 - **Archivados**: sin `messages` aparecen con candado y muestran «acceso denegado» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`.
 - «Saltar» muestra de golpe el resto del chat, registra sus evidencias y vacía el canal, pero no se salta la parte interactiva del final.
