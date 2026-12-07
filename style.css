@@ -1,205 +1,1009 @@
+/* ==========================================================================
+   The difference — chat UI
+   Dark messenger with a cold, uneasy ARG tone.
+   Sections: tokens · base · layout · sidebar · login · messages · typing ·
+             skip button · atmosphere (finale) · ending · motion
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Tokens
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #081420;
+  --bg-deep: #050d16;
+  --surface: #0a233a;
+  --line: #17344f;
+  --line-strong: #3b5f80;
+
+  /* text (all pass WCAG AA on --bg / --surface) */
+  --text: #e6edf5;
+  --text-dim: #93a9bf;
+  --text-faint: #7b95ae;
+
+  /* accent */
+  --accent: #cc2900;          /* fills, borders, glows */
+  --accent-hover: #b02300;
+  --accent-active: #8f1d00;
+  --accent-text: #ff7a5f;     /* accent used as text on dark */
+  --focus: #7cc0ff;
+
+  /* bubbles */
+  --z-bg: #1b4a78;
+  --z-text: #f3f8fd;
+  --z-meta: #b3d2f0;
+  --other-bg: #11273c;
+  --other-border: #1f3f5c;
+  --other-text: #dfe9f3;
+  --other-meta: #8fb6dc;
+  --i-bg: #03080d;
+  --i-border: rgba(95, 208, 230, 0.55);
+  --i-text: #c4f1fb;
+  --i-meta: #6fc3d6;
+  --i-glow: rgba(95, 208, 230, 0.14);
+
+  /* type */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+
+  /* shape & spacing */
+  --sidebar-w: 232px;
+  --gutter: 24px;
+  --r: 18px;                  /* bubble radius */
+  --r-tight: 5px;             /* radius on the side that joins a group */
+  --gap-group: 14px;
+  --gap-msg: 2px;
+  --bubble-max: min(72%, 640px);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --gutter: 16px;
+    --bubble-max: 86%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base / reset (no framework needed)
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
-    background-color: #081420;
-  }
-  
-  .chat-container {
-    display: flex;
-    height: 100vh;
-    overflow: hidden;
-  }
-  .hidden {
-    display: none;
-    opacity: 0;
-    pointer-events: none;
-  }
-  
-  .show {
-    display: block;
-    opacity: 1;
-    border-width: 1px 0px 1px 10px ;
-    border-left-color: #cc2900;
-    animation: flicker 5s linear;
-  }
-  
-  @keyframes flicker {
-    0% {
-      opacity: 0;
-      background-color: #cc2900;
-    }
-    25% {
-      opacity: 0.5;
-    }
-    50% {
-      opacity: 1;
-      background-color: #cc2900;
-    }
-    75% {
-      opacity: 0
-    }
-    100% {
-      opacity: 1;
-    }
-  }
-  
-  #chat-list li:hover {
-    background-color: #f8f8f8;
-  }
-  
-  #chat-content {
-    flex-grow: 1;
-    padding: 20px;
-    overflow-y: scroll;
-    margin-left: 200px;
-  }
-  
-  .message-container {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 20px;
-  }
-  
-  .message-container.z .message {
-    background-color: #e2d4f8;
-    align-self: flex-end;
-    text-align: right;
-  }
-  .message-container.admin .message {
-    color: #b30000;
-    padding-top: 20%;
-    align-self: center;
-  }
-  .message-container.i .message {
-    background-color: #c8f7ba;
-    align-content: bottom;
-  }
-  
-  .message-container:not(.z):not(.i):not(.admin) .message {
-    background-color: #d0edff;
-    align-self: flex-start;
-  }
-
-  
-  .message {
-    display: inline-block;
-    padding: 10px 15px;
-    border-radius: 20px;
-    margin-bottom: 5px;
-    max-width: 70%;
-  }
-  
-  .theme-switch {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-  }
-/* The side navigation menu */
-.sidebar {
   margin: 0;
-  padding: 0;
-  width: 200px;
-  background-color: #0a233a;
-  position: fixed;
-  height: 100%;
-  overflow: auto;
-  box-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;           /* the page never scrolls; panes do */
 }
 
-/* Sidebar links */
-.sidebar a {
-  display: block;
-  color: #fdfdfd;
-  padding: 16px;
-  text-decoration: none;
+h1, h2, p {
+  margin: 0;
 }
 
-/* Active/current link */
-.sidebar a.active {
-  background-color: #cbd9f8;
-  color: rgb(0, 0, 0);
-}
-
-/* Links on mouse-over */
-.sidebar a:hover:not(.active):not(.sidebar-title) {
-  background-color: #143338;
-  color: #d0edff;
-}
-
-/* Page content. The value of the margin-left property should match the value of the sidebar's width property */
-div.content {
-  margin-left: 200px;
-  padding: 1px 16px;
-  height: 1000px;
-}
-
-/* On screens that are less than 700px wide, make the sidebar into a topbar */
-@media screen and (max-width: 700px) {
-  .sidebar {
-    width: 100%;
-    height: auto;
-    position: relative;
-  }
-  .sidebar a {float: left;}
-  div.content {margin-left: 0;}
-}
-
-/* On screens that are less than 400px, display the bar vertically, instead of horizontally */
-@media screen and (max-width: 400px) {
-  .sidebar a {
-    text-align: center;
-    float: none;
-  }
-}
-
-.login-container {
-  width: 300px;
-  margin: 0 auto;
-  padding: 20px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  text-align: center;
-}
-
-h2 {
-  margin-top: 0;
-  color:rgb(255, 255, 255)
-}
-
-input[type="text"],
-input[type="password"] {
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 5px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
 button {
-  width: 100%;
-  padding: 10px;
-  background-color: #6fa5f7;
-  color: white;
-  border: none;
-  border-radius: 4px;
   cursor: pointer;
 }
 
-button:hover {
-  background-color: #000e8d;
+[hidden],
+.hidden {
+  display: none !important;
 }
 
-#error-message {
-  color: red;
+::selection {
+  background: rgba(204, 41, 0, 0.55);
+  color: #fff;
 }
-.sidebar a.sidebar-title {
-  font-weight: bold;
-  font-size: 20px;
-  margin-bottom: 20px;
-  color:rgb(255, 255, 255);
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Layout: sidebar + chat, grid based
+   -------------------------------------------------------------------------- */
+.chat-container {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#chat-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(10, 35, 58, 0.85), transparent 70%),
+    var(--bg);
+}
+
+#chat-messages {
+  flex: 1 0 auto;
+  padding: 20px var(--gutter) 88px;   /* bottom room for the skip button */
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* Before logging in the form sits in the middle of the pane */
+body:not(.logged-in) #chat-messages {
+  display: grid;
+  place-items: center;
+  padding-bottom: 20px;
+  max-width: none;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar
+   -------------------------------------------------------------------------- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--surface);
+  border-right: 1px solid var(--line);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-mono);
+  z-index: 2;
+}
+
+#chat-links {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+.sidebar-title {
+  margin: 0;
+  padding: 22px 16px 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.sidebar-title::after {
+  content: "_";
+  margin-left: 2px;
+  color: var(--accent-text);
+  animation: blink 1.4s steps(1) infinite;
+}
+
+.chat-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px 10px 13px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.chat-link:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.chat-link:focus-visible {
+  outline-offset: -3px;
+}
+
+/* newly appearing entry: unsettling flicker, red flash fading out */
+.chat-link.show {
+  animation: unsettle 1.6s linear;
+}
+
+/* unlocked, not opened yet */
+.chat-link.new {
+  color: var(--text);
+  border-left-color: rgba(204, 41, 0, 0.7);
+}
+
+.chat-link.new::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+/* completed */
+.chat-link.read {
+  color: var(--text-faint);
+}
+
+.chat-link.read::after {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 8px;
+  margin: 0 3px 3px 0;
+  border: solid var(--text-faint);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(40deg);
+}
+
+/* open */
+.chat-link.active {
+  background-color: rgba(204, 41, 0, 0.14);
+  border-left-color: var(--accent);
+  color: #fff;
+}
+
+.chat-link.active::after {
+  content: "";
+  animation: none;
+  box-shadow: none;
+  background: none;
 }
 
 #language {
-  display: flex;
-  position: absolute; 
-  bottom: 1%;
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
 }
 
+#language-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 32px 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background-color: var(--bg-deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2393a9bf' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#language-select:hover {
+  border-color: var(--text-faint);
+}
+
+/* ---- small screens: the sidebar becomes a top bar ---- */
+@media (max-width: 700px) {
+  .chat-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sidebar {
+    flex-direction: row;
+    align-items: stretch;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  #chat-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 8px 8px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #chat-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar-title {
+    flex: none;
+    padding: 0 4px 0 var(--gutter);
+    border-bottom: 0;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+
+  .chat-link {
+    flex: none;
+    width: auto;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .chat-link.new {
+    border-color: rgba(204, 41, 0, 0.7);
+  }
+
+  .chat-link.active {
+    border-color: var(--accent);
+  }
+
+  #language {
+    display: flex;
+    align-items: center;
+    padding: 8px var(--gutter) 8px 8px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  #language-select {
+    width: auto;
+    min-height: 40px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Login
+   -------------------------------------------------------------------------- */
+.login-container {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 28px 24px 22px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  border-radius: 6px;
+  background: rgba(10, 35, 58, 0.55);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.login-container h2 {
+  margin-bottom: 20px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+#login-form {
+  display: grid;
+  gap: 12px;
+}
+
+.login-container input[type="text"],
+.login-container input[type="password"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background-color: var(--bg-deep);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 16px;            /* >=16px: no zoom on iOS focus */
+  caret-color: var(--accent-text);
+}
+
+.login-container input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.login-container input:hover {
+  border-color: var(--text-faint);
+}
+
+.login-container input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--focus);
+}
+
+.login-container button[type="submit"] {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--accent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: background-color 0.15s;
+}
+
+.login-container button[type="submit"]:hover {
+  background-color: var(--accent-hover);
+}
+
+.login-container button[type="submit"]:active {
+  background-color: var(--accent-active);
+}
+
+/* the clue: scribbled in a corner, easy to miss, still readable */
+.login-hint {
+  margin: 14px 2px 0 auto;
+  width: max-content;
+  max-width: 100%;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  transform: rotate(-3deg);
+  text-decoration: underline dotted rgba(123, 149, 174, 0.55);
+  text-underline-offset: 4px;
+  opacity: 0.9;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.login-container:hover .login-hint,
+.login-container:focus-within .login-hint {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+#error-message {
+  min-height: 1.4em;
+  margin-top: 10px;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: center;
+}
+
+#error-message:empty {
+  margin-top: 0;
+  min-height: 0;
+}
+
+/* after submitting */
+.spinner {
+  width: 30px;
+  height: 30px;
+  margin: 8px auto 14px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.login-status {
+  display: block;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   Messages
+   -------------------------------------------------------------------------- */
+.message-container {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--gap-group);
+  animation: message-in 0.22s ease-out;
+}
+
+/* inside a group the bubbles are tight */
+.message-container:not(.msg-first) {
+  margin-top: var(--gap-msg);
+}
+
+.message-container:first-child {
+  margin-top: 0;
+}
+
+.message {
+  display: flow-root;           /* contains the floated time */
+  max-width: var(--bubble-max);
+  padding: 8px 14px 7px;
+  border-radius: var(--r);
+  font-size: 15.5px;
+  line-height: 1.4;
+  text-align: left;             /* bubble sits right for z, text still reads left-to-right */
+  overflow-wrap: anywhere;
+}
+
+.message-sender {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.message-text {
+  white-space: pre-wrap;
+}
+
+.message-time {
+  float: right;
+  margin: 0.55em 0 -2px 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ---- z: the protagonist, right ---- */
+.message-container.z .message {
+  align-self: flex-end;
+  background: var(--z-bg);
+  color: var(--z-text);
+  border-radius: var(--r) var(--r-tight) var(--r-tight) var(--r);   /* tl tr br bl */
+}
+
+.message-container.z.msg-first .message {
+  border-top-right-radius: var(--r);
+}
+
+.message-container.z .message-sender,
+.message-container.z .message-time {
+  color: var(--z-meta);
+}
+
+/* ---- strangers (anyone who is not z / i / admin), left ---- */
+.message-container:not(.z):not(.i):not(.admin) .message {
+  align-self: flex-start;
+  background: var(--other-bg);
+  border: 1px solid var(--other-border);
+  color: var(--other-text);
+  border-radius: var(--r) var(--r) var(--r-tight) var(--r-tight);
+}
+
+.message-container:not(.z):not(.i):not(.admin).msg-first .message {
+  border-top-left-radius: var(--r);
+}
+
+.message-container:not(.z):not(.i):not(.admin):not(.msg-first) .message {
+  border-top-left-radius: var(--r-tight);
+}
+
+.message-container:not(.z):not(.i):not(.admin) .message-sender {
+  color: var(--other-meta);
+}
+
+.message-container:not(.z):not(.i):not(.admin) .message-time {
+  color: var(--text-faint);
+}
+
+/* ---- i: cold, almost not human ---- */
+.message-container.i .message {
+  align-self: flex-start;
+  position: relative;
+  max-width: min(var(--bubble-max), 560px);
+  padding: 9px 14px 8px;
+  background: var(--i-bg);
+  border: 1px solid var(--i-border);
+  border-left-width: 3px;
+  border-radius: 2px;
+  color: var(--i-text);
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 8px rgba(95, 208, 230, 0.3);
+  box-shadow: 0 0 22px var(--i-glow), inset 0 0 18px rgba(95, 208, 230, 0.04);
+}
+
+.message-container.i .message-sender {
+  color: var(--i-meta);
+  letter-spacing: 0.18em;
+  text-shadow: none;
+}
+
+.message-container.i .message-time {
+  color: var(--i-meta);
+  text-shadow: none;
+}
+
+.message-container.i {
+  animation: cold-in 0.5s steps(1, end);
+}
+
+/* ---- admin: system line ---- */
+.message-container.admin,
+.message-container.admin:not(.msg-first) {
+  align-items: center;
+  margin: 18px 0;
+}
+
+.message-container.admin .message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.message-container.admin .message::before,
+.message-container.admin .message::after {
+  content: "";
+  flex: 1 1 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong));
+}
+
+.message-container.admin .message::after {
+  background: linear-gradient(270deg, transparent, var(--line-strong));
+}
+
+.message-container.admin .message-sender {
+  display: none;
+}
+
+.message-container.admin .message-text {
+  flex: 0 1 auto;
+  white-space: normal;
+}
+
+.message-container.admin .message-time {
+  float: none;
+  margin: 0;
+  flex: none;
+  color: var(--text-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Typing indicator
+   -------------------------------------------------------------------------- */
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--gap-group);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  animation: message-in 0.2s ease-out;
+}
+
+.typing-indicator.z {
+  justify-content: flex-end;
+}
+
+.typing-name {
+  color: var(--other-meta);
+  font-weight: 600;
+}
+
+.typing-indicator.z .typing-name {
+  color: var(--z-meta);
+}
+
+.typing-label {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.typing-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  animation: typing 1.2s ease-in-out infinite;
+}
+
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+/* i types differently: square, stepped, cold */
+.typing-indicator.i .typing-name {
+  color: var(--i-meta);
+  letter-spacing: 0.18em;
+}
+
+.typing-indicator.i .typing-dots span {
+  border-radius: 0;
+  background: var(--i-meta);
+  animation: typing-cold 1s steps(1, end) infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Skip button (floats at the bottom right of the chat area)
+   -------------------------------------------------------------------------- */
+.skip-button {
+  position: fixed;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 5;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(5, 13, 22, 0.92);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.skip-button:hover {
+  background: var(--surface);
+  border-color: var(--text-dim);
+}
+
+.skip-button:active {
+  background: var(--line);
+}
+
+/* --------------------------------------------------------------------------
+   Atmosphere: the last chat gets oppressive
+   -------------------------------------------------------------------------- */
+body.finale {
+  --bg: #060d14;
+  --surface: #09131d;
+  --line: #14283b;
+  --accent: #b8330f;
+  --z-bg: #2a3f55;
+  --z-meta: #b9c9d9;
+  --other-bg: #0e1a26;
+  --other-border: #1a2e41;
+  --i-glow: rgba(95, 208, 230, 0.22);
+}
+
+body.finale::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.72) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+  animation: finale-breath 9s ease-in-out infinite;
+}
+
+body.finale .sidebar-title {
+  animation: glitch 11s linear infinite;
+}
+
+body.finale .message-container.i .message {
+  animation: glitch 8s linear infinite 2s;
+}
+
+body.finale #chat-content {
+  background: var(--bg);
+}
+
+/* --------------------------------------------------------------------------
+   Ending screen
+   -------------------------------------------------------------------------- */
+.ending-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 32px var(--gutter);
+  background: #02060a;
+  text-align: center;
+  animation: fade-in 2.4s ease-out;
+}
+
+.ending-text {
+  max-width: 34em;
+  color: var(--i-text);
+  font-family: var(--font-mono);
+  font-size: clamp(16px, 2.4vw, 22px);
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 14px rgba(95, 208, 230, 0.35);
+  white-space: pre-line;
+}
+
+.restart-button {
+  min-height: 44px;
+  padding: 10px 28px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.restart-button:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.restart-button:active {
+  background: var(--accent-active);
+  color: #fff;
+}
+
+body.ended .skip-button {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Motion
+   -------------------------------------------------------------------------- */
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes message-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* i does not fade in politely: it flickers into existence */
+@keyframes cold-in {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  30%  { opacity: 0.25; }
+  45%  { opacity: 1; }
+  55%  { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+
+/* sidebar entry showing up */
+@keyframes unsettle {
+  0%   { opacity: 0; background-color: var(--accent); }
+  8%   { opacity: 1; background-color: var(--accent); }
+  14%  { opacity: 0.1; }
+  22%  { opacity: 1; background-color: rgba(204, 41, 0, 0.55); }
+  30%  { opacity: 0.3; }
+  42%  { opacity: 1; }
+  52%  { opacity: 0.55; }
+  100% { opacity: 1; background-color: transparent; }
+}
+
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30%           { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes typing-cold {
+  0%, 100% { opacity: 0.2; }
+  33%      { opacity: 1; }
+}
+
+@keyframes finale-breath {
+  0%, 100% { opacity: 0.85; }
+  50%      { opacity: 1; }
+}
+
+/* very rare, very short chromatic jitter */
+@keyframes glitch {
+  0%, 94%, 100% { transform: none; }
+  95%   { transform: translateX(-2px); text-shadow: 2px 0 rgba(255, 60, 30, 0.7), -2px 0 rgba(60, 220, 255, 0.7); }
+  96%   { transform: translateX(2px);  text-shadow: -2px 0 rgba(255, 60, 30, 0.7), 2px 0 rgba(60, 220, 255, 0.7); }
+  97%   { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-title::after,
+  .chat-link.new::after,
+  .chat-link.show,
+  .message-container,
+  .message-container.i,
+  .typing-indicator,
+  .typing-dots span,
+  body.finale::after,
+  body.finale .sidebar-title,
+  body.finale .message-container.i .message,
+  .ending-screen {
+    animation: none;
+  }
+
+  .typing-dots span {
+    opacity: 0.8;
+  }
+
+  /* keep a hint of "busy" without movement */
+  .spinner {
+    animation-duration: 3s;
+  }
+
+  .chat-link,
+  .skip-button,
+  .restart-button,
+  .login-container button[type="submit"] {
+    transition: none;
+  }
+}
