@@ -2,7 +2,7 @@
    The difference — chat UI
    Dark messenger with a cold, uneasy ARG tone.
    Sections: tokens · base · layout · sidebar · login · messages · typing ·
-             skip button · atmosphere (finale) · ending · motion
+             skip button · atmosphere (finale) · motion
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -293,12 +293,6 @@ body:not(.logged-in) #chat-messages {
   background: none;
 }
 
-#language {
-  flex: none;
-  padding: 12px 16px;
-  border-top: 1px solid var(--line);
-}
-
 #language-select {
   appearance: none;
   -webkit-appearance: none;
@@ -379,19 +373,6 @@ body:not(.logged-in) #chat-messages {
 
   .chat-link.active {
     border-color: var(--accent);
-  }
-
-  #language {
-    display: flex;
-    align-items: center;
-    padding: 8px var(--gutter) 8px 8px;
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
-
-  #language-select {
-    width: auto;
-    min-height: 40px;
   }
 }
 
@@ -849,63 +830,6 @@ body.finale #chat-content {
 }
 
 /* --------------------------------------------------------------------------
-   Ending screen
-   -------------------------------------------------------------------------- */
-.ending-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 40px;
-  padding: 32px var(--gutter);
-  background: #02060a;
-  text-align: center;
-  animation: fade-in 2.4s ease-out;
-}
-
-.ending-text {
-  max-width: 34em;
-  color: var(--i-text);
-  font-family: var(--font-mono);
-  font-size: clamp(16px, 2.4vw, 22px);
-  line-height: 1.7;
-  letter-spacing: 0.03em;
-  text-shadow: 0 0 14px rgba(95, 208, 230, 0.35);
-  white-space: pre-line;
-}
-
-.restart-button {
-  min-height: 44px;
-  padding: 10px 28px;
-  border: 1px solid var(--accent);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  transition: background-color 0.2s, color 0.2s;
-}
-
-.restart-button:hover {
-  background: var(--accent);
-  color: #fff;
-}
-
-.restart-button:active {
-  background: var(--accent-active);
-  color: #fff;
-}
-
-body.ended .skip-button {
-  display: none;
-}
-
-/* --------------------------------------------------------------------------
    Motion
    -------------------------------------------------------------------------- */
 @keyframes blink {
@@ -986,8 +910,7 @@ body.ended .skip-button {
   .typing-dots span,
   body.finale::after,
   body.finale .sidebar-title,
-  body.finale .message-container.i .message,
-  .ending-screen {
+  body.finale .message-container.i .message {
     animation: none;
   }
 
@@ -1002,7 +925,6 @@ body.ended .skip-button {
 
   .chat-link,
   .skip-button,
-  .restart-button,
   .login-container button[type="submit"] {
     transition: none;
   }

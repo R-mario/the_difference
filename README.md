@@ -34,7 +34,7 @@ La pantalla de login pide usuario y contraseña. La pista está en la propia pá
 | `style.css` | Estilos. |
 | `script.js` | Lógica: login, barra lateral, selección de idioma y reproducción de los chats. |
 | `chats_es_adaptacion.json` | Conversaciones en español (idioma por defecto). |
-| `chats.json` | Conversaciones en inglés. |
+| `chats.json` | Texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
 | `favicon.svg` | Icono de la pestaña. |
 
 ## Formato de los JSON

@@ -8,9 +8,9 @@
 // The chat order differs between languages (the Spanish adaptation reorders
 // and replaces some conversations: ES has user11344 where EN has surpr, and
 // flickspirals comes later), so the same index is not the same conversation
-// in both files. Progress (unlocked and read chats, and therefore the ending)
-// is therefore stored per language: switching language continues from the
-// progress made in that language, starting at its first chat if there is none.
+// in both files. Progress (unlocked and read chats)
+// is therefore stored per language. The version (language) is picked on the
+// login screen and cannot be changed afterwards, except by starting over.
 // The session (logged in or not) and the chosen language are global.
 const LANGS = {
   es: {
@@ -18,7 +18,7 @@ const LANGS = {
     users: ['La diferencia', 'jvicehan', 'bleepening', 'user11344', 'pimpimq',
             'flickspirals', 'yottagod', 'hazygun', 'aredshadow', 'i'],
     ui: {
-      language: 'Idioma',
+      language: 'Versión',
       loginTitle: 'Iniciar sesión',
       username: 'Usuario',
       password: 'Contraseña',
@@ -28,8 +28,6 @@ const LANGS = {
       typing: 'está escribiendo',
       skip: 'Saltar',
       loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
-      ending: 'La puerta sigue cerrada. Al otro lado, z espera a que alguien vuelva a escribir.',
-      restart: 'Volver a empezar',
     },
   },
   en: {
@@ -37,7 +35,7 @@ const LANGS = {
     users: ['The Difference', 'jvicehan', 'bleepening', 'flickspirals', 'pimpimq',
             'yottagod', 'surpr', 'hazygun', 'aredshadow', 'i'],
     ui: {
-      language: 'Language',
+      language: 'Version',
       loginTitle: 'Log in',
       username: 'Username',
       password: 'Password',
@@ -47,8 +45,6 @@ const LANGS = {
       typing: 'is typing',
       skip: 'Skip',
       loadError: 'The conversations could not be loaded. Reload the page to try again.',
-      ending: 'The door stays shut. On the other side, z waits for someone to type again.',
-      restart: 'Start over',
     },
   },
 };
@@ -65,7 +61,6 @@ const CHAT_GAP = 41 * 60;
 const TYPING_MIN = 500;      // waits shorter than this (ms) get no typing indicator
 const TYPING_START = 0.3;    // fraction of the wait before the indicator appears
 const SCROLL_SLACK = 80;     // px from the bottom that still count as "at the bottom"
-const ENDING_PAUSE = 4000;   // ms between the last message and the ending screen
 
 // ---------------------------------------------------------------------------
 // State
@@ -82,7 +77,6 @@ let timers = [];            // pending timeouts of the current run
 const chatsCache = {};      // lang -> parsed chats
 
 const chatList = document.getElementById('chat-links');
-const languageSelect = document.getElementById('language-select');
 const scroller = document.getElementById('chat-content');
 const log = document.getElementById('chat-messages');
 const skipButton = document.getElementById('skip-button');
@@ -106,10 +100,6 @@ function langProgress() {
 
 function isRead(index) {
   return langProgress().read.includes(index);
-}
-
-function isEnded() {
-  return isRead(lastChatIndex());
 }
 
 function loadState() {
@@ -208,23 +198,22 @@ chatList.addEventListener('click', event => {
 
 function applyLanguage() {
   document.documentElement.lang = lang;
-  languageSelect.value = lang;
-  languageSelect.setAttribute('aria-label', ui().language);
   skipButton.textContent = ui().skip;
   buildSidebar();
 }
 
-// Changing the language stops whatever is playing and shows the state of the
-// new language's progress (see the note on LANGS)
-languageSelect.addEventListener('change', () => {
-  if (!(languageSelect.value in LANGS)) return;
+// The version (language) is chosen on the login screen and is fixed once
+// logged in: the selector only exists there
+function onVersionChange(event) {
+  const code = event.target.value;
+  if (!(code in LANGS) || loggedIn) return;
   const typed = readLoginInputs();
-  stopRun();
-  lang = languageSelect.value;
+  lang = code;
   saveState();
   applyLanguage();
-  renderCurrentState(typed);
-});
+  renderLogin(typed);
+  document.getElementById('language-select').focus();
+}
 
 // ---------------------------------------------------------------------------
 // Runs (timers of the chat or login animation being played)
@@ -253,7 +242,7 @@ function stopRun() {
   activeChat = null;
   removeTyping();
   skipButton.hidden = true;
-  document.body.classList.remove('finale', 'ended');
+  document.body.classList.remove('finale');
   updateSidebar();
 }
 
@@ -451,49 +440,10 @@ function finishRun(skipped) {
   skipButton.hidden = true;
   markRead(run.chatIndex);
 
-  if (run.chatIndex === lastChatIndex()) {
-    schedule(showEnding, ENDING_PAUSE);
-    return;
-  }
+  if (run.chatIndex === lastChatIndex()) return;
   const next = run.chatIndex + 1;
   if (skipped) unlock(next);
   else schedule(() => unlock(next), randomNormal(4000, 800));
-}
-
-// ---------------------------------------------------------------------------
-// Ending
-// ---------------------------------------------------------------------------
-
-function showEnding(focus = true) {
-  stopRun();
-  document.body.classList.add('finale', 'ended');
-  updateSidebar();
-
-  const screen = document.createElement('div');
-  screen.className = 'ending-screen';
-  const text = document.createElement('p');
-  text.className = 'ending-text';
-  text.textContent = ui().ending;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'restart-button';
-  button.textContent = ui().restart;
-  button.addEventListener('click', restart);
-  screen.append(text, button);
-  log.replaceChildren(screen);
-  if (focus) button.focus();
-}
-
-// Forget all progress and go back to the login
-function restart() {
-  stopRun();
-  loggedIn = false;
-  progress = {};
-  saveState();
-  document.body.classList.remove('logged-in');
-  updateSidebar();
-  renderLogin();
-  document.getElementById('username').focus();
 }
 
 // ---------------------------------------------------------------------------
@@ -544,6 +494,10 @@ function renderLogin(typed = {}) {
       input.setAttribute('aria-label', label);
       input.value = value || '';
     });
+  const select = fragment.querySelector('#language-select');
+  select.value = lang;
+  select.setAttribute('aria-label', t.language);
+  select.addEventListener('change', onVersionChange);
   fragment.querySelector('#login-form').addEventListener('submit', onLoginSubmit);
   log.replaceChildren(fragment);
 }
@@ -602,15 +556,14 @@ function finishIntro() {
 // Start
 // ---------------------------------------------------------------------------
 
-// Show what corresponds to the saved state: login, ending or an empty chat
+// Show what corresponds to the saved state: login or an empty chat
 function renderCurrentState(typed) {
   if (!loggedIn) {
     renderLogin(typed);
     return;
   }
   document.body.classList.add('logged-in');
-  if (isEnded()) showEnding(false);
-  else log.replaceChildren();
+  log.replaceChildren();
   updateSidebar();
 }
 

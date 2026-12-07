@@ -13,12 +13,6 @@
   <div class="chat-container">
     <div id="chat-list" class="sidebar">
       <div id="chat-links"></div>
-      <div id="language">
-        <select id="language-select" aria-label="Idioma">
-          <option value="es" lang="es">Español</option>
-          <option value="en" lang="en">English</option>
-        </select>
-      </div>
     </div>
 
     <div id="chat-content">
@@ -32,6 +26,10 @@
     <div class="login-container">
       <h2 class="login-title">Iniciar sesión</h2>
       <form id="login-form">
+        <select id="language-select" aria-label="Versión">
+          <option value="es" lang="es">Español · adaptación</option>
+          <option value="en" lang="en">English · original</option>
+        </select>
         <input type="text" id="username" autocomplete="off" autocapitalize="off" spellcheck="false" required>
         <input type="password" id="password" required>
         <button type="submit" class="login-button">Entrar</button>

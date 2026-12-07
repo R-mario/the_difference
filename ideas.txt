@@ -1,0 +1,27 @@
+## Brainstorming
+
+- Ahora mismo la historia empieza y ya sabes que es un bot quien habla, principalmente porque nos hemos acostumbrado a interactuar con bots.
+- Si no me equivoco la versión en español está editada paraque se note un poco menos, al menos al principio del chat
+- Los nombres de los usuarios son bastante poco convincentes
+- La perspectiva no sé en quién debería estar, supongo que en 'z' pero...tu eres un usuario que observa, no? Cómo se integra esto?
+- La interfaz debería ser o la de un chat o la de una terminal, todavía no lo tengo claro
+- Pienso que, precisamente como ahora estamos acostumbrados a hablar con bots, debería cambiar aquellas cosas que hacen que los consideremos listos: acierta en los fallos de ortografia
+- Debería poner un user que intente hacer prompt injection, sin resultado, claro
+- Los tiempos de los mensajes deberían corresponderse con los actuales?
+# Idea 1
+
+- Idea: en lugar de entrar como usuario entrar como "hacker/agente de investigación de la policia" intentando recopilar más información sobre esta web secreta (entraría como "admin"· y por eso puede ver las conversaciones que tienen otras personas), dentro se pueden ver más chats archivados e inaccesibles (pensar si escribir alguno de ellos o simplemente dejarlos ahí como bloqueados).
+- Los chats transcurren igual que antes, tu como usuario no puedes interactuar para no comprometer la investigación. 
+- Las partes donde z da información personal se aprecen como que se registran de alguna forma
+  - Quizá puede haber una pestaña de mensajes entre el agente en la terminal/chat y su equipo, donde le escribe esta conversación, lo relevante que encuentra
+  - Aquí ocurriría una conversación paralela pero corta, entre chats preferiblemente, donde el agente recopila la información y se la transmite a otro agente, este agente intenta verificar la información dada: ej. le pasa nombre y le dice cuántos existen, le pasa el teléfono y le confirma que no da señal pero localización le dice si ahí vivía alguien llamado andrew), el otro miembro de su equipo le da, mientras ocurre la conversación i/z, la orden de intervenir
+- Final alternativo: mientras i y z conversan, tu te metes en la conversación (aparece barra de chat/ terminal abajo) donde se va escribiendo el input y lo envías, sería como un grupo:
+  - zinsiste en pedir ayuda
+  - el agente le informa a z de que han encontrado que andrew existe
+  - i se ríe
+  - z se muestra desesperado
+  - agente le comunica que tienen la localización de z y que van a rescatarlo
+  - i se vuelve a reir y vuelve a preguntar que cual es la diferencia, esta vez entre una IA pretendiendo ser un agente de la policía y un policía de verdad
+  - el agente le dice que se deje de juegos
+  - i se sorprende, i le dice que vale
+  - se cierra el "juego"
