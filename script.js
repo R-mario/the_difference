@@ -437,7 +437,10 @@ function skipRun() {
     }
   });
   finishRun(true);
-  log.focus({ preventScroll: true });
+  // The skip button is now hidden: move the focus to the chat just unlocked
+  const next = chatList.querySelector('.chat-link.new');
+  if (next) next.focus();
+  else log.focus({ preventScroll: true });
 }
 
 skipButton.addEventListener('click', skipRun);
