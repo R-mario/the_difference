@@ -132,6 +132,12 @@ export function buildSidebar() {
       label.className = 'sidebar-section';
       label.textContent = ui().rooms;
       main.appendChild(label);
+      if (ui().roomsEmpty) {
+        const empty = document.createElement('p');
+        empty.className = 'sidebar-empty';
+        empty.textContent = ui().roomsEmpty;
+        main.appendChild(empty);
+      }
     }
   }
 
@@ -236,6 +242,7 @@ export function updateSidebar() {
     if (visible) updatePreview(button);
   });
   dom.chatList.querySelectorAll('.sidebar-section').forEach(el => el.classList.toggle('hidden', !session));
+  dom.chatList.querySelectorAll('.sidebar-empty').forEach(el => el.classList.toggle('hidden', !session || unlocked >= 1));
   const anyNew = Boolean(dom.chatList.querySelector('.chat-link.new'));
   updateArchive(session, anyNew);
   dom.menuBadge.hidden = !anyNew;

@@ -103,9 +103,43 @@ export function renderLogin({ draft = '', instant = false } = {}) {
     languageGroup.appendChild(button);
   }
 
-  const action = version().agent ? setupHold(fragment) : setupReply(fragment, draft);
+  const isBackdoor = Boolean(version().agent);
+  const winbar = fragment.querySelector('.login-winbar');
+  const spec = fragment.querySelector('.login-spec');
+  if (isBackdoor) {
+    winbar.hidden = false;
+    winbar.querySelector('.login-winbar-title').textContent = t.loginWindowTitle;
+    winbar.querySelector('.login-winbar-sub').textContent = t.loginWindowSub;
+    spec.hidden = false;
+    for (const [label, value] of t.loginSpec) {
+      const row = document.createElement('div');
+      row.className = 'login-spec-row';
+      if (!instant) row.classList.add('pending');
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      row.append(dt, dd);
+      spec.appendChild(row);
+    }
+  }
+
+  const action = isBackdoor ? setupHold(fragment) : setupReply(fragment, draft);
   action.hidden = false;
   dom.log.replaceChildren(fragment);
+
+  if (isBackdoor) {
+    if (instant) {
+      card.classList.remove('awaiting');
+      return;
+    }
+    const rows = Array.from(dom.log.querySelectorAll('.login-spec-row'));
+    rows.forEach((row, index) => {
+      schedule(() => row.classList.remove('pending'), 220 + index * 260);
+    });
+    schedule(() => card.classList.remove('awaiting'), 220 + rows.length * 260 + 120);
+    return;
+  }
 
   const arrive = () => {
     appendMessage({ sender: 'z', message: '???' }, CLOCK_START, thread);

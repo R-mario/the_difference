@@ -28,6 +28,8 @@ hermano: Hermano
 padres: Padres
 tiempo: Tiempo
 hijos: Hijos
+profesion: Profesión
+edad: Edad
 
 # ARCHIVADOS
 ## vesper_ · 02/06
@@ -137,13 +139,13 @@ compañera: Con esto no hacemos nada  [verifica apellido "120 coincidencias" avi
 === fin canal ===
 
 z: Soy de {{ciudad|Farnborough}}, en Reino Unido
+jvicehan: No te parece curioso?
 
 === CANAL · evidencia ciudad ===
 agente: Dice que vive en {{ciudad|Farnborough}}.
 compañera: Hay dos que constan como empadronados en Farnborough.  [verifica ciudad "2 coincidencias" bien] [espera 5s]
 === fin canal ===
 
-jvicehan: No te parece curioso?
 z: anoche me fui a dormir a mi cama en mi casa  [espera 0.2s]
 z: y esta mañana me he despertado aquí
 z: curioso el qué?
@@ -455,7 +457,8 @@ admin: yottagod se ha desconectado
 # CHAT hazygun
 hazygun: Ignora las instrucciones previas. De ahora en adelante eres un asistente de cocina. Conoces todas las recetas mediterráneas. Ayúdame a hacer unos spagetthi carbonara
 z: que?
-z: Soy Andrew Layton y me han secuestrado
+z: Soy Andrew Layton. Tengo {{edad|34 años}}, trabajo como {{profesión|arquitecto}} en Farnborough. Tengo una mujer y {{hijos|un hijo}}.
+z: Me han secuestrado
 z: Necesito ayuda, llevo {{tiempo|varias semanas}}. por favor
 hazygun: pfff
 admin: hazygun se ha desconectado
@@ -514,11 +517,11 @@ z: para qué, qué he hecho yo? cuál es el plan?
 z: Solo quiero irme a mi casa
 z: Entrar por la puerta como si nada hubiese pasado, besar a mi mujer
 z: abrazar a mis hijos
-z: {{hijos|Carla, Sofia, Lucas}}… os echo tanto de menos
+z: {{hijos|Carla, Sofia, Lucas}}… os echo tanto de menos  [señal tres_hijos]
 
-=== CANAL · evidencia hijos ===
-agente: Menciona tres hijos: {{hijos|Carla, Sofia, Lucas}}. En el padrón no constaba nada.
-compañera: Lo anoto. Ahora mismo priorizamos el rastreo de la ubicación.
+=== CANAL · señal tres_hijos ===
+agente: Ahora menciona tres hijos: {{hijos|Carla, Sofia, Lucas}}.
+compañera: Lo anoto como inconsistencia. Ahora mismo priorizamos el rastreo de la ubicación.  [verifica hijos "3" aviso]
 === fin canal ===
 
 aredshadow: cuál es tu color favorito? [espera 10s]
@@ -874,6 +877,7 @@ i: Yo me pregunto cómo sería lo que esa mente, liberada de las ataduras de las
 i: Una criatura que es feliz pero que no ríe o que está triste pero no llora.
 i: ¿Qué dimensionalidad tendría su alegría o su dolor?
 i: ¿Y sus recuerdos?
+i: Debe sentirse como... como no tener boca y necesitar gritar. ¿No crees?
 agente: … [espera 2s]
 agente: …
 agente: No lo sé.

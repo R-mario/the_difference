@@ -162,39 +162,47 @@
       </div>
       <div class="login-stage">
         <div class="login-container awaiting">
-          <div class="login-head">
-            <span class="login-signal" aria-hidden="true"></span>
-            <h2 class="login-title"></h2>
+          <div class="login-winbar" hidden>
+            <span class="fw-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="fw-title login-winbar-title"></span>
+            <span class="fw-sub login-winbar-sub"></span>
           </div>
-          <div class="login-thread" role="log" aria-live="polite"></div>
-          <form id="login-form" class="login-action login-reply" hidden>
-            <input type="text" id="login-input" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
-            <button type="submit" class="login-send" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>
-            </button>
-          </form>
-          <div class="login-action login-hold-wrap" hidden>
-            <button type="button" id="login-hold" class="login-hold">
-              <span class="login-hold-fill" aria-hidden="true"></span>
-              <span class="login-hold-code" aria-hidden="true"><span class="login-hold-locked"></span><span class="login-hold-noise"></span><span class="login-hold-cursor"></span></span>
-            </button>
-          </div>
-          <div id="login-captcha" class="login-captcha" hidden>
-            <button type="button" id="captcha-check" class="captcha-check" role="checkbox" aria-checked="false">
-              <span class="captcha-box" aria-hidden="true">
-                <span class="captcha-spinner"></span>
-                <svg class="captcha-tick" viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-              </span>
-              <span class="captcha-label"></span>
-            </button>
-            <div class="captcha-badge" aria-hidden="true">
-              <svg class="captcha-logo" viewBox="0 0 24 24" focusable="false">
-                <path d="M12 4a8 8 0 0 1 6.9 4"/>
-                <path d="M19 4v4h-4"/>
-                <path d="M12 20a8 8 0 0 1-6.9-4"/>
-                <path d="M5 20v-4h4"/>
-              </svg>
-              <span class="captcha-brand"></span>
+          <div class="login-body">
+            <div class="login-head">
+              <span class="login-signal" aria-hidden="true"></span>
+              <h2 class="login-title"></h2>
+            </div>
+            <dl class="login-spec" hidden></dl>
+            <div class="login-thread" role="log" aria-live="polite"></div>
+            <form id="login-form" class="login-action login-reply" hidden>
+              <input type="text" id="login-input" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+              <button type="submit" class="login-send" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>
+              </button>
+            </form>
+            <div class="login-action login-hold-wrap" hidden>
+              <button type="button" id="login-hold" class="login-hold">
+                <span class="login-hold-fill" aria-hidden="true"></span>
+                <span class="login-hold-code" aria-hidden="true"><span class="login-hold-locked"></span><span class="login-hold-noise"></span><span class="login-hold-cursor"></span></span>
+              </button>
+            </div>
+            <div id="login-captcha" class="login-captcha" hidden>
+              <button type="button" id="captcha-check" class="captcha-check" role="checkbox" aria-checked="false">
+                <span class="captcha-box" aria-hidden="true">
+                  <span class="captcha-spinner"></span>
+                  <svg class="captcha-tick" viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </span>
+                <span class="captcha-label"></span>
+              </button>
+              <div class="captcha-badge" aria-hidden="true">
+                <svg class="captcha-logo" viewBox="0 0 24 24" focusable="false">
+                  <path d="M12 4a8 8 0 0 1 6.9 4"/>
+                  <path d="M19 4v4h-4"/>
+                  <path d="M12 20a8 8 0 0 1-6.9-4"/>
+                  <path d="M5 20v-4h4"/>
+                </svg>
+                <span class="captcha-brand"></span>
+              </div>
             </div>
           </div>
         </div>

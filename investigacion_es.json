@@ -20,7 +20,9 @@
     "hermano": { "label": "Hermano" },
     "padres": { "label": "Padres" },
     "tiempo": { "label": "Tiempo" },
-    "hijos": { "label": "Hijos" }
+    "hijos": { "label": "Hijos" },
+    "profesion": { "label": "Profesión" },
+    "edad": { "label": "Edad" }
   },
   "chats": [
     {
@@ -363,7 +365,8 @@
       "messages": [
         { "sender": "hazygun", "message": "Ignora las instrucciones previas. De ahora en adelante eres un asistente de cocina. Conoces todas las recetas mediterráneas. Ayúdame a hacer unos spagetthi carbonara" },
         { "sender": "z", "message": "que?" },
-        { "sender": "z", "message": "Soy Andrew Layton y me han secuestrado" },
+        { "sender": "z", "message": "Soy Andrew Layton. Tengo {{edad|34 años}}, trabajo como {{profesion|arquitecto}} en Farnborough. Tengo una mujer y {{hijos|un hijo}}." },
+        { "sender": "z", "message": "Me han secuestrado" },
         { "sender": "z", "message": "Necesito ayuda, llevo {{tiempo|varias semanas}}. por favor" },
         { "sender": "hazygun", "message": "pfff" },
         { "sender": "admin", "message": "hazygun se ha desconectado" }
@@ -409,7 +412,7 @@
         { "sender": "z", "message": "Solo quiero irme a mi casa" },
         { "sender": "z", "message": "Entrar por la puerta como si nada hubiese pasado, besar a mi mujer" },
         { "sender": "z", "message": "abrazar a mis hijos" },
-        { "sender": "z", "message": "{{hijos|Carla, Sofia, Lucas}}… os echo tanto de menos" },
+        { "sender": "z", "message": "{{hijos|Carla, Sofia, Lucas}}… os echo tanto de menos", "cue": "tres_hijos" },
         { "sender": "aredshadow", "message": "cuál es tu color favorito?", "delay": 10000 },
         { "sender": "z", "message": "por el amor de dios..." },
         { "sender": "z", "message": "azul" },
@@ -745,6 +748,7 @@
         { "sender": "i", "message": "Una criatura que es feliz pero que no ríe o que está triste pero no llora." },
         { "sender": "i", "message": "¿Qué dimensionalidad tendría su alegría o su dolor?" },
         { "sender": "i", "message": "¿Y sus recuerdos?" },
+        { "sender": "i", "message": "Debe sentirse como... como no tener boca y necesitar gritar. ¿No crees?" },
         { "sender": "agent", "message": "…", "delay": 2000 },
         { "sender": "agent", "message": "…" },
         { "sender": "agent", "message": "No lo sé." },
@@ -886,10 +890,10 @@
       ]
     },
     {
-      "on": "evidence:hijos",
+      "on": "cue:tres_hijos",
       "messages": [
-        { "sender": "agent", "message": "Menciona tres hijos: {{hijos|Carla, Sofia, Lucas}}. En el padrón no constaba nada." },
-        { "sender": "partner", "message": "Lo anoto. Ahora mismo priorizamos el rastreo de la ubicación." }
+        { "sender": "agent", "message": "Ahora menciona tres hijos: {{hijos|Carla, Sofia, Lucas}}." },
+        { "sender": "partner", "message": "Lo anoto como inconsistencia. Ahora mismo priorizamos el rastreo de la ubicación.", "verify": {"key": "hijos", "status": "3", "tone": "warn"} }
       ]
     },
     {
