@@ -46,12 +46,12 @@ export function resetScrollButton() {
   dom.scrollBottom.hidden = true;
 }
 
-export function notifyNewBelow() {
-  unreadBelow++;
+export function notifyNewBelow(count = 1) {
+  unreadBelow += count;
   const label = dom.scrollBottom.querySelector('.scroll-bottom-label');
-  const count = dom.scrollBottom.querySelector('.scroll-bottom-count');
+  const badge = dom.scrollBottom.querySelector('.scroll-bottom-count');
   if (label) label.textContent = ui().newMessages;
-  if (count) count.textContent = unreadBelow > 1 ? String(unreadBelow) : '';
+  if (badge) badge.textContent = unreadBelow > 1 ? String(unreadBelow) : '';
   dom.scrollBottom.hidden = false;
 }
 

@@ -32,34 +32,32 @@ profesion: Profesión
 edad: Edad
 
 # ARCHIVADOS
-## vesper_ · 02/06
-## kestrel_9 · 28/05
-## sala_7 · 11/05
-## n0name · 04/05
-## d4rkfeed · 19/04
-## nikolai_k · 29/03
-## quietlake · 21/03
-## gl4ss · 17/02
-## ohm · 09/02
+## sala_7 · 02/06
+## ember_ · 18/05
+## tidal · 04/05
+## 9k_null · 27/04
+## m0th · 19/04
+## echo_09 · 29/03
+## 303_hz · 21/03
+## f4de · 11/03
+## raven_k · 09/02
 ## 4F21 · 03/01  [corrupto]
 z: ???
 z: ayuda
-## m0th · 27/12
-## user1138 · 14/12
-## tidal · 30/11
-## b1nary_saint · 08/11
+## e0n · 14/12
+## emptyroom · 08/11
 
 # CANAL
 > Bloques del canal que no dependen de un chat concreto.
 
 === CANAL · al empezar ===
 compañera: ¿Estás dentro?
-agente: Sí, solo hay salas archivadas. [espera 5s]
+agente: Sí, solo hay salas archivadas.
 === fin canal ===
 
 === CANAL · entrar a 1 chat de sala archivada  ===
-agente: Parece que todas están… borradas.
-agente: ¿Podemos recuperar la información de alguna de ellas?
+agente: Parece que todas están… borradas. [espera 0.1s]
+agente: ¿Podemos recuperar la información de alguna de ellas? [espera 0.4s]
 compañera: Voy a buscar, ahora te digo algo.
 === fin canal ===
 
@@ -69,7 +67,7 @@ agente: Está corrupto, aunque… parece que puedo hablar.
 agente: ¿Intento establecer comunicación?
 compañera: No, necesitamos más información. Vamos a esperar.  [desbloquea jvicehan]
 agente: Alguien ha entrado.  [a la vez]
-compañera: Vale, céntrate en este. Recopila toda la información que puedas.  [abre jvicehan]
+compañera: Vale, céntrate en este. Recopila toda la información que puedas.
 === fin canal ===
 
 # CHAT (sin usuario)
@@ -103,8 +101,8 @@ jvicehan: Que te ocurre?
 z: Me han secuestrado
 z: anoche estaba viendo la televisón en la cama cuando me quedé dormido
 z: y me he despertado aquí
-z: estoy como en una celda de cemento
-z: bajo tierra o en un sótano, no lo sé
+z: estoy como en una celda enorme, de 7x7 al menos y paredes de hormigón
+z: debo estar bajo tierra o en un sótano, no lo sé
 z: me han dejado únicamente un colchón
 z: y este ordenadro
 z: ordenador*

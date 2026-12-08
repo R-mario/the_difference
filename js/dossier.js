@@ -184,33 +184,35 @@ export function initDossier({ notifyWindow, fireTrigger, jumpToEvidence }) {
 }
 
 // A chat message has just been shown: record its evidence and fire its cue
-export function onMessageShown(message, time, bubble, instant) {
+export function onMessageShown(message, time, bubble, instant, chatIndex = state.run && state.run.chatIndex) {
   if (!isAgent()) return;
   parseText(message.message).forEach(part => {
-    if (part.key) recordEvidence(part.key, part.text, time, bubble, instant);
+    if (part.key) recordEvidence(part.key, part.text, time, bubble, instant, chatIndex);
   });
   if (message.cue) onFireTrigger(`cue:${message.cue}`, time, instant);
 }
 
 // The first mention of each key goes to the dossier; later ones are only highlighted
-export function recordEvidence(key, value, time, bubble, instant) {
+export function recordEvidence(key, value, time, bubble, instant, chatIndex = state.run && state.run.chatIndex) {
   const p = langProgress();
   if (p.evidence[key]) return;
+  const chat = Number.isInteger(chatIndex) && state.story.chats[chatIndex];
   p.evidence[key] = {
     value,
-    chat: state.story.chats[state.run.chatIndex].user,
-    chatIndex: state.run.chatIndex,
+    chat: chat ? chat.user : null,
+    chatIndex: Number.isInteger(chatIndex) ? chatIndex : null,
     time,
   };
   saveState();
   renderDossier(key);
   onNotifyWindow('dossier');
-  if (!instant) stampEvidence(bubble, key);
+  if (!instant && bubble) stampEvidence(bubble, key);
   onFireTrigger(`evidence:${key}`, time, instant);
 }
 
 // A brief selection highlight, as if the agent copied the fragment
 export function stampEvidence(bubble, key) {
+  if (!bubble) return;
   bubble.querySelectorAll(`.evidence[data-evidence="${key}"]`).forEach(mark => {
     mark.classList.add('flash');
     mark.addEventListener('animationend', () => mark.classList.remove('flash'), { once: true });

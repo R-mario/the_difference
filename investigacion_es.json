@@ -769,14 +769,14 @@
       "on": "start",
       "messages": [
         { "sender": "partner", "message": "¿Estás dentro?" },
-        { "sender": "agent", "message": "Sí, solo hay salas archivadas.", "delay": 5000 }
+        { "sender": "agent", "message": "Sí, solo hay salas archivadas." }
       ]
     },
     {
       "on": "archive:1",
       "messages": [
-        { "sender": "agent", "message": "Parece que todas están… borradas." },
-        { "sender": "agent", "message": "¿Podemos recuperar la información de alguna de ellas?" },
+        { "sender": "agent", "message": "Parece que todas están… borradas.", "delay": 100 },
+        { "sender": "agent", "message": "¿Podemos recuperar la información de alguna de ellas?", "delay": 400 },
         { "sender": "partner", "message": "Voy a buscar, ahora te digo algo." }
       ]
     },
@@ -790,7 +790,7 @@
         { "sender": "agent", "message": "¿Intento establecer comunicación?" },
         { "sender": "partner", "message": "No, necesitamos más información. Vamos a esperar.", "unlock": 1 },
         { "sender": "agent", "message": "Alguien ha entrado.", "overlap": true },
-        { "sender": "partner", "message": "Vale, céntrate en este. Recopila toda la información que puedas.", "action": "open", "chat": 1 }
+        { "sender": "partner", "message": "Vale, céntrate en este. Recopila toda la información que puedas." }
       ]
     },
     {
@@ -949,15 +949,15 @@
     }
   ],
   "archived": [
-    { "user": "vesper_", "date": "02/06" },
-    { "user": "kestrel_9", "date": "28/05" },
-    { "user": "sala_7", "date": "11/05" },
-    { "user": "n0name", "date": "04/05" },
-    { "user": "d4rkfeed", "date": "19/04" },
-    { "user": "nikolai_k", "date": "29/03" },
-    { "user": "quietlake", "date": "21/03" },
-    { "user": "gl4ss", "date": "17/02" },
-    { "user": "ohm", "date": "09/02" },
+    { "user": "sala_7", "date": "02/06" },
+    { "user": "ember_", "date": "18/05" },
+    { "user": "tidal", "date": "04/05" },
+    { "user": "9k_null", "date": "27/04" },
+    { "user": "m0th", "date": "19/04" },
+    { "user": "echo_09", "date": "29/03" },
+    { "user": "303_hz", "date": "21/03" },
+    { "user": "f4de", "date": "11/03" },
+    { "user": "raven_k", "date": "09/02" },
     {
       "user": "4F21",
       "date": "03/01",
@@ -967,9 +967,7 @@
         { "sender": "z", "message": "ayuda" }
       ]
     },
-    { "user": "m0th", "date": "27/12" },
-    { "user": "user1138", "date": "14/12" },
-    { "user": "tidal", "date": "30/11" },
-    { "user": "b1nary_saint", "date": "08/11" }
+    { "user": "e0n", "date": "14/12" },
+    { "user": "emptyroom", "date": "08/11" }
   ]
 }

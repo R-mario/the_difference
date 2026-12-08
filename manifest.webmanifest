@@ -1,7 +1,7 @@
 {
   "name": "FreeMe — The Difference",
   "short_name": "FreeMe",
-  "description": "Relato interactivo en forma de chat inspirado en «The Difference» de qntm.",
+  "description": "Relato interactivo basado en «The Difference» de qntm.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

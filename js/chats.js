@@ -26,7 +26,9 @@ import {
 import {
   appendMessage,
   clearLog,
+  isNearBottom,
   keepAtBottom,
+  notifyNewBelow,
   removeTyping,
   showTyping,
 } from './messages.js';
@@ -35,6 +37,7 @@ import {
   markRead,
   previewChat,
   setDrawer,
+  showToast,
   unlock,
   updateSidebar,
 } from './sidebar.js';
@@ -57,9 +60,10 @@ import {
 import { resetScreen } from './terminal.js';
 import {
   bumpRunId,
+  cancelLater,
   cancelTimers,
+  later,
   messageWait,
-  schedule,
 } from './timers.js';
 
 let onFinishIntro = () => {};
@@ -69,12 +73,29 @@ export function initChats({ finishIntro }) {
   dom.skipButton.addEventListener('click', skipRun);
 }
 
-export function stopRun() {
-  bumpRunId();
-  cancelTimers();
-  if (state.introPending) onFinishIntro();
-  if (state.run && state.run.finished && state.run.chatIndex < lastChatIndex()) {
-    unlock(state.run.chatIndex + 1);
+function scheduleForRun(run, fn, ms) {
+  const id = later(() => {
+    const idx = run.timers.indexOf(id);
+    if (idx !== -1) run.timers.splice(idx, 1);
+    if (state.runs.get(run.chatIndex) === run) fn();
+  }, ms);
+  run.timers.push(id);
+  return id;
+}
+
+function cancelRunTimers(run) {
+  if (!run) return;
+  run.timers.forEach(cancelLater);
+  run.timers = [];
+}
+
+function leaveCurrentView() {
+  if (state.activeChat !== null) {
+    const prevRun = state.runs.get(state.activeChat);
+    if (prevRun) {
+      prevRun.wasAtBottom = isNearBottom();
+      prevRun.scrollTop = dom.scroller.scrollTop;
+    }
   }
   state.run = null;
   state.activeChat = null;
@@ -84,20 +105,61 @@ export function stopRun() {
   document.body.classList.remove('finale', 'intervening');
   resetScreen();
   setComposer('observer');
+}
+
+export function stopRun() {
+  bumpRunId();
+  cancelTimers();
+  if (state.introPending) onFinishIntro();
+  state.runs.forEach(run => {
+    cancelRunTimers(run);
+    if (run.finished && run.chatIndex < lastChatIndex()) {
+      unlock(run.chatIndex + 1);
+    }
+  });
+  state.runs.clear();
+  leaveCurrentView();
   updateSidebar();
 }
 
 export function openChat(chatIndex) {
-  if (state.run && state.run.chatIndex === chatIndex && !state.run.finished) return;
-  stopRun();
+  if (state.activeChat === chatIndex && state.activeArchived === null) return;
   const chat = state.story.chats[chatIndex];
   if (!chat) return;
 
+  leaveCurrentView();
   state.activeChat = chatIndex;
   if (state.toastIndex === chatIndex || chatIndex === lastChatIndex()) hideToast();
-  const times = chatTimes(chatIndex);
   clearLog();
 
+  const existing = state.runs.get(chatIndex);
+  if (existing) {
+    if (chatIndex === lastChatIndex() && !existing.finished) {
+      document.body.classList.add('finale');
+      dom.log.focus({ preventScroll: true });
+    }
+    state.run = existing;
+    const hadUnread = existing.unread;
+    existing.unread = 0;
+    withoutLive(dom.log, () => {
+      for (let i = 0; i < existing.shown; i++) {
+        appendMessage(existing.messages[i], existing.times[i]);
+      }
+    });
+    if (existing.typing) showTyping(existing.typing);
+    dom.skipButton.hidden = existing.finished || existing.shown === existing.messages.length;
+    if (existing.wasAtBottom || existing.scrollTop === null) {
+      dom.scroller.scrollTop = dom.scroller.scrollHeight;
+    } else {
+      dom.scroller.scrollTop = existing.scrollTop;
+      if (hadUnread > 0) notifyNewBelow(hadUnread);
+    }
+    updateSidebar();
+    if (existing.awaitingFinale && !existing.finale) maybeStartFinale();
+    return;
+  }
+
+  const times = chatTimes(chatIndex);
   if (isRead(chatIndex)) {
     withoutLive(dom.log, () => {
       chatLines(chat).forEach((m, i) => appendMessage(m, times[i]));
@@ -111,15 +173,22 @@ export function openChat(chatIndex) {
     document.body.classList.add('finale');
     dom.log.focus({ preventScroll: true });
   }
-  state.run = {
+  const run = {
     chatIndex,
     messages: chat.messages,
     times,
     shown: 0,
+    unread: 0,
+    typing: null,
     finished: false,
     awaitingFinale: false,
     finale: null,
+    timers: [],
+    scrollTop: null,
+    wasAtBottom: true,
   };
+  state.runs.set(chatIndex, run);
+  state.run = run;
   dom.skipButton.hidden = false;
   updateSidebar();
   fireTrigger(`chat:${chatIndex}:start`, times[0] || CLOCK_START, false);
@@ -130,50 +199,76 @@ export function openChat(chatIndex) {
     const wait = messageWait(m);
     const typer = m.interrupts || m.sender;
     if (m.sender !== 'admin' && (wait >= TYPING_MIN || m.interrupts)) {
-      schedule(() => showTyping(typer), Math.max(at + wait * TYPING_START, quietUntil));
+      scheduleForRun(run, () => {
+        run.typing = typer;
+        if (state.activeChat === run.chatIndex) showTyping(typer);
+      }, Math.max(at + wait * TYPING_START, quietUntil));
     }
     at += wait;
-    schedule(showNextMessage, at);
+    scheduleForRun(run, () => showNextMessage(run), at);
     if (m.interrupts) quietUntil = at + INTERRUPT_HOLD + INTERRUPT_QUIET;
   });
-  if (!chat.messages.length) schedule(() => messagesDone(false), 0);
+  if (!chat.messages.length) scheduleForRun(run, () => messagesDone(run, false), 0);
 }
 
-function showNextMessage() {
-  const i = state.run.shown;
-  let bubble;
-  keepAtBottom(() => {
-    bubble = appendMessage(state.run.messages[i], state.run.times[i]);
-  }, { isNewMessage: true });
-  state.run.shown++;
-  previewChat(state.run.chatIndex);
-  window.Sound.message(state.run.messages[i].sender);
-  onMessageShown(state.run.messages[i], state.run.times[i], bubble, false);
-  const typer = state.run.messages[i].interrupts;
-  if (typer) {
-    showTyping(typer);
-    schedule(removeTyping, INTERRUPT_HOLD);
+function showNextMessage(run) {
+  const i = run.shown;
+  if (i >= run.messages.length) return;
+  const msg = run.messages[i];
+  const time = run.times[i];
+  const isActive = state.activeChat === run.chatIndex;
+
+  run.typing = null;
+  run.shown++;
+
+  let bubble = null;
+  if (isActive) {
+    keepAtBottom(() => {
+      bubble = appendMessage(msg, time);
+    }, { isNewMessage: true });
+    previewChat(run.chatIndex);
+  } else {
+    run.unread++;
+    updateSidebar();
+    showToast(run.chatIndex, { kind: 'message' });
   }
-  if (state.run && state.run.shown === state.run.messages.length) messagesDone(false);
+
+  window.Sound.message(msg.sender);
+  onMessageShown(msg, time, bubble, false, run.chatIndex);
+
+  const typer = msg.interrupts;
+  if (typer) {
+    run.typing = typer;
+    if (isActive) showTyping(typer);
+    scheduleForRun(run, () => {
+      if (run.typing === typer) run.typing = null;
+      if (state.activeChat === run.chatIndex) removeTyping();
+    }, INTERRUPT_HOLD);
+  }
+
+  if (run.shown === run.messages.length) messagesDone(run, false);
 }
 
 export function skipRun() {
-  if (!state.run || state.run.finished || state.run.shown === state.run.messages.length) return;
-  cancelTimers();
+  const run = state.run;
+  if (!run || run.finished || run.shown === run.messages.length) return;
+  cancelRunTimers(run);
+  run.typing = null;
+  removeTyping();
   withoutLive(dom.log, () => {
     keepAtBottom(() => {
-      while (state.run.shown < state.run.messages.length) {
-        const i = state.run.shown;
-        const bubble = appendMessage(state.run.messages[i], state.run.times[i]);
-        state.run.shown++;
-        onMessageShown(state.run.messages[i], state.run.times[i], bubble, true);
+      while (run.shown < run.messages.length) {
+        const i = run.shown;
+        const bubble = appendMessage(run.messages[i], run.times[i]);
+        run.shown++;
+        onMessageShown(run.messages[i], run.times[i], bubble, true, run.chatIndex);
       }
     });
   });
-  previewChat(state.run.chatIndex);
+  previewChat(run.chatIndex);
   flushTeam();
-  messagesDone(true);
-  if (state.run && state.run.finale) {
+  messagesDone(run, true);
+  if (run.finale) {
     dom.log.focus({ preventScroll: true });
     return;
   }
@@ -183,26 +278,27 @@ export function skipRun() {
   else dom.log.focus({ preventScroll: true });
 }
 
-function messagesDone(skipped) {
-  dom.skipButton.hidden = true;
-  fireTrigger(`chat:${state.run.chatIndex}:end`, state.run.times[state.run.messages.length - 1] || CLOCK_START, skipped);
-  if (state.story.chats[state.run.chatIndex].finale) {
-    state.run.awaitingFinale = true;
-    maybeStartFinale();
+function messagesDone(run, skipped) {
+  if (state.activeChat === run.chatIndex) dom.skipButton.hidden = true;
+  fireTrigger(`chat:${run.chatIndex}:end`, run.times[run.messages.length - 1] || CLOCK_START, skipped);
+  if (state.story.chats[run.chatIndex].finale) {
+    run.awaitingFinale = true;
+    if (state.activeChat === run.chatIndex) maybeStartFinale();
     return;
   }
-  finishRun(skipped);
+  finishRun(skipped, run);
 }
 
-export function finishRun(skipped) {
-  state.run.finished = true;
-  dom.skipButton.hidden = true;
-  markRead(state.run.chatIndex);
+export function finishRun(skipped, run = state.run) {
+  if (!run) return;
+  run.finished = true;
+  if (state.activeChat === run.chatIndex) dom.skipButton.hidden = true;
+  markRead(run.chatIndex);
 
-  if (state.run.chatIndex === lastChatIndex()) return;
-  const next = state.run.chatIndex + 1;
+  if (run.chatIndex === lastChatIndex()) return;
+  const next = run.chatIndex + 1;
   if (skipped) unlock(next);
-  else schedule(() => unlock(next), NEXT_CHAT_MIN + Math.random() * (NEXT_CHAT_MAX - NEXT_CHAT_MIN));
+  else scheduleForRun(run, () => unlock(next), NEXT_CHAT_MIN + Math.random() * (NEXT_CHAT_MAX - NEXT_CHAT_MIN));
 }
 
 // Jump from a dossier record straight to the message where that evidence appeared
@@ -233,9 +329,10 @@ export function jumpToEvidence(key) {
 // ---- Archived chats (investigation version) -------------------------------
 
 export function openArchived(index) {
-  stopRun();
+  if (state.activeArchived === index) return;
   const entry = state.story.archived[index];
   if (!entry) return;
+  leaveCurrentView();
   state.activeArchived = index;
   updateSidebar();
 

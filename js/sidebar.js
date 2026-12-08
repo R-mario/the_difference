@@ -89,15 +89,17 @@ export function markRead(index) {
   updateSidebar();
 }
 
-export function showToast(index) {
+export function showToast(index, { kind = 'chat' } = {}) {
   const chat = state.story && state.story.chats[index];
   const session = state.loggedIn && !state.introPending && !document.body.classList.contains('finale');
-  if (!chat || !session || state.activeChat === index || isRead(index)) return;
+  if (!chat || !session || state.activeChat === index) return;
+  if (kind === 'chat' && isRead(index)) return;
+  const label = kind === 'message' ? ui().newMessage : ui().newChat;
   state.toastIndex = index;
   avatarFor(dom.chatToast.querySelector('.avatar'), chat.user);
-  dom.chatToast.querySelector('.chat-toast-label').textContent = ui().newChat;
+  dom.chatToast.querySelector('.chat-toast-label').textContent = label;
   dom.chatToast.querySelector('.chat-toast-name').textContent = chat.user;
-  dom.chatToast.setAttribute('aria-label', `${ui().newChat}: ${chat.user}`);
+  dom.chatToast.setAttribute('aria-label', `${label}: ${chat.user}`);
   dom.chatToast.hidden = false;
   dom.chatToast.classList.remove('in');
   void dom.chatToast.offsetWidth; // restart the entry animation
@@ -232,11 +234,18 @@ export function updateSidebar() {
     const index = Number(archived ? button.dataset.archived : button.dataset.chat);
     const visible = session && (archived || index <= unlocked);
     const active = archived ? index === state.activeArchived : index === state.activeChat;
-    const done = !archived && read.includes(index);
+    const run = !archived ? state.runs.get(index) : null;
+    const unread = run ? run.unread : 0;
+    const hasUnread = unread > 0;
+    const done = !archived && read.includes(index) && !hasUnread;
+    const unopened = !archived && !run && !read.includes(index);
+    const isNew = !archived && visible && !active && (hasUnread || unopened);
     setVisible(button, visible);
     button.classList.toggle('active', active);
     button.classList.toggle('read', done);
-    button.classList.toggle('new', !archived && visible && !active && !done);
+    button.classList.toggle('new', isNew);
+    const mark = button.querySelector('.chat-mark');
+    if (mark) mark.textContent = isNew && hasUnread ? String(unread) : '';
     if (active) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
     if (visible) updatePreview(button);
@@ -311,14 +320,18 @@ function updatePreview(button) {
     time.textContent = entry.date || '';
   } else {
     const index = Number(button.dataset.chat);
-    if (isRead(index)) {
+    const run = state.runs.get(index);
+    if (run && run.unread > 0) {
+      line = { sender: 'admin', message: ui().newMessage };
+      at = run.shown > 0 ? run.times[run.shown - 1] : null;
+    } else if (isRead(index)) {
       const lines = chatLines(state.story.chats[index]);
       const times = chatTimes(index);
       line = lines[lines.length - 1];
       at = times[times.length - 1];
-    } else if (state.run && state.run.chatIndex === index && state.run.shown > 0) {
-      line = state.run.messages[state.run.shown - 1];
-      at = state.run.times[state.run.shown - 1];
+    } else if (run && run.shown > 0) {
+      line = run.messages[run.shown - 1];
+      at = run.times[run.shown - 1];
     } else if (button.classList.contains('new')) {
       line = { sender: 'admin', message: ui().newChat };
     }
@@ -343,7 +356,9 @@ export function updateHeader(typing = dom.log.querySelector('.typing-indicator')
   else if (state.activeChat !== null && state.story) name = state.story.chats[state.activeChat].user;
 
   dom.chatHeader.classList.toggle('idle', name === null);
-  dom.chatTitle.textContent = name === null ? version().title : name;
+  dom.chatTitle.textContent = name === null
+    ? version().title
+    : (isAgent() && state.activeChat !== null ? `z ↔ ${name}` : name);
   avatarFor(dom.chatAvatar, name);
   dom.chatAvatar.hidden = name === null;
 

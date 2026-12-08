@@ -23,6 +23,7 @@ export const state = {
   activeArchived: null,
   archiveView: false,
   run: null,
+  runs: new Map(),      // chatIndex -> active or completed run in this session
   storyCache: {},       // version -> story
   verified: {},         // evidence key -> { status, tone }
   finaleFrom: null,     // set by admin panel to jump straight to a scene
