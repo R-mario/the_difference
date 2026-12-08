@@ -84,15 +84,18 @@ export function resetScreen() {
 
 export function openTerminal() {
   if (!dom.terminal.hidden && !dom.terminal.classList.contains('cli')) {
+    document.body.classList.add('term-open');
     dom.termLog.scrollTop = dom.termLog.scrollHeight;
     updateDocumentTitle();
     return;
   }
   const t = state.story.case.terminal || {};
   term.cwd = t.home || '/';
+  if (dom.termTitle) dom.termTitle.textContent = `${t.user || 'agent'}@${t.host || 'localhost'}`;
   dom.termLog.replaceChildren();
   dom.termHint.hidden = true;
   dom.terminal.hidden = false;
+  document.body.classList.add('term-open');
   newPromptLine();
   updateDocumentTitle();
 }
@@ -103,6 +106,7 @@ export function closeTerminal() {
   dom.terminal.hidden = true;
   clearAbsorb();
   dom.terminal.classList.remove('cli', 'mapping');
+  document.body.classList.remove('term-open');
   dom.termHint.hidden = true;
   updateDocumentTitle();
 }
@@ -125,6 +129,20 @@ function newPromptLine() {
   return line;
 }
 
+export function runCommandInstant(step) {
+  const line = dom.termLog.lastElementChild;
+  if (!line) return;
+  const cmd = line.querySelector('.term-cmd');
+  const text = step.message || '';
+  if (cmd) cmd.textContent = text;
+  line.classList.add('entered');
+  const cd = /^cd\s+(.+)$/.exec(text.trim());
+  if (cd) term.cwd = resolvePath(cd[1]);
+  const hl = grepHighlighter(text);
+  (step.output || []).forEach(out => appendOutputLine(out, hl));
+  newPromptLine();
+}
+
 export function runCommand(step, done) {
   const line = dom.termLog.lastElementChild;
   const cmd = line.querySelector('.term-cmd');
@@ -137,6 +155,7 @@ export function runCommand(step, done) {
     // Suspend aria-live during rapid line-by-line file output (e.g. AGENTS.md)
     const prevLive = dom.termLog.getAttribute('aria-live');
     if (step.output && step.output.length > 3) dom.termLog.setAttribute('aria-live', 'off');
+    const hl = grepHighlighter(text);
     printOutput(step.output || [], () => {
       if (prevLive) dom.termLog.setAttribute('aria-live', prevLive);
       if (step.pager) {
@@ -148,7 +167,7 @@ export function runCommand(step, done) {
       }
       newPromptLine();
       schedule(done, 1200);
-    });
+    }, 0, hl);
   }, 350)), 900);
 }
 
@@ -162,23 +181,94 @@ function resolvePath(path) {
   return `/${parts.filter(Boolean).join('/')}`;
 }
 
-function printOutput(lines, done, i = 0) {
-  if (i === lines.length) {
-    done();
-    return;
+function splitPipes(cmd) {
+  const parts = [];
+  let cur = '';
+  let quote = '';
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (quote) {
+      if (ch === quote) quote = '';
+      cur += ch;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      cur += ch;
+    } else if (ch === '|') {
+      parts.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
   }
-  const text = lines[i];
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+
+function grepHighlighter(cmd) {
+  const last = splitPipes(cmd).pop() || '';
+  if (!/^grep\s/.test(last) || !/(?:^|\s)--color(?:=(?:always|auto))?(?:\s|$)/.test(last)) {
+    return null;
+  }
+  const patternMatch = /'([^']*)'|"([^"]*)"/.exec(last);
+  if (!patternMatch) return null;
+  const pattern = patternMatch[1] ?? patternMatch[2];
+  const before = last.slice(4, patternMatch.index);
+  const shortFlags = [...before.matchAll(/(?:^|\s)-([A-Za-z]+)/g)].map(m => m[1]).join('');
+  try {
+    return {
+      re: new RegExp(pattern, shortFlags.includes('i') ? 'gi' : 'g'),
+      lineNumbers: shortFlags.includes('n'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function appendGrepHighlight(line, text, hl) {
+  let prefix = '';
+  let body = text;
+  if (hl.lineNumbers) {
+    const m = /^(\d+:)(.*)$/.exec(text);
+    if (!m) return false;
+    prefix = m[1];
+    body = m[2];
+  }
+  const matches = [...body.matchAll(hl.re)].filter(m => m[0].length > 0);
+  if (!matches.length) return false;
+  if (prefix) line.append(prefix);
+  let cursor = 0;
+  for (const m of matches) {
+    if (m.index > cursor) line.append(body.slice(cursor, m.index));
+    line.append(createSpan('term-grep', m[0]));
+    cursor = m.index + m[0].length;
+  }
+  if (cursor < body.length) line.append(body.slice(cursor));
+  return true;
+}
+
+function appendOutputLine(text, hl = null) {
   const kind = /^# /.test(text) ? 'term-h1' : /^## /.test(text) ? 'term-h2'
     : /^---+$/.test(text) ? 'term-rule' : 'term-out';
   const line = document.createElement('div');
   line.className = `term-line ${kind}`;
   // **text** marks what matters for the conversation (see .term-hl)
   const parts = text.split(/\*\*(.+?)\*\*/);
-  if (parts.length === 1) line.textContent = text || '\u00a0';
-  else parts.forEach((part, k) => line.append(k % 2 ? createSpan('term-hl', part) : part));
+  if (parts.length > 1) {
+    parts.forEach((part, k) => line.append(k % 2 ? createSpan('term-hl', part) : part));
+  } else if (!hl || !appendGrepHighlight(line, text, hl)) {
+    line.textContent = text || '\u00a0';
+  }
   dom.termLog.appendChild(line);
   dom.termLog.scrollTop = dom.termLog.scrollHeight;
-  schedule(() => printOutput(lines, done, i + 1), OUTPUT_LINE);
+}
+
+function printOutput(lines, done, i = 0, hl = null) {
+  if (i === lines.length) {
+    done();
+    return;
+  }
+  appendOutputLine(lines[i], hl);
+  schedule(() => printOutput(lines, done, i + 1, hl), OUTPUT_LINE);
 }
 
 function waitPager(step, done) {

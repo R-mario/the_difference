@@ -137,6 +137,11 @@
   <!-- Investigation version, after the finale: the agent's own terminal,
        on the black screen. Filled by script.js. -->
   <section id="terminal" class="terminal" aria-label="Terminal" tabindex="-1" hidden>
+    <header id="term-bar" class="fw-bar term-bar" aria-hidden="true">
+      <span class="fw-dots"><span></span><span></span><span></span></span>
+      <span id="term-title" class="fw-title">terminal</span>
+      <span class="fw-sub">ssh</span>
+    </header>
     <canvas id="term-map" class="term-map" aria-hidden="true" hidden></canvas>
     <div id="term-log" class="term-log" role="log" aria-live="polite"></div>
     <div id="term-hint" class="term-hint" hidden></div>

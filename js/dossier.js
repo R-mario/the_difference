@@ -20,7 +20,7 @@ let onNotifyWindow = () => {};
 let onFireTrigger = () => {};
 let onJumpToEvidence = () => {};
 
-// Fictional police / civil-registry files unlocked once Noa verifies each item.
+// Fictional police / civil-registry files unlocked once Rea verifies each item.
 // Designed to stay 100% consistent with investigacion_es.json while deepening the
 // investigation atmosphere (and planting subtle inconsistencies).
 const DOSSIER_RECORDS = {

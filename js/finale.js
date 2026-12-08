@@ -34,6 +34,7 @@ import {
   appendTeamMessage,
   clearDraft,
   fireTrigger,
+  isDocked,
   setMinimized,
   setTab,
   showTeamChannel,
@@ -49,6 +50,7 @@ import {
   pinCliScroll,
   playCliLine,
   runCommand,
+  runCommandInstant,
   showEnding,
   tvOff,
   tvOn,
@@ -86,12 +88,92 @@ export function maybeStartFinale() {
   }
   state.run.awaitingFinale = false;
   const steps = state.story.chats[state.run.chatIndex].finale;
-  const from = steps.findIndex(step => step.do === state.finaleFrom);
+  const target = state.finaleFrom;
   state.finaleFrom = null;
-  state.run.finale = { steps, shown: Math.max(from, 0) };
+  let from = 0;
+  if (Number.isInteger(target)) {
+    from = Math.max(0, Math.min(target, steps.length));
+  } else if (typeof target === 'string') {
+    from = Math.max(steps.findIndex(step => step.do === target), 0);
+  }
+  state.run.finale = { steps, shown: from };
   state.run.clock = state.run.times[state.run.messages.length - 1] || CLOCK_START;
   document.body.classList.add('intervening');
+  if (from > 0) prepareFinaleAt(steps, from);
   playFinaleStep();
+}
+
+function prepareFinaleAt(steps, from) {
+  let lastMap = null;
+  for (let i = 0; i < from; i++) {
+    const step = steps[i];
+    if (step.do === 'shutdown') {
+      removeTyping();
+      setComposer('closed');
+      document.body.classList.add('blackout', 'screen-dark');
+    } else if (step.do === 'terminal') {
+      document.body.classList.remove('relay');
+      if (!isDocked()) setMinimized(true);
+      openTerminal();
+    } else if (step.do === 'cmd') {
+      if (document.body.classList.contains('relay')) {
+        document.body.classList.remove('relay');
+        if (!isDocked()) setMinimized(true);
+      }
+      runCommandInstant(step);
+    } else if (step.do === 'relay') {
+      document.body.classList.add('relay');
+      if (!isDocked()) setMinimized(false);
+      setTab('team');
+    } else if (step.do === 'retract') {
+      const lines = dom.teamLog.querySelectorAll(`.team-msg.${step.sender || 'partner'}:not(.retracted)`);
+      const line = lines[lines.length - 1];
+      if (line) {
+        line.classList.add('retracted');
+        line.querySelector('.team-text').textContent = ui().retracted;
+      }
+    } else if (step.do === 'cli') {
+      closeTerminal();
+      document.body.classList.remove('relay', 'isolated');
+      document.body.classList.add('blackout', 'screen-dark', 'cli-session');
+      state.run.cli = true;
+      dom.termLog.replaceChildren();
+      dom.terminal.classList.add('cli');
+      dom.terminal.hidden = false;
+      cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined || 'ha abierto una sesión'} ***`);
+    } else if (step.do === 'map') {
+      lastMap = step;
+    } else if (step.do === 'chat') {
+      closeTerminal();
+      document.body.classList.remove('blackout', 'relay', 'intervening', 'cli-session');
+      document.body.classList.add('isolated');
+      clearLog();
+      if (step.message) appendMessage({ sender: 'admin', message: step.message }, state.run.clock);
+      setComposer('open');
+      lastMap = null;
+    } else if (step.in === 'relay') {
+      if (!step.erase) appendTeamMessage(step, advanceClock(step), 'restore');
+    } else if (state.run.cli) {
+      if (!step.erase) {
+        const name = displayName(step.sender);
+        const text = plainText(step.message);
+        if (step.sender !== 'agent') {
+          cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
+        } else {
+          const line = cliLine('term-input entered', '');
+          line.append(createSpan('term-prompt', `${name}>`), ' ', createSpan('term-cmd', text));
+        }
+      }
+    } else if (step.sender && !step.erase) {
+      appendMessage(step, advanceClock(step));
+    }
+  }
+  if (lastMap && state.run.cli) {
+    dom.terminal.classList.add('mapping');
+    window.Mapa.show(lastMap.phase === 'off' ? 'end' : lastMap.phase, lastMap.words);
+    dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  }
+  updateDocumentTitle();
 }
 
 function playFinaleStep() {
@@ -213,7 +295,7 @@ const SCENES = {
 
   terminal(step, done) {
     document.body.classList.remove('relay');
-    setMinimized(true);
+    if (!isDocked()) setMinimized(true);
     openTerminal();
     schedule(done, 1200);
   },
@@ -221,7 +303,7 @@ const SCENES = {
   cmd(step, done) {
     if (document.body.classList.contains('relay')) {
       document.body.classList.remove('relay');
-      setMinimized(true);
+      if (!isDocked()) setMinimized(true);
       updateDocumentTitle();
     }
     runCommand(step, done);
@@ -229,7 +311,7 @@ const SCENES = {
 
   relay(step, done) {
     document.body.classList.add('relay');
-    setMinimized(false);
+    if (!isDocked()) setMinimized(false);
     setTab('team');
     updateDocumentTitle();
     schedule(done, 900);

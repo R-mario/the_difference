@@ -1086,7 +1086,7 @@ const Mapa = (() => {
         ctx.restore();
       });
     }
-    caption(['iris@lab-03.diff.net'], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
+    caption(['morant@lab-03.diff.net'], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
   }
 
   // ---- the mind and its arms (phases 8 and 9) -----------------------------

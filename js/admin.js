@@ -3,7 +3,6 @@
 // ---------------------------------------------------------------------------
 
 import {
-  LANGS,
   STORAGE_KEY,
   WINDOW_KEY,
 } from './config.js';
@@ -11,6 +10,7 @@ import {
   archiveOpened,
   openChat,
   skipRun,
+  stopRun,
 } from './chats.js';
 import {
   hideToast,
@@ -33,8 +33,17 @@ const KEY = 'the-difference-admin';
 const JUMP_KEY = 'the-difference-admin-jump';
 const SPEEDS = [1, 2, 5, 10, 30];
 
+const FINALE_SCENES = [
+  { do: 'terminal', label: 'Terminal (AGENTS.md)' },
+  { do: 'relay', label: 'Canal con Rea' },
+  { do: 'cli', label: user => `CLI con ${user}` },
+  { do: 'map', label: 'CLI · Mapa' },
+  { do: 'restart', label: 'CLI · Reinicio' },
+];
+
 export function initAdmin() {
   let prefs = { on: false, speed: 1, folded: false };
+  let selectedValue = null;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && typeof saved === 'object') Object.assign(prefs, saved);
@@ -72,34 +81,28 @@ export function initAdmin() {
         <span class="admin-speeds" role="group" aria-label="Velocidad"></span>
       </div>
       <div class="admin-row">
-        <label class="admin-label" for="admin-chat">Chat</label>
-        <select id="admin-chat"></select>
+        <label class="admin-label" for="admin-scene">Escena</label>
+        <select id="admin-scene"></select>
       </div>
       <div class="admin-row admin-actions">
-        <button type="button" data-act="jump" title="Borra el progreso y lee de golpe todos los chats anteriores">Ir (desde cero)</button>
-        <button type="button" data-act="open" title="Desbloquea hasta ese chat y lo abre, sin tocar el resto">Abrir</button>
-        <button type="button" data-act="final" title="Borra el progreso y salta a la CLI donde i habla con la agente, el final de verdad">Escena final</button>
+        <button type="button" data-act="jump" title="Borra el progreso y salta a esta escena desde cero">Ir</button>
+        <button type="button" data-act="open" title="Abre esta escena sin reiniciar el resto">Abrir</button>
         <button type="button" data-act="skip" title="Muestra el resto del chat que se está reproduciendo">Saltar</button>
       </div>
-      <div class="admin-row">
-        <label class="admin-label" for="admin-version">Versión</label>
-        <select id="admin-version"></select>
-      </div>
       <div class="admin-row admin-actions">
-        <button type="button" data-act="reset" title="Borra el progreso de esta versión y sigue con la sesión iniciada">Reiniciar versión</button>
+        <button type="button" data-act="reset" title="Borra el progreso y sigue con la sesión iniciada">Reiniciar</button>
         <button type="button" data-act="wipe" class="danger" title="Borra todo lo guardado y vuelve al login">Reset total</button>
       </div>
       <div class="admin-row admin-foot">
         <span class="admin-state"></span>
-        <button type="button" data-act="off" class="admin-off">Salir de admin</button>
+        <button type="button" data-act="off" class="admin-off">Salir</button>
       </div>
     </div>`;
   document.body.appendChild(panel);
 
   const fold = panel.querySelector('.admin-fold');
   const speeds = panel.querySelector('.admin-speeds');
-  const chatSelect = panel.querySelector('#admin-chat');
-  const versionSelect = panel.querySelector('#admin-version');
+  const sceneSelect = panel.querySelector('#admin-scene');
   const stateLine = panel.querySelector('.admin-state');
 
   SPEEDS.forEach(s => {
@@ -115,6 +118,10 @@ export function initAdmin() {
     if (b) setSpeed(Number(b.dataset.speed));
   });
 
+  sceneSelect.addEventListener('change', () => {
+    selectedValue = sceneSelect.value;
+  });
+
   fold.addEventListener('click', () => setFolded(!prefs.folded));
   document.addEventListener('keydown', event => {
     if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'a') {
@@ -126,10 +133,9 @@ export function initAdmin() {
   panel.addEventListener('click', event => {
     const b = event.target.closest('[data-act]');
     if (!b) return;
-    ({ jump, open: openOnly, final: finalScene, skip, reset, wipe, off })[b.dataset.act]();
+    ({ jump, open: openOnly, skip, reset, wipe, off })[b.dataset.act]();
   });
 
-  versionSelect.addEventListener('change', () => switchVersion(versionSelect.value));
   document.addEventListener('login-version-change', refresh);
 
   function setSpeed(s) {
@@ -145,6 +151,46 @@ export function initAdmin() {
     refresh();
   }
 
+  function buildSceneOptions(chats) {
+    const hasFinale = chats.some((chat, i) => i > 0 && chat.finale && chat.finale.length);
+    const chatOptions = [];
+    const finaleOptions = [];
+
+    chats.slice(1).forEach((chat, i) => {
+      const index = i + 1;
+      const last = index === chats.length - 1;
+      if (!chat.finale || !chat.finale.length) {
+        chatOptions.push(new Option(`${index} · ${chat.user}${last ? ' (final)' : ''}`, String(index)));
+        return;
+      }
+      finaleOptions.push(new Option(`${index}a · ${chat.user} y z (observación)`, String(index)));
+      finaleOptions.push(new Option(`${index}b · ${chat.user} y z (intervención)`, `${index}:0`));
+      FINALE_SCENES.forEach(scene => {
+        const stepIdx = chat.finale.findIndex(step => step.do === scene.do);
+        if (stepIdx === -1) return;
+        const label = typeof scene.label === 'function' ? scene.label(chat.user) : scene.label;
+        finaleOptions.push(new Option(label, `${index}:${stepIdx}`));
+      });
+    });
+
+    if (!hasFinale) return chatOptions;
+
+    const nodes = [];
+    if (chatOptions.length) {
+      const group = document.createElement('optgroup');
+      group.label = 'Chats';
+      group.append(...chatOptions);
+      nodes.push(group);
+    }
+    if (finaleOptions.length) {
+      const group = document.createElement('optgroup');
+      group.label = 'Final';
+      group.append(...finaleOptions);
+      nodes.push(group);
+    }
+    return nodes;
+  }
+
   async function refresh() {
     panel.classList.toggle('folded', prefs.folded);
     fold.setAttribute('aria-expanded', String(!prefs.folded));
@@ -153,27 +199,29 @@ export function initAdmin() {
       b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === prefs.speed));
     });
 
-    if (versionSelect.options.length !== Object.keys(LANGS).length) {
-      versionSelect.replaceChildren(...Object.keys(LANGS).map(code => new Option(code, code)));
-    }
-    versionSelect.value = state.lang;
-
     const data = await loadStory();
     const chats = data ? data.chats : [];
-    const keep = chatSelect.value;
-    chatSelect.replaceChildren(...chats.slice(1).map((chat, i) => {
-      const index = i + 1;
-      const last = index === chats.length - 1;
-      return new Option(`${index} · ${chat.user}${last ? ' (final)' : ''}`, String(index));
-    }));
-    if (keep && chatSelect.querySelector(`option[value="${keep}"]`)) chatSelect.value = keep;
-    else if (state.activeChat) chatSelect.value = String(state.activeChat);
+    const keep = selectedValue || sceneSelect.value;
+    sceneSelect.replaceChildren(...buildSceneOptions(chats));
+    if (keep && sceneSelect.querySelector(`option[value="${keep}"]`)) {
+      sceneSelect.value = keep;
+    } else if (state.activeChat) {
+      sceneSelect.value = String(state.activeChat);
+    }
 
     refreshState();
   }
 
-  function target() {
-    return Number(chatSelect.value) || 1;
+  function parseTarget() {
+    const value = sceneSelect.value || '1';
+    const [chatPart, stepPart] = value.split(':');
+    const chat = Number(chatPart) || 1;
+    const finaleStep = stepPart !== undefined ? Number(stepPart) : null;
+    return {
+      value,
+      chat,
+      finaleStep: Number.isInteger(finaleStep) ? finaleStep : null,
+    };
   }
 
   function reloadClean() {
@@ -181,31 +229,41 @@ export function initAdmin() {
   }
 
   function jump() {
-    if (!chatSelect.value) return;
+    if (!sceneSelect.value) return;
+    const { value, chat, finaleStep } = parseTarget();
     state.progress[state.lang] = emptyProgress();
     state.loggedIn = true;
     saveState();
-    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang: state.lang, chat: target() })); } catch (e) { /* storage unavailable */ }
-    reloadClean();
-  }
-
-  function finalScene() {
-    state.progress[state.lang] = emptyProgress();
-    state.loggedIn = true;
-    saveState();
-    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang: state.lang, chat: lastChatIndex(), scene: 'cli' })); } catch (e) { /* storage unavailable */ }
+    try {
+      sessionStorage.setItem(JUMP_KEY, JSON.stringify({
+        lang: state.lang,
+        chat,
+        finaleStep,
+        value,
+      }));
+    } catch (e) { /* storage unavailable */ }
     reloadClean();
   }
 
   function openOnly() {
     if (!state.loggedIn || !state.story || state.introPending) return;
-    const index = target();
+    const { value, chat, finaleStep } = parseTarget();
+    selectedValue = value;
     const p = langProgress();
-    p.unlocked = Math.max(p.unlocked, index);
+    p.unlocked = Math.max(p.unlocked, chat);
+    if (Number.isInteger(finaleStep) || (state.story.chats[chat] && state.story.chats[chat].finale)) {
+      p.read = p.read.filter(i => i !== chat);
+    }
+    if (Number.isInteger(finaleStep)) {
+      p.intervened = true;
+      state.finaleFrom = finaleStep;
+    }
     saveState();
     updateSidebar();
     setDrawer(false);
-    openChat(index);
+    stopRun();
+    openChat(chat);
+    if (Number.isInteger(finaleStep)) skipRun();
     refresh();
   }
 
@@ -234,13 +292,6 @@ export function initAdmin() {
     reloadClean();
   }
 
-  function switchVersion(code) {
-    if (!Object.hasOwn(LANGS, code) || code === state.lang) return;
-    state.lang = code;
-    saveState();
-    reloadClean();
-  }
-
   function afterStart() {
     refresh();
     let pending = null;
@@ -249,13 +300,15 @@ export function initAdmin() {
       sessionStorage.removeItem(JUMP_KEY);
     } catch (e) { /* storage unavailable */ }
     if (!pending || pending.lang !== state.lang || !state.story || !state.loggedIn) return;
+    if (pending.value) selectedValue = pending.value;
     const index = Math.min(Math.max(1, pending.chat | 0), lastChatIndex());
-    if (pending.scene) {
+    const hasFinaleStep = Number.isInteger(pending.finaleStep);
+    if (hasFinaleStep) {
       langProgress().intervened = true;
-      state.finaleFrom = pending.scene;
+      state.finaleFrom = pending.finaleStep;
     }
     withoutSound(() => fastForward(index));
-    if (pending.scene) skipRun();
+    if (hasFinaleStep) skipRun();
     refresh();
   }
 

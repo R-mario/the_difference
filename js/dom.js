@@ -33,6 +33,7 @@ export const dom = {
   dossierDetail: document.getElementById('dossier-detail'),
   screenEl: document.querySelector('.chat-container'),
   terminal: document.getElementById('terminal'),
+  termTitle: document.getElementById('term-title'),
   termLog: document.getElementById('term-log'),
   termHint: document.getElementById('term-hint'),
   paceControls: document.getElementById('pace-controls'),

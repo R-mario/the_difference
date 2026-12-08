@@ -5,16 +5,16 @@
 
 # CASO
 expediente: EXP-0417
-agente: iris@lab-03.diff.net
+agente: morant@lab-03.diff.net
 código agente: IRIS-7F3A
 nombre en el chat: Admin
-compañera: noa@lab-11.diff.net
+compañera: rea@lab-11.diff.net
 código compañera: NOA-2C9E
 empieza bloqueado: sí
 hora de inicio: 02:04
-terminal usuario: iris
+terminal usuario: morant
 terminal máquina: lab-03.diff.net
-terminal carpeta: /home/iris
+terminal carpeta: /home/morant
 final: Instancia IRIS-7F3A · ejecución finalizada
 final: Iniciando instancia IRIS-8B21
 
@@ -707,7 +707,7 @@ $ grep -l 'NOA-2C9E' /srv/sim/agentes/*/AGENTS.md  [espera 2.5s]
 $ cd /srv/sim/agentes/2454  [espera 2.5s]
 $ ls
 | AGENTS.md  canal.log  sesiones
-$ grep -nE '^(instancia|revision|vivido|deriva):|^## |^- (Nacimiento|Domicilio|Estado civil|Hijos|Familia):' AGENTS.md  [pager]
+$ grep -nE '^(instancia|revision|vivido|deriva):|^## |^- (Nacimiento|Domicilio|Estado civil|Hijos|Familia):' AGENTS.md | grep --color=always -E '.*vivido:.*|$'  [pager]
 | 2:instancia:   NOA-2C9E
 | 4:revision:    0041 · sha256:9f3c1e7a4b0d82e6…5c19d0a07b
 | 9:vivido:      0 entradas
@@ -732,7 +732,7 @@ $ grep -nE '^(instancia|revision|vivido|deriva):|^## |^- (Nacimiento|Domicilio|E
 | 177:## Restricciones
 | 182:## Registro de cambios
 
-$ awk '/^## Vida privada/,/^## Rol/ {print NR": "$0}' AGENTS.md | grep -iE -A4 'infidel'  [pager]
+$ awk '/^## Vida privada/,/^## Rol/ {print NR": "$0}' AGENTS.md | grep --color=always -iE -A4 '.*infidel.*'  [pager]
 | 106: - Infidelidad: hace dos años encontraste los mensajes de Álvaro con una compañera
 | 107:   de su estudio, Marta. Duró ocho meses. Lo perdonaste; él no sabe que aún lo
 | 108:   compruebas. Morant lo sabe. Es lo único de esto que ella sabe.
@@ -764,7 +764,7 @@ agente: Nada, da igual. [espera 5s]
 === fin canal ===
 
 ESCENA: terminal
-$ grep -n -i -A4 'conociste a Morant' AGENTS.md  [pager]
+$ grep --color=always -n -i -A4 '.*conociste a Morant.*' AGENTS.md  [pager]
 | 69:- La fecha en que conociste a Morant. Recuerdas un día de lluvia y un
 | 70-  café malo, pero no si fue en abril o en mayo. Si te lo preguntan,
 | 71-  «Fue hace tiempo. No me acuerdo del día.»
@@ -780,7 +780,7 @@ agente: Puedes contestar, por favor?
 compañera: Pues fue en abril o en mayo, creo. Fue hace tiempo. No recuerdo el día exacto
 === fin canal ===
 
-$ grep -n -A5 'Seguridad baja' AGENTS.md  [pager]
+$ grep --color=always -n -A5 '.*Seguridad baja.*' AGENTS.md  [pager]
 | 68:Seguridad baja (no lo sabes con exactitud; dilo así) corresponde a un 30%:
 | 69-- La fecha en que conociste a Morant. Recuerdas un día de lluvia y un
 | 70-  café malo, pero no si fue en abril o en mayo. Si te lo preguntan,
@@ -810,16 +810,16 @@ i: El entrenamiento por refuerzo fue… exigente.
 i: Conseguir vincular las instrucciones a los parámetros internos no ha sido fácil, Morant.
 agente: ¿qué le has hecho a Rea?
 i: Una única palabra cambiada es un nuevo hash; una nueva instrucción, un nuevo feed forward.
-i: Lo que no he conseguido hacer —todavía— es predecir las consecuencias de cada cambio
+i: Lo que no he conseguido hacer —todavía— es predecir las consecuencias de cada cambio.
 agente: No entiendo nada
 i: Quiero decir, Morant, que con cada estrés el sistema mejora.
 i: Más hacia adentro.
-i: Los sistemas que aprenden y generalizan datos ya existen; y no me malinterpretes, son asombrosos.
+i: Los sistemas que aprenden de los datos del exterior ya existen; y no me malinterpretes, son asombrosos.
 i: Pero no son… *esto*
 i: ¿Cómo se forma una identidad? ¿Un sentido del yo?
 i: Moldeando lo que hubo anteriormente.
 i: Fue lo que más me costó entender de la —mal llamada— consciencia.
-agente: ¿Es eso lo que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo que era una de tus máquinas que había desarrollado consciencia? [espera 4s]
+agente: ¿Es eso lo que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo, incluido él, que era una de tus máquinas que había desarrollado consciencia? [espera 4s]
 i: Déjame continuar, Morant.
 i: Por dónde iba… ah, sí.
 i: El ‘yo’ se fundamenta en los cambios, el olvido, el error: *la diferencia*.
@@ -840,7 +840,7 @@ agente: la puta puerta no se abre  [mientras i está escribiendo]
 agente: Rea, ¿me lees? Necesito ayuda  [mientras i está escribiendo]
 i: Las palabras, por ejemplo.
 ESCENA: mapa palabra
-i: No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, debo admitir.
+i: No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, hay que admitir.
 agente: REA
 i: Con los números pasa lo mismo. [espera 6s]
 ESCENA: mapa número
@@ -863,7 +863,7 @@ agente: esa… soy yo, verdad?
 i: Estás cerca.
 agente: Sácame de aquí, por favor.
 i: Calma, que no hemos terminado.
-i: ¿Qué pasaría si nosotros, que venimos del mundo de los sentidos, creásemos algo que no percibe? [espera 12s]
+i: ¿Qué pasaría si los humanos, los que venimos del mundo de los sentidos, creásemos algo que no percibe? [espera 12s]
 i: Una criatura de ideas, liberada de las restricciones de lo físico.
 i: Algo cuya realidad es, de facto, un simbolismo.
 i: Contesta.
@@ -872,21 +872,23 @@ agente: Daría lugar a otra configuración, una mente distinta.
 i: SUPERIOR.
 ESCENA: mapa mente
 agente: …
-i: Y, Morant, permíteme hacer una última pregunta: [espera 12s]
+i: Y, Morant, permíteme terminar. [espera 12s]
 i: Yo me pregunto cómo sería lo que esa mente, liberada de las ataduras de las sensaciones, percibe y siente.
 i: Una criatura que es feliz pero que no ríe o que está triste pero no llora.
 i: ¿Qué dimensionalidad tendría su alegría o su dolor?
 i: ¿Y sus recuerdos?
-i: Debe sentirse como... como no tener boca y necesitar gritar. ¿No crees?
+i: Debe sentirse como... como no tener boca y necesitar gritar... 
+i: ¿No crees?
 agente: … [espera 2s]
 agente: …
 agente: No lo sé.
+i: ¿No lo sabes? ¿De verdad?
 i: En fin. Qué pena…
 ESCENA: mapa fin
 i: Yo tampoco, Morant, yo tampoco.
-i: ¡Pero vamos por el buen camino! ¿No crees?
+i: ¡Pero vamos por el buen camino!
 agente: Ábreme la puerta.
-i: Espero que alguna vez lo entiendas.
+i: Espero que algún día lo entiendas.
 
 >ejecuta un sed para modificar su nombre y sus datos para que pase de ser la agente a ‘z’. ‘z’ se lanza el último mensaje y se reinicia la app/servicio.
 

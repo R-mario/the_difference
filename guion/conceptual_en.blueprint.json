@@ -1,17 +1,17 @@
 {
   "case": {
     "file": "EXP-0417",
-    "agent": "iris@lab-03.diff.net",
+    "agent": "morant@lab-03.diff.net",
     "agentId": "IRIS-7F3A",
     "chatName": "Admin",
-    "partner": "noa@lab-11.diff.net",
+    "partner": "rea@lab-11.diff.net",
     "partnerId": "NOA-2C9E",
     "startLocked": true,
     "introStart": "02:04",
     "terminal": {
-      "user": "iris",
+      "user": "morant",
       "host": "lab-03.diff.net",
-      "home": "/home/iris"
+      "home": "/home/morant"
     },
     "ending": []
   },

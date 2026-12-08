@@ -81,7 +81,7 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
   let dragged = false;
 
   dom.teamBar.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || (event.target.closest('button') && !isBubble())) return;
+    if (isDocked() || event.button !== 0 || (event.target.closest('button') && !isBubble())) return;
     const pos = windowPos();
     drag = {
       id: event.pointerId,
@@ -119,11 +119,11 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
   initResize();
 
   dom.teamBar.addEventListener('dblclick', event => {
-    if (!event.target.closest('button') && !isBubble()) setMinimized(!fw.minimized);
+    if (!isDocked() && !event.target.closest('button') && !isBubble()) setMinimized(!fw.minimized);
   });
 
   dom.teamBar.addEventListener('click', event => {
-    if (dragged) return;
+    if (dragged || isDocked()) return;
     if (event.target.closest('#fw-min') || isBubble()) setMinimized(!fw.minimized);
   });
 
@@ -145,6 +145,7 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
         closeDossierRecord(true);
         return;
       }
+      if (isDocked()) return;
       setMinimized(true);
       dom.windowMin.focus();
     }
@@ -153,6 +154,7 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
   dom.teamWindow.addEventListener('pointerdown', cancelAutoMinimize);
   dom.teamLog.addEventListener('wheel', cancelAutoMinimize, { passive: true });
   dom.teamWindow.addEventListener('animationend', event => event.target.classList.remove('ping'));
+  phoneQuery.addEventListener('change', syncDockMode);
   window.addEventListener('resize', () => {
     if (!dom.teamWindow.hidden) placeWindow();
   });
@@ -206,14 +208,14 @@ function cancelAutoMinimize() {
 
 function scheduleAutoMinimize() {
   cancelAutoMinimize();
-  if (dom.teamWindow.hidden || fw.minimized) return;
+  if (isDocked() || dom.teamWindow.hidden || fw.minimized) return;
   if (fw.tab !== 'team') return;
   if (document.body.classList.contains('relay')) return;
   const text = team.lastMessage ? plainText(team.lastMessage.message) : '';
   const delay = Math.max(TEAM_AUTO_MIN_DELAY, text ? readingTime(text) : 0);
   team.autoMinTimer = later(() => {
     team.autoMinTimer = null;
-    if (team.current || team.queue.length || team.draft) return;
+    if (isDocked() || team.current || team.queue.length || team.draft) return;
     if (dom.teamWindow.hidden || fw.minimized || fw.tab !== 'team') return;
     if (document.body.classList.contains('relay')) return;
     if (dom.teamWindow.classList.contains('dragging') || dom.teamWindow.classList.contains('resizing')) return;
@@ -435,8 +437,23 @@ export function setTab(tab) {
   clearUnread();
 }
 
+export function isDocked() {
+  return !phoneQuery.matches;
+}
+
+function syncDockMode() {
+  if (dom.teamWindow.hidden) return;
+  if (isDocked()) {
+    setMinimized(false);
+    dom.teamLog.scrollTop = dom.teamLog.scrollHeight;
+  } else {
+    setMinimized(true);
+  }
+}
+
 export function setMinimized(minimized) {
   cancelAutoMinimize();
+  if (isDocked()) minimized = false;
   fw.minimized = minimized;
   dom.teamWindow.classList.toggle('minimized', minimized);
   dom.windowMin.setAttribute('aria-expanded', String(!minimized));
@@ -492,6 +509,11 @@ function windowPos() {
 }
 
 export function placeWindow(x, y) {
+  if (isDocked()) {
+    dom.teamWindow.style.left = '';
+    dom.teamWindow.style.top = '';
+    return;
+  }
   const pos = windowPos();
   if (x === undefined) ({ x, y } = pos);
   const width = dom.teamWindow.offsetWidth;
@@ -522,7 +544,7 @@ function initResize() {
 
   dom.teamWindow.addEventListener('pointerdown', event => {
     const grip = event.target.closest('.fw-grip');
-    if (!grip || event.button !== 0 || fw.minimized) return;
+    if (isDocked() || !grip || event.button !== 0 || fw.minimized) return;
     const rect = dom.teamWindow.getBoundingClientRect();
     resize = {
       id: event.pointerId,
