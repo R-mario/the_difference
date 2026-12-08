@@ -130,9 +130,7 @@ export function initAdmin() {
   });
 
   versionSelect.addEventListener('change', () => switchVersion(versionSelect.value));
-  document.addEventListener('change', event => {
-    if (event.target.id === 'language-select') refresh();
-  });
+  document.addEventListener('login-version-change', refresh);
 
   function setSpeed(s) {
     prefs.speed = s;
@@ -239,14 +237,6 @@ export function initAdmin() {
   function switchVersion(code) {
     if (!Object.hasOwn(LANGS, code) || code === state.lang) return;
     state.lang = code;
-    if (!state.loggedIn) {
-      const select = document.getElementById('language-select');
-      if (select) {
-        select.value = code;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      return;
-    }
     saveState();
     reloadClean();
   }

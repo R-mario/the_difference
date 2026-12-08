@@ -45,6 +45,7 @@ import {
   cancelLater,
   keystrokeDelay,
   later,
+  leadTime,
   messageWait,
 } from './timers.js';
 
@@ -140,10 +141,6 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
   });
 
   dom.teamWindow.addEventListener('animationend', event => event.target.classList.remove('ping'));
-  dom.teamActions.addEventListener('click', event => {
-    const button = event.target.closest('.fw-cmd');
-    if (button) runTeamCommand(button.dataset.cmd);
-  });
   window.addEventListener('resize', () => {
     if (!dom.teamWindow.hidden) placeWindow();
   });
@@ -151,14 +148,23 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
 
 // ---- team triggers & playback ---------------------------------------------
 
+function triggerMatches(spec, on, events) {
+  const branches = spec && typeof spec === 'object' && !Array.isArray(spec) && Array.isArray(spec.any)
+    ? spec.any
+    : [spec];
+  return branches.some(branch => {
+    const needs = [].concat(branch);
+    return needs.includes(on) && needs.every(event => events.includes(event));
+  });
+}
+
 export function fireTrigger(on, time, instant, lead = TEAM_LEAD) {
   if (!isAgent()) return;
   const p = langProgress();
   if (!p.events.includes(on)) p.events.push(on);
   state.story.team.forEach((sequence, id) => {
-    const needs = [].concat(sequence.on);
-    if (!needs.includes(on) || p.fired.some(f => f.id === id)) return;
-    if (!needs.every(event => p.events.includes(event))) return;
+    if (p.fired.some(f => f.id === id)) return;
+    if (!triggerMatches(sequence.on, on, p.events)) return;
     p.fired.push({ id, time });
     team.queue.push({ id, time, lead });
   });
@@ -209,7 +215,7 @@ function playTeamMessage(lead = 0) {
       }
       return;
     }
-    const delay = index === 0 && lead === 0 ? 120 : lead + Math.min(wait * TYPING_START, 1200);
+    const delay = index === 0 && lead === 0 && m.delay === undefined ? 120 : lead + leadTime(m);
     teamSchedule(() => startDraft(index), delay);
     return;
   }
@@ -315,92 +321,10 @@ function applyTeamEffects(m, live) {
   if (m.verify && m.verify.key) {
     state.verified[m.verify.key] = { status: m.verify.status || '', tone: m.verify.tone || 'pending' };
     renderDossier();
-    renderTeamActions();
     if (live) {
       const entry = dom.dossierList.querySelector(`[data-evidence="${m.verify.key}"]`);
       if (entry) entry.classList.add('updated');
     }
-  }
-  if (m.action === 'intervene') {
-    state.canIntervene = true;
-    renderTeamActions();
-    if (live && state.run && state.run.awaitingFinale && !langProgress().intervened) {
-      showTeamChannel();
-    }
-  }
-}
-
-function canContactFamily() {
-  if (!isAgent()) return false;
-  const p = langProgress();
-  if (p.ended || p.intervened || document.body.classList.contains('intervening')) return false;
-  if (p.events.includes('action:contactar_familia')) return false;
-  return Boolean(state.verified.esposa && state.verified.padres);
-}
-
-function canTriggerIntervene() {
-  if (!isAgent()) return false;
-  const p = langProgress();
-  if (!state.canIntervene || p.intervened || p.ended || document.body.classList.contains('intervening')) return false;
-  return true;
-}
-
-export function renderTeamActions() {
-  if (!dom.teamActions) return;
-  const cmds = [];
-  if (canContactFamily()) {
-    cmds.push({
-      cmd: 'contactar_familia',
-      text: ui().cmdContactFamily,
-      label: ui().cmdContactFamilyLabel,
-      cls: 'fw-cmd',
-    });
-  }
-  if (canTriggerIntervene()) {
-    cmds.push({
-      cmd: 'intervenir',
-      text: ui().cmdIntervene,
-      label: ui().cmdInterveneLabel,
-      cls: 'fw-cmd fw-cmd-intervene',
-    });
-  }
-  if (!cmds.length) {
-    dom.teamActions.hidden = true;
-    dom.teamActions.replaceChildren();
-    return;
-  }
-  const stick = dom.teamLog.scrollHeight - dom.teamLog.scrollTop - dom.teamLog.clientHeight <= SCROLL_SLACK;
-  dom.teamActions.setAttribute('aria-label', ui().channelActions || 'Comandos del canal');
-  dom.teamActions.replaceChildren(...cmds.map(item => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = item.cls;
-    button.dataset.cmd = item.cmd;
-    button.setAttribute('aria-label', item.label || item.text);
-    const prefix = createSpan('fw-cmd-prefix', '/');
-    prefix.setAttribute('aria-hidden', 'true');
-    button.append(prefix, item.text);
-    return button;
-  }));
-  dom.teamActions.hidden = false;
-  if (stick) dom.teamLog.scrollTop = dom.teamLog.scrollHeight;
-}
-
-function runTeamCommand(cmd) {
-  if (cmd === 'contactar_familia') {
-    if (!canContactFamily()) return;
-    fireTrigger('action:contactar_familia', teamClock(), false, 0);
-    renderTeamActions();
-    return;
-  }
-  if (cmd === 'intervenir') {
-    if (!canTriggerIntervene()) return;
-    const p = langProgress();
-    p.intervened = true;
-    saveState();
-    renderTeamActions();
-    fireTrigger('action:intervenir', teamClock(), false, 0);
-    onMaybeStartFinale();
   }
 }
 
@@ -424,7 +348,6 @@ export function removeTeamTyping() {
 
 export function renderTeamFromState() {
   state.verified = {};
-  state.canIntervene = false;
   withoutLive(dom.teamLog, () => {
     dom.teamLog.replaceChildren();
     langProgress().fired.forEach(item => {
@@ -433,7 +356,6 @@ export function renderTeamFromState() {
     });
   });
   renderDossier();
-  renderTeamActions();
   dom.teamLog.scrollTop = dom.teamLog.scrollHeight;
   // Short codes in the narrow bar, full addresses via accessible tooltip + aria-label
   const sub = document.getElementById('team-sub');

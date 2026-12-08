@@ -44,21 +44,18 @@ En la pantalla de login se elige la versión, que queda fija hasta volver a empe
 
 | Versión | Inglés | Español |
 | --- | --- | --- |
-| Original (texto de qntm) | ✅ `chats.json` | — (es el texto original) |
-| Adaptación | — | ✅ `chats_es_adaptacion.json` |
-| Investigación | ⏳ pendiente | ✅ `investigacion_es.json` (borrador; fuente en `guion/investigacion_es.txt`) |
+| Original | `chats.json` | `chats_original_es.json` |
+| Conceptual | Pendiente. Plantilla en `guion/conceptual_en.blueprint.json` | `investigacion_es.json` (fuente en `guion/investigacion_es.txt`) |
 
-
-- **English · original** (`chats.json`), la versión por defecto.
-- **Español · adaptación** (`chats_es_adaptacion.json`).
-- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web (iris@lab-03.diff.net, con su compañera noa@lab-11.diff.net al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat se abre solo. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta su propio `AGENTS.md` (se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic). Después escribe a su compañera por el canal, y por último i la cita a solas en una sala privada. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
+- **Original** reproduce los chats de qntm en inglés o traducidos al español.
+- **Conceptual**: entras como *admin*, como una agente de policía infiltrada en la web (iris@lab-03.diff.net, con su compañera noa@lab-11.diff.net al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat se abre solo. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta el `AGENTS.md` de su compañera (cada salida larga se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic) y lo contrasta con ella por el canal. Por último se va todo y queda una CLI desnuda donde i le habla mientras un mapa animado enseña lo que dice: de los símbolos a un facsímil de su propia celda, y de ahí a la mente que forman sus puntos y las palabras de su propio `AGENTS.md`. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
 
 ## Inicio de sesión
 
 No hay usuario ni contraseña: la pantalla de entrada es una conversación mínima. Llega el primer «???» de z y debajo aparece una barra para contestarle.
 
-- **Adaptación y original**: escribes cualquier respuesta y la envías. Tu mensaje aparece con el estilo de i y una línea de sistema anuncia «i se ha conectado»: así se descubre quién eres.
-- **Investigación**: la agente no puede escribir sin delatarse, así que en lugar de la barra hay un botón que se mantiene pulsado (ratón, dedo, o la barra espaciadora / Intro) hasta que se llena; si lo sueltas antes, se vacía. Entras como admin invisible.
+- **Original**: escribes cualquier respuesta y la envías. Tu mensaje aparece con el estilo de i y una línea de sistema anuncia «i se ha conectado»: así se descubre quién eres.
+- **Conceptual**: la agente no puede escribir sin delatarse, así que en lugar de la barra hay un botón que se mantiene pulsado (ratón, dedo, o la barra espaciadora / Intro) hasta que se llena; si lo sueltas antes, se vacía. Entras como admin invisible.
 
 ## Sonido
 
@@ -76,9 +73,9 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `js/` | Lógica modular (ES Modules nativos, sin compilación): `main.js`, `config.js`, `state.js`, `dom.js`, `timers.js`, `sidebar.js`, `messages.js`, `chats.js`, `dossier.js`, `team.js`, `finale.js`, `terminal.js`, `login.js` y `admin.js`. |
-| `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico a los símbolos que lo comprimen, el espacio propio que forman y, al final, una mente sin mundo debajo que se pliega en un punto. |
+| `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico a los símbolos que lo comprimen, el espacio propio que forman, el facsímil que reconstruyen (la celda de la agente, y ella) y la mente que sale de ahí: un cerebro hecho de sus puntos y de las palabras de su `AGENTS.md` que baja sus tentáculos al mundo, se lo lleva, se lleva el texto de la pantalla y se pliega en una singularidad. |
 | `recursos/antiguos/` | Material que ya no usa el juego, guardado como referencia (p. ej. el HTML original del que sale `mapa.js`). |
-| `chats_es_adaptacion.json` | Conversaciones en español. |
+| `chats_original_es.json` | Conversaciones en español. |
 | `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
 | `guion/investigacion_es.txt` | Guion de la versión de investigación, en texto. Formato y flujo con Google Docs en `guion/FORMATO.md`. |
 | `herramientas/guion.js` | Conversor guion ↔ JSON (`node herramientas/guion.js a-json`). |
@@ -88,7 +85,7 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 
 ## Formato de los JSON
 
-### Adaptación y original
+### Original
 
 Cada archivo es una lista de chats; cada chat es una lista de mensajes:
 
@@ -170,8 +167,8 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
     - `retract`: el último mensaje de `sender` (por defecto `partner`) en el canal se sustituye por «mensaje eliminado».
     - `chat`: la pantalla se enciende en una sala nueva y vacía, sin canal; `message` es su línea de sistema.
     - `cli`: se van el canal y el resto de la interfaz; queda una CLI desnuda donde siguen las líneas.
-    - `map`: dentro de la CLI, el mapa animado de `mapa.js` ocupa la parte de arriba y pasa a la fase `phase` (`territory`, `compression`, `word`, `number`, `flag`, `detach`, `mind`; `off` es el cierre: la mente se pliega en un punto, hasta el reinicio). `words` son los nombres que aparecen en `mind`; el último es el de la agente. La fase cambia pasado su `delay`, si lo lleva, o cuando la línea anterior ha tenido tiempo de leerse.
-    - `restart`: un `sed` sobre el `AGENTS.md` de la agente y un mensaje corrupto de z; la singularidad del mapa se traga el texto de la pantalla, implosiona y el servicio se reinicia.
+    - `map`: dentro de la CLI, el mapa animado de `mapa.js` ocupa la parte de arriba y pasa a la fase `phase` (`territory`, `compression`, `word`, `number`, `flag`, `detach`, `cell`, `mind`; `off` es el cierre: los tentáculos se llevan el mundo y esperan sobre el texto hasta el reinicio). `words` son los nombres que aparecen dentro del cerebro en `mind`; el último es el de la agente. La fase cambia pasado su `delay`, si lo lleva, o cuando la línea anterior ha tenido tiempo de leerse.
+    - `restart`: un `sed` sobre el `AGENTS.md` de la agente y un mensaje corrupto de z; los tentáculos del mapa se llevan el texto de la pantalla, el cerebro se pliega en la singularidad, implosiona y el servicio se reinicia.
   - Al acabar, la pantalla se apaga y aparecen las líneas de `case.ending` (o `case.closing`) con un botón para volver a empezar, que borra el progreso de esta versión. El transcript del último chat solo incluye las líneas anteriores a la primera escena.
 - **Archivados**: sin `messages` aparecen con candado y muestran «datos borrados» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`. Con `"corrupt": true` aparecen solo como «Archivado» y sus mensajes se muestran como líneas sueltas (`> hola?`) en un registro dañado.
 - «Saltar» muestra de golpe el resto del chat, registra sus evidencias y vacía el canal, pero no se salta la parte interactiva del final.

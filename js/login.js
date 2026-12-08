@@ -6,11 +6,11 @@ import {
   CLOCK_START,
   HOLD_MS,
   LANGS,
+  STORIES,
 } from './config.js';
 import {
   createEm,
   dom,
-  formatTime,
 } from './dom.js';
 import {
   appendMessage,
@@ -39,16 +39,17 @@ export function initLogin({ applyVersion, startSession }) {
   onStartSession = startSession;
 }
 
-function onVersionChange(event) {
-  const code = event.target.value;
-  if (!Object.hasOwn(LANGS, code) || state.loggedIn) return;
+function changeVersion(code, focusSelector) {
+  if (!Object.hasOwn(LANGS, code) || state.loggedIn || code === state.lang) return;
   const input = document.getElementById('login-input');
   const draft = input ? input.value : '';
   state.lang = code;
   saveState();
   onApplyVersion();
   renderLogin({ draft, instant: true });
-  document.getElementById('language-select').focus();
+  document.dispatchEvent(new CustomEvent('login-version-change'));
+  const target = focusSelector && document.querySelector(focusSelector);
+  if (target) target.focus();
 }
 
 export function renderLogin({ draft = '', instant = false } = {}) {
@@ -63,14 +64,44 @@ export function renderLogin({ draft = '', instant = false } = {}) {
   const credit = fragment.querySelector('.login-credit');
   credit.append(creditBefore, createEm(creditTitle), creditAfter);
   fragment.querySelector('.login-title').textContent = t.loginTitle;
-  const clock = fragment.querySelector('.login-clock');
-  clock.textContent = formatTime(CLOCK_START);
-  clock.dateTime = clock.textContent;
 
-  const select = fragment.querySelector('#language-select');
-  select.value = state.lang;
-  select.setAttribute('aria-label', t.language);
-  select.addEventListener('change', onVersionChange);
+  const storyGroup = fragment.querySelector('#story-select');
+  const languageGroup = fragment.querySelector('#language-select');
+  const language = version().htmlLang;
+  const story = Object.keys(STORIES).find(name => STORIES[name][language] === state.lang) || 'Original';
+
+  storyGroup.setAttribute('aria-label', t.story);
+  storyGroup.querySelectorAll('.login-option').forEach(button => {
+    const name = button.dataset.story;
+    const active = name === story;
+    button.setAttribute('aria-pressed', String(active));
+    button.addEventListener('click', event => {
+      const editions = STORIES[name];
+      const nextCode = editions[language] || Object.values(editions).find(Boolean);
+      changeVersion(nextCode, event.detail === 0 ? `#story-select [data-story="${name}"]` : null);
+    });
+  });
+
+  languageGroup.setAttribute('aria-label', t.language);
+  for (const [locale, code] of Object.entries(STORIES[story])) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'login-option';
+    button.dataset.locale = locale;
+    button.lang = locale;
+    button.textContent = locale === 'es' ? 'Español' : 'English';
+    button.setAttribute('aria-pressed', String(locale === language));
+    if (!code) {
+      button.disabled = true;
+      button.title = t.pending;
+      button.setAttribute('aria-label', `${button.textContent} (${t.pending})`);
+    } else {
+      button.addEventListener('click', event => {
+        changeVersion(code, event.detail === 0 ? `#language-select [data-locale="${locale}"]` : null);
+      });
+    }
+    languageGroup.appendChild(button);
+  }
 
   const action = version().agent ? setupHold(fragment) : setupReply(fragment, draft);
   action.hidden = false;
@@ -121,6 +152,7 @@ function setupHold(fragment) {
   const button = wrap.querySelector('#login-hold');
   const lockedEl = button.querySelector('.login-hold-locked');
   const noiseEl = button.querySelector('.login-hold-noise');
+  const captcha = fragment.querySelector('#login-captcha');
   // Only screen readers get a hint; on screen it is just noise to figure out
   button.setAttribute('aria-label', t.hold);
   const target = ` ${t.granted.toUpperCase()} `;
@@ -158,12 +190,15 @@ function setupHold(fragment) {
       return;
     }
     done = true;
+    const hadFocus = document.activeElement === button;
     button.classList.remove('holding');
     button.classList.add('granted');
+    button.disabled = true;
     shown = size;
     paint();
     if (navigator.vibrate) navigator.vibrate(25);
-    startIntro({ sender: 'admin', message: t.signedOn });
+    window.Sound.sent();
+    schedule(() => showCaptcha(captcha, t, { still, focus: hadFocus }), still ? 250 : 450);
   };
   const begin = () => {
     lastPress = Date.now();
@@ -210,6 +245,37 @@ function setupHold(fragment) {
   return wrap;
 }
 
+function showCaptcha(captcha, t, { still = false, focus = false } = {}) {
+  if (!captcha || !captcha.isConnected || state.loggedIn) return;
+  const check = captcha.querySelector('#captcha-check');
+  captcha.querySelector('.captcha-label').textContent = t.captchaLabel;
+  captcha.querySelector('.captcha-brand').textContent = t.captchaBrand;
+  captcha.hidden = false;
+  requestAnimationFrame(() => captcha.classList.add('show'));
+  if (focus) check.focus({ preventScroll: true });
+
+  let verifying = false;
+  check.addEventListener('click', () => {
+    if (verifying || state.loggedIn) return;
+    verifying = true;
+    check.disabled = true;
+    check.setAttribute('aria-busy', 'true');
+    captcha.classList.add('checking');
+    if (navigator.vibrate) navigator.vibrate(10);
+
+    schedule(() => {
+      if (!captcha.isConnected || state.loggedIn) return;
+      captcha.classList.remove('checking');
+      captcha.classList.add('verified');
+      check.setAttribute('aria-checked', 'true');
+      check.removeAttribute('aria-busy');
+      if (navigator.vibrate) navigator.vibrate(20);
+      window.Sound.sent();
+      schedule(() => startIntro({ sender: 'admin', message: t.signedOn }), still ? 250 : 500);
+    }, still ? 300 : 950);
+  });
+}
+
 function startIntro(entrance) {
   if (state.loggedIn) return;
   stopRun();
@@ -219,9 +285,13 @@ function startIntro(entrance) {
   saveState();
   loadStory();
 
+  const screen = dom.log.querySelector('.login-screen');
   const card = dom.log.querySelector('.login-container');
   const thread = card.querySelector('.login-thread');
   card.classList.add('entering');
+  if (screen) {
+    screen.querySelectorAll('.login-option').forEach(btn => { btn.disabled = true; });
+  }
   const field = card.querySelector('#login-input');
   if (field) field.disabled = true;
 
@@ -236,7 +306,10 @@ function startIntro(entrance) {
     appendMessage(entrance, CLOCK_START, thread);
     window.Sound.unlock();
   }
-  schedule(() => card.classList.add('leaving'), 2300);
+  schedule(() => {
+    card.classList.add('leaving');
+    if (screen) screen.classList.add('leaving');
+  }, 2300);
   schedule(finishIntro, 2800);
 }
 

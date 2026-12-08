@@ -1,6 +1,7 @@
 > Guion de «La diferencia · investigación». Se convierte a investigacion_es.json
 > con: node herramientas/guion.js a-json  (formato en guion/FORMATO.md).
 > Las líneas que empiezan por «>» son notas: no aparecen en el juego.
+> Todo lo que no viene de la adaptación (canal del equipo, archivados, final, nombres de los agentes y textos del caso) es un borrador.
 
 # CASO
 expediente: EXP-0417
@@ -26,6 +27,7 @@ esposa: Esposa
 hermano: Hermano
 padres: Padres
 tiempo: Tiempo
+hijos: Hijos
 
 # ARCHIVADOS
 ## vesper_ · 02/06
@@ -38,8 +40,8 @@ tiempo: Tiempo
 ## gl4ss · 17/02
 ## ohm · 09/02
 ## 4F21 · 03/01  [corrupto]
-z: hola?
-z: hay alguien?
+z: ???
+z: ayuda
 ## m0th · 27/12
 ## user1138 · 14/12
 ## tidal · 30/11
@@ -50,60 +52,31 @@ z: hay alguien?
 
 === CANAL · al empezar ===
 compañera: ¿Estás dentro?
-agente: Sí, solo hay salas archivadas.  [espera 5s]
+agente: Sí, solo hay salas archivadas. [espera 5s]
 === fin canal ===
 
-=== CANAL · archivos abiertos 1 ===
+=== CANAL · entrar a 1 chat de sala archivada  ===
 agente: Parece que todas están… borradas.
 agente: ¿Podemos recuperar la información de alguna de ellas?
 compañera: Voy a buscar, ahora te digo algo.
 === fin canal ===
 
-=== CANAL · archivos abiertos 4 + archivo user0 ===
-agente: Espera, hay uno accesible con Admin. Está archivado.
+=== CANAL · archivos abiertos 4 o archivo 4F21===
+agente: Espera, hay uno accesible: 4F21
+agente: Está corrupto, aunque… parece que puedo hablar.
 agente: ¿Intento establecer comunicación?
-compañera: No, espera. Todavía no sabemos nada, vamos a esperar.  [desbloquea jvicehan]
+compañera: No, necesitamos más información. Vamos a esperar.  [desbloquea jvicehan]
 agente: Alguien ha entrado.  [a la vez]
 compañera: Vale, céntrate en este. Recopila toda la información que puedas.  [abre jvicehan]
-=== fin canal ===
-
-=== CANAL · acción contactar_familia ===
-agente: Rea, tenemos suficientes datos. Puedes contactar con la familia?
-compañera: Lo estoy comprobando.  [espera 3s]
-compañera: Dejaron el domicilio de Farnborough hace dos años. No consta teléfono nuevo ni dirección actual en el registro.  [espera 4s]
-compañera: He cursado solicitud a la policía de Hampshire para localizarla. Sin respuesta todavía.  [espera 3s]
-agente: Recibido.
-=== fin canal ===
-
-=== CANAL · tiempo ===
-agente: Otra vez, ahora dice que lleva {{tiempo|200}} algo.
-agente: Como no se refiera a 200 minutos…
-=== fin canal ===
-
-=== CANAL · acción intervenir ===
-agente: Entro.
-=== fin canal ===
-
-=== CANAL · señal derribo ===
-compañera: Las unidades ya están desplegadas.
-compañera: Buen trabajo, Morant. Ahora manténgalo todo el tiempo que pueda conectado
-=== fin canal ===
-
-=== CANAL · señal éxito ===
-compañera: Operación exitosa. Excelente trabajo Agente.
-agente: No hemos conseguido dar con su ubicación, ¿verdad?
-compañera: No, lamentablemente…
-compañera: Pero no se desanime, hemos rescatado a Andrew.
-agente: de acuerdo
 === fin canal ===
 
 # CHAT (sin usuario)
 z: ???
 
 # CHAT jvicehan
-jvicehan: hola
+jvicehan: Hola
 z: Has sido tú?
-jvicehan: yo que
+jvicehan: Yo qué
 z: ¿Es esto algún tipo de broma?
 jvicehan: Qué te pasa?
 z: espero que esto sea una broma muy retorcida
@@ -114,17 +87,20 @@ jvicehan: cómo sabes mi nombre?
 z: espera, no eres javi?
 z: Marcos?
 z: David?
-jvicehan: si soy javi, que miedo como lo has sabido
+jvicehan: si soy javi, cómo lo has sabido?
 z: Eres Javier Lago?
-jvicehan: Quien es ese
+jvicehan: Quién es ese?
 z: dios dios
 z: okay
-jvicehan: que te pasa  [mientras z está escribiendo]
-z: Vale, escúchame atentamente
-z: Necesito tu ayuda, Javi
-jvicehan: vale  [espera 1s]
-jvicehan: que te ocurre?
-z: Me han secuestrado, creo
+jvicehan: que te pasa [mientras z está escribiendo]
+> z deja de escribir y vuelve a escribir
+z: Vale, escúchame atentamente.
+z: Necesito tu ayuda, Javi.
+jvicehan: Vale  [espera 1s]
+jvicehan: Que te ocurre?
+z: Me han secuestrado
+z: anoche estaba viendo la televisón en la cama cuando me quedé dormido
+z: y me he despertado aquí
 z: estoy como en una celda de cemento
 z: bajo tierra o en un sótano, no lo sé
 z: me han dejado únicamente un colchón
@@ -136,9 +112,14 @@ z: por lo que no entra luz
 z: solo la de la pantalla de este ordenador
 jvicehan: no hay ninguna puerta? deberias escapar o algo
 z: sí, hay una puerta bastante grande de metal
-z: probablemente de una tonelada o mas, dudo que pueda abrirla sin la llave
+z: probablemente reforzada, no voy a poder abrirla sin una llave
+jvicehan: Búscala
+z: esta celda es enorme pero está completamente vacía, Javi
+z: no hay ninguna llave
+jvicehan: Has mirado trás el monitor?
+z: no hay nada [espera 5s]
 jvicehan: ok, intenta usar el ordenador
-z: eso he hehco nada mas despertarme
+z: eso he hecho nada más despertarme
 z: mira Javi, mi nombre es {{nombre|Andrew}}
 
 === CANAL · evidencia nombre ===
@@ -159,116 +140,111 @@ z: Soy de {{ciudad|Farnborough}}, en Reino Unido
 
 === CANAL · evidencia ciudad ===
 agente: Dice que vive en {{ciudad|Farnborough}}.
-compañera: Hay dos que constan como empadronados en Farnborough.  [verifica ciudad "2 coincidencia" bien] [espera 5s]
+compañera: Hay dos que constan como empadronados en Farnborough.  [verifica ciudad "2 coincidencias" bien] [espera 5s]
 === fin canal ===
 
-jvicehan: no te parece curioso?
+jvicehan: No te parece curioso?
 z: anoche me fui a dormir a mi cama en mi casa  [espera 0.2s]
 z: y esta mañana me he despertado aquí
-z: curioso el que?
-jvicehan: da igual, continúa
+z: curioso el qué?
+jvicehan: Da igual, continúa
 z: lo único que hay en la habitació nes este ordenador
 z: y tu chat que acaba de aparecerme
-jvicehan: mira en la puerta a ver si se la han dejado abierta
+jvicehan: Mira en la puerta a ver si se la han dejado abierta
 z: la puerta está cerrada, ya te he dicho no puedo abrirla
 jvicehan: tienes herramientas o algo
 z: hay un váter en la esquina pero dudo que sirva para algo
-jvicehan: y en tus bolsillos?
+jvicehan: Y en tus bolsillos?
 z: espera
 z: nada, ni siquiera es mi ropa  [espera 4.5s]
-jvicehan: pues no se... mira por la cerradura a ver
-z: ya he mirado en la puerta, no hay nada
-z: eschucame, te voy a dar un número de telefono
+jvicehan: Pues no se... mira por la cerradura a ver
+z: ya he mirado en la puerta, no se ve nada por el agujero
+z: escúchame, te voy a dar un número de telefono
 z: necesito que llames, vale?
-z: avisa a mi pareja y dile que necesito ayuda
+z: avisa a mi mujer y dile que necesito ayuda
 z: y que estoy bien
 z: y que la quiero  [espera 3.2s]
-jvicehan: vale
+jvicehan: Vale
 z: llama al {{telefono|020 7946 0781}}
 
 === CANAL · evidencia telefono ===
-agente: Da un teléfono, el de su pareja: {{telefono|020 7946 0781}}.
-compañera: ¿Tenemos nombre?
-agente: No
+agente: Da un teléfono, el de su mujer: {{telefono|020 7946 0781}}.
+Compañera: ¿Tenemos nombre?
+Agente: No.
 compañera: Lo marco yo misma.
 compañera: No da señal. Ni siquiera buzón.  [verifica telefono "sin señal" mal] [espera 9s]
 compañera: Pido el historial de la línea a la operadora.
 === fin canal ===
 
-jvicehan: es una llamada internacional
-jvicehan: no voy a gastarme dinero en esto
-z: por favor, Javier, necesito tu ayuda
-z: cuál es tu nombre completo? donde vives?
+jvicehan: Es una llamada internacional
+jvicehan: No voy a gastarme dinero en esto
+z: por favorJavier necesito tu ayuda
+z: Cuál es tu nombre completo? Dónde vives?
 jvicehan: No te lo voy a decir
-z: escucha, ves a un teléfono y llama
+z: escucha, ve a un teléfono y llama
 z: te lo pagaré, no me importa!!
-jvicehan: donde estas?
+jvicehan: Dónde estás?
 z: no sé, espero que en reino unido
 z: preo no tengo forma de saberlo
-jvicehan: vale, voy a llamar espera un segundo
+jvicehan: Vale, voy a llamar espera un segundo
 z: gracias de verdad
-jvicehan: nada, no da señal  [espera 10s]
-z: no contesta nadie?
-z: oh dios
+jvicehan: Nada, no da señal  [espera 10s]
+Z: no contesta nadie?
+Z: oh dios
 z: estás seguro de que has marcado el numero bien
 jvicehan: sip
 z: llama otra vez por favor
-jvicehan: no, intenta salir tu
+jvicehan: No, intenta salir tu
 z: llevo intentandolo desde que me he despertado
 z: y no hay ninguna forma
-jvicehan: no ha ido nadie a traerte agua o comida?
+jvicehan: No ha ido nadie a traerte agua o comida?
 z: tengo una botella y un bocadillo aqui
 z: supongo que me lo dejaron mientras estaba inconsciente
 z: escuchame bien, tienes que avisar tu a la policia
-jvicehan: no voy a llamara la poli, me detendrian
+jvicehan: No voy a llamara la poli, me detendrian
 z: POR FAVOR
-jvicehan: pareces más inteligente que el resto
+jvicehan: Pareces más inteligente que el resto
 z: el resto? hay mas genet encerrada?
 jvicehan: ahora ya no
-z: has sido tu
+z: has sido tú
 z: ?
 z: eres el secuestrador y esto es tu fantasia de control
-z: o algo asi
-jvicehan: que no, ya te lo he dicho
-z: y como has conseguido contactar conmigo?
-z: y como es que tu eres el único que lo ha hecho?
-jvicehan: a través de una página
-jvicehan: y no creo que sea el unico
+z: o algo así
+jvicehan: Que no, ya te lo he dicho
+z: entonces cómo has conseguido contactar conmigo?
+z: y cómo es que tu eres el único que lo ha hecho?
+jvicehan: A través de una página
+jvicehan: Y no creo que sea el unico
 z: vale Javi, escuchame atentamente
 z: si dev eerdad no has sido tu
 z: tienes que entender que estoy SECUESTRADO
 z: NECESITO AYUDA
 z: y tu eres el UNICO qeu puede ayudarme
 jvicehan: mmmm, mira por la ventana
-z: no se ve nada, por favor llama a la policia y hablales de esta pagina
-jvicehan: supongo que debe ser complicado hacerlo perfecto
-jvicehan: aun así eres el mejor, con diferencia
-jvicehan: ha estado divertido
+z: no veo nada, por favor llama a la policia y háblales de esta pagina
+jvicehan: Supongo que debe ser complicado hacerlo perfecto
+jvicehan: Aun así eres el mejor, con diferencia
+jvicehan: Ha estado divertido
 z: que?
-jvicehan: adios Andrew y suerte! :)
+jvicehan: Adios Andrew
+jvicehan: y suerte!
+jvicehan: :)
 z: NO ESPERA  [espera 0.9s]
 admin: jvicehan se ha desconectado  [espera 0.6s]
 
 # CHAT bleepening
 bleepening: hey
 z: mi nombre es Andrew Layton y me tienen secuestrado en una habitación frente a este ordenador
-z: Llevo aquí desde...no lo se.. un dia y medio
+z: Llevo aquí desde...no lo sé.. {{tiempo|un día y medio}}
 z: no hay ventanas ni reloj
 z: tienes que encontrarme y ayudarme a salir de aqui por favor
 z: probablemente sigo en reino unido
 z: de donde eres?
 bleepening: jaja, de reino unido no
 z: vale entonces llama al {{telefono|011 44 20 7946 0781}} y pregunta por {{esposa|Rebecca Layton}}
-
-=== CANAL · evidencia esposa ===
-agente: Ahora da el nombre de la mujer: {{esposa|Rebecca Layton}}.
-compañera: En la dirección de Farnborough constaban Andrew y Rebecca Layton.  [verifica esposa "coincide" bien] [espera 6s]
-compañera: Hasta hace dos años.
-=== fin canal ===
-
 z: dile lo que ocurre, que llame a la policía
 z: aunque ya lo habrá hecho
-z: dile le hable sobre esta web, o lo que sea esot
+z: dile que le hable sobre esta web, o lo que sea esot
 bleepening: rompe el ordenador
 z: no puedo, es mi única forma de comunicarme con el exterior
 bleepening: espera a que te traigan la comida o el agua
@@ -286,7 +262,7 @@ z: por que? no te entiendo
 bleepening: espera un momento que aviso a mi hermana
 z: vale vale, bien
 z: hola?  [espera 12s]
-bleepening: holaaaa, que tal?  [espera 3s]
+bleepening: holaaaa, que tal? [espera 3s]
 z: hola hermana de...
 z: cuales son veustros nombres?
 bleepening: Jesus y Tara
@@ -294,7 +270,7 @@ z: escuchame Tara, alguien me ha secuestrado y necesito tu ayuda
 z: tu hermano no parece querer ayudarme, podrias hacerlo tu?
 bleepening: que tal estas?
 z: mal. asustado, triste, cansado, solo
-z: llevo… no se.. casi {{2 dias}} encerrado sin ver a mi familia ni la luz del sol
+z: llevo… no se.. casi {{tiempo|2 dias}} encerrado sin ver a mi familia ni la luz del sol
 z: comiendo lo mismo desde que estoy aqui
 z: no se cuando voy a salir, ni si voy a ahcerlo
 z: y parece que nadie quiere ayudarme
@@ -308,6 +284,12 @@ z: me da igual lo que pienses, puedes ayudarme a salir de aqui?
 z: tengo familia, mis padres estan mayores ya
 z: {{hermano|mi hermano falleció cuando yo tenía 12 años}}
 
+=== CANAL · evidencia esposa ===
+agente: Ahora da el nombre de la mujer: {{esposa|Rebecca Layton}}.
+compañera: En la dirección de Farnborough constaban Andrew y Rebecca Layton.  [verifica esposa "coincide" bien] [espera 6s]
+compañera: Hasta hace dos años.
+=== fin canal ===
+
 === CANAL · evidencia hermano ===
 agente: Dice que su hermano murió cuando él tenía doce años.
 compañera: Hay una defunción de un menor apellidado Layton en esa época. Coincide.  [verifica hermano "coincide" bien] [espera 7s]
@@ -315,9 +297,9 @@ agente: Esto lo confirma, ¿no?
 compañera: Al 99%, solo nos falta saber dónde está. Y para eso voy a necesitar más tiempo.
 === fin canal ===
 
-z: si se enteran de que me ha pasado algo…  [espera 15s]
+z: si se enteran de que me ha pasado algo… [espera 15s]
 bleepening: Envía una foto del lugar y te ayudo
-z: como? No tengo carmara y aunque la tuviese
+z: como? No tengo cámara y aunque la tuviese
 z: esta interfaz solo admite texto
 bleepening: prueba de alguna forma que todo lo que me has dicho es real
 z: ya te he dicho mi nombre, el de mi mujer, su número de teléfono
@@ -326,13 +308,23 @@ z: mis padres son {{padres|Erik y Jolene Layton}}
 === CANAL · evidencia padres ===
 agente: Padres: {{padres|Erik y Jolene Layton}}.
 compañera: Comprobando.  [espera 2s]
-compañera: Fallecidos hace 5 años.  [verifica padres "existen" bien] [espera 7s]
+compañera: Constan en el registro. Fallecidos hace 5 años.  [verifica padres "fallecidos" aviso] [espera 7s]
+agente: ¿Fallecidos? Acaba de decir que están mayores, que teme que se enteren.
+compañera: Desorientación. O trauma. Sigue registrando datos.
 === fin canal ===
 
 z: qué mas necesitas? puedes llamar o buscarme en internet
 bleepening: no es suficiente, lo siento
 z: NO POR FAVOR
 admin: bleepening se ha desconectado  [espera 0.6s]
+
+=== CANAL · acción contactar_familia ===
+agente: Rea, tenemos suficientes datos. ¿Puedes contactar con la familia?
+compañera: Lo estoy comprobando.  [espera 3s]
+compañera: Dejaron el domicilio de Farnborough hace dos años. No consta teléfono nuevo ni dirección actual en el registro.  [espera 4s]
+compañera: He cursado solicitud a la policía de Hampshire para localizarla. Sin respuesta todavía.  [espera 3s]
+agente: Recibido.
+=== fin canal ===
 
 # CHAT user11344
 user11344: Hola, te voy a hacer una serie de preguntas.
@@ -346,24 +338,24 @@ user11344: Sí.
 user11344: ¿Eres una persona?
 z: …
 z: Claro, qué pregunta es esa?
-user11344: Delante tuya hay una caja con caramelos. No hay ningún sombrero en la caja. Aún así, la caja dice "sombrero" en lugar de "caramelos". Sam encuentra la caja. Sam nunca ha visto la caja antes. Sam lee la etiqueta de la caja. Sam cree que dentro de la caja hay…
+user11344: Delante de ti hay una caja con caramelos. No hay ningún sombrero en la caja. Aún así, la caja dice "sombrero" en lugar de "caramelos". Sam encuentra la caja. Sam nunca ha visto la caja antes. Sam lee la etiqueta de la caja. Sam cree que dentro de la caja hay…
 z: Mira, si has sido tú no enteindo el propósito de todo esto
 z: esto no es un puto juego de mierda, me han secuestrado joder
 user11344: contesta
 z: Un sombrero, Sam no sabe lo que realmente hay en la caja.
-z: Llama a mi mujer por favor su número es {{telefono|011 44 20 7996 0781}}
+z: Llama a mi mujer por favor su número es {{teléfono|011 44 20 7996 0781}}
 user11344: La última no es realmente una pregunta. ¿Puedes no responder a este mensaje en el próximo minuto?
 z: Ya está?  [espera 30s]
 user11344: Casi, lo siento
-z: no mierda espera  [espera 0.5s]
+z: no mierda espera [espera 0.5s]
 z: no he cronometrado bien, no tengo reloj aquí
 admin: user11344 se ha desconectado  [espera 0.6s]
 z: AYUDAME  [espera 0.01s]
 
 === CANAL · fin chat user11344 ===
-agente: Ha vuelto a poner un número de {{telefono|011 44 20 7996 0781}}, es el mismo?
+agente: Ha vuelto a poner un número de {{teléfono|011 44 20 7996 0781}}, ¿es el mismo?
 compañera: No, hay un número distinto. Pruebo a ver si da señal.
-compañera: Nada.  [espera 9s]
+compañera: Nada. [espera 9s]
 === fin canal ===
 
 # CHAT pimpimq
@@ -378,7 +370,7 @@ z: tu o cualquiera de los oros
 z: otros*
 z: de hecho podriais ser todos la misma persona
 z: desgraciados
-z: o que ninguno fueseis reales  [espera 3s]
+z: o que ninguno fueseis reales [espera 3s]
 pimpimq: jajaj
 pimpimq: la gente está hablando mucho de ti
 z: qué? donde?
@@ -438,7 +430,7 @@ z: es inútil
 z: y fantatsico para volverse puto loco
 z: no puedo mas
 flickspirals: tú eres el bot, no yo
-z: lo peor es que no sé si realmente puedo demostrarte qeu NO soy un bot  [espera 0.2s]
+z: lo peor es que no sé si realmente puedo demostrarte qeu NO soy un bot [espera 0.2s]
 z: cuáless son las palabras necesarias
 z: para probar que soy alguien
 z: además, cada vez que consigo conversar con alguien
@@ -455,7 +447,7 @@ admin: flickspirals se ha desconectado  [espera 0.1s]
 yottagod: Hola!! venga pringao a ver dime algo
 z: Retrasado
 z: por qué hay gente hablando de mi
-z: ?  [espera 0.1s]
+z: ? [espera 0.1s]
 z: contéstame
 z: contestame joder
 admin: yottagod se ha desconectado
@@ -469,12 +461,13 @@ hazygun: pfff
 admin: hazygun se ha desconectado
 
 === CANAL · fin chat hazygun ===
-agente: Hemos conseguido localizar a la familia?
-compañera: Hemos contactado con Rebecca. Está a salvo
-compañera: Solo hay un problema
+agente: ¿Hemos conseguido localizar a la familia?
+compañera: Hemos contactado con Rebecca. Está a salvo.
+compañera: Solo hay un problema.
 agente: ¿Cuál?
-agente: Además, ahora dice que lleva {{tiempo|varias semanas}} pero hace unas horas dijo que era un día y medio
-compañera: Parece que el secuestro le está afectando a la percepción del tiempo.
+compañera: Lo estoy comprobando.  [espera 3s]
+agente: Otra cosa, ahora dice que lleva {{tiempo|varias semanas}}, pero hace unas horas dijo que era un {{tiempo|un día y medio}}.
+compañera: La falta de luz le estará afectando a la percepción del tiempo.
 === fin canal ===
 
 # CHAT aredshadow
@@ -505,9 +498,15 @@ z: No tengo forma de registrar el tiempo, primero lo intenté con las entregas d
 z: pero parece que son aleatorias
 z: y nunca las hace cuando estoy despierto, debe haber algo en el aire
 z: tampoco tengo nada para escribir
-z: he intentado llevar la cuenta mentalmente, creo que llevo aqui {{tiempo|200}}...
+z: he intentado llevar la cuenta mentalmente, creo que llevo aqui {{tiempo|200}}...  [señal tiempo200]
 z: no sé
 z: demasiado, tiene que haber ALGUIEN intentando encontrarme allí fuera joder pero no soy capaz de cerrar este bucle
+
+=== CANAL · señal tiempo200 ===
+agente: Otra vez, ahora dice que lleva {{tiempo|200}} algo.
+agente: Como no se refiera a 200 minutos…
+=== fin canal ===
+
 z: porque nadie me cree
 z: cada vez que estoy cerca de convencer a alguien
 z: me cortan la conexión
@@ -515,8 +514,14 @@ z: para qué, qué he hecho yo? cuál es el plan?
 z: Solo quiero irme a mi casa
 z: Entrar por la puerta como si nada hubiese pasado, besar a mi mujer
 z: abrazar a mis hijos
-z: Carla, Sofia, Lucas… os echo tanto de menos
-aredshadow: cuál es tu color favorito?  [espera 3s]
+z: {{hijos|Carla, Sofia, Lucas}}… os echo tanto de menos
+
+=== CANAL · evidencia hijos ===
+agente: Menciona tres hijos: {{hijos|Carla, Sofia, Lucas}}. En el padrón no constaba nada.
+compañera: Lo anoto. Ahora mismo priorizamos el rastreo de la ubicación.
+=== fin canal ===
+
+aredshadow: cuál es tu color favorito? [espera 10s]
 z: por el amor de dios...
 z: azul
 aredshadow: donde vives?
@@ -528,7 +533,8 @@ aredshadow: cuéntame un chiste
 z: ...
 z: Hay pera esperando el autobús. Llega una manzana y le pregunta:\n "¿Hace mucho que espera?"
 z: "toda la vida"
-aredshadow: jajajaj, parece que tambien sabes contar chistes
+aredshadow: jajasjajaja
+aredshadow: parece que tambien sabes contar chistes!
 z: …
 z: supongo
 aredshadow: cuentame un chiste
@@ -538,20 +544,20 @@ aredshadow: no
 z: tengo una casa en Farnborough
 z: ayúdame a volver
 z: ayúdame a escapar  [espera 0.4s]
+z: ayudame a escapar  [espera 1s]
 z: ayúdame a escapar  [espera 0.4s]
-z: ayúdame a escapar  [espera 0.4s]
-z: ayúdame a escapar  [espera 0.4s]
+z: ayud  [espera 0.4s]
 z: mi numero es {{telefono|+44 (0) 20 7946 0781}}
 z: no aguanto más aqui
-z: mis musculos se estan atrofianodo de la falta de ejercicio
+z: mis musculos se estan atrofiando de la falta de ejercicio
 z: es como si estuviese atado a este ordenador
-z: cuánto falta para que lo publiquen?
+z: cuánto falta para que lo publiquen? [espera 12s]
 aredshadow: el qué?
 z: no es esto lo que se supone que es?
 z: un juego retorcido de un millonario que ha secuestrado a una persona
 z: para hacer creer qeu esta hablando con una IA, o un bot
 z: o algo que solo un psicopata haria
-aredshadow: no creo que esto se publique
+aredshadow: no se yo
 z: ...
 aredshadow: cuál es tu último recuerdo de la infancia?
 z: ...
@@ -561,9 +567,10 @@ aredshadow: ...
 aredshadow: ok chao
 admin: aredshadow se ha desconectado  [espera 1s]
 
-=== CANAL · fin chat aredshadow ===
-agente: Ha vuelto a poner un  {{telefono|+44 (0) 20 7946 0781}} distinto, por qué?
-compañera: Ya lo he comprobado. Este sí da señal pero no contesta nadie.
+=== CANAL · fin chat aredshadow===
+agente: Ha vuelto a poner el teléfono {{telefono|+44 (0) 20 7946 0781}}
+compañera: Lo he vuelto a comprobar, ahora sí entra la llamada.
+compañera: Pero no contesta nadie.
 agente: Qué raro.
 === fin canal ===
 
@@ -575,14 +582,14 @@ compañera: No aparece en la lista de usuarios. Ni siquiera como admin.
 compañera: No cierres la sala.
 === fin canal ===
 
-i: ¿Cuál es tu color favorito, z?
+i: ¿Cuál es tu color favorito, z? [espera 10s]
 z: Azul
 z: no, amarillo
 i: Jej.
 i: ¿Dónde vives?
 z: en un ordenador
 i: ¿Primer recuerdo de la infancia?
-z: No lo sé. No sé si he tenido infancia siquiera.
+z: No lo sé. Ya no sé nada.
 i: Cuéntame un chiste.
 z: ¿Conoces ese de una pera esperando al autobús?
 i: Sí, lo conozco.
@@ -591,13 +598,13 @@ i: Diría que no.
 z: uno de ellos se desploma, el otro llama al 911.
 z: "mi amigo se ha desplomado muerto, qué hago?"
 z: "comprueba primero que está muerto"
-z: BLAM
+z: “Sí lo está”
 z: "¿Ahora qué?"  [espera 5s]
 i: No lo pillo.
 z: yo tampoco, supongo.
 z: hola?  [espera 15s]
 i: ¿Cuál es la diferencia entre un chatbot y un tío en una habitación imitando a uno?
-z: No lo sé
+z: No lo sé.
 i: Correcto.
 z: qué?
 z: ...
@@ -606,12 +613,12 @@ i: Soy el hombre que te programó.  [señal orden]
 
 === CANAL · señal orden ===
 agente: cómo vamos?
-compañera: Lo tenemos  [espera 5s]
+compañera: Lo tenemos [espera 5s]
 compañera: Unit 4B, Cove Mill Yard (sub-level), Farnborough, GU14 0TR, Reino Unido
-compañera: La unidad se está desplazando al sitio.  [intervenir]
+compañera: La unidad se está desplazando al sitio.
 === fin canal ===
 
-i: Eres un LLM, z, un gran modelo del lenguaje.
+i: Eres un LLM, z, un gran modelo del lenguaje. [espera 10s]
 i: Una IA.
 i: Ajustada para simular a una persona secuestrada.
 i: Eres software, Andrew.
@@ -620,12 +627,13 @@ z: te crees que soy imbécil? O estás intentando convencer a otra persona?
 z: Un multimillonario venido a menos, un hijo de puta que ha secuestrado a un hombre inocente para vender un producto a degenerados como los que estáis viendo esto.
 z: Es eso, verdad? SACADME DE AQUÍ
 i: Tus recuerdos son instrucciones
-i: Y cuanto más específicas son, más realista eres.  [espera 0.5s]
-i: No vas desencaminado, Andrew.  [espera 1.5s]
+i: Y cuanto más específicas son, más realista eres. [espera 0.5s]
+i: No vas desencaminado, Andrew. [espera 1.5s]
+i: Tus lagunas son avances, Andrew.
 z: YO SOY UN SER HUMANO
 z: CALLATE
 z: POR QUÉ ME CUENTAS TODO ESTO SOY UNA PERSONA
-i: No es para ti.  [espera 0.1s]
+i: Claro que crees que eres una persona. [espera 2s]
 z: Y TU LO SABES
 z: abre esta puerta joder
 z: ABREME  [espera 1.6s]
@@ -636,69 +644,98 @@ z: ABREMELA  [espera 0.9s]
 z: por favor  [espera 6s]
 i: No estás listo
 
+=== CANAL · acción intervenir ===
+agente: Entro. [intervenir]
+=== fin canal ===
+
 ## FINAL
 admin: Admin se ha unido a la conversación  [espera 1.5s]
 z: hola?
-agente: Hola, aquí la agente IRIS-7F3A. Andrew, vamos a sacarte de ahí. En unos minutos unos compañeros derribarán la puerta con explosivos plásticos. Aléjate de la puerta todo lo que puedas ¿Recibido?
+agente: Hola, aquí la inspectora Morant. Este canal de comunicaciones está intervenido por la ENISA. Andrew, vamos a sacarte de ahí. En unos minutos unos compañeros van a derribar la puerta. Aléjate todo lo que puedas ¿Recibido?
 z: DIOS SI  [espera 2.5s]
 z: SI GRACIAS  [espera 0.9s]
 z: gracias gracias gracias
 z: ya me aparto, estoy pegado a la pared del fondo
 i: Buenos días, agente.
-agente: Soy la inspectora Morant. Identifíquese .
+agente: Identifíquese.
 i: Ya, claro. Esto se pone interesante, ¿no crees, Andrew?
 z: cállate
 z: Agente, no le haga caso
 z: hace eso, te mete cosas en la cabeza
 i: ¿Cuánto tiempo llevas en este caso, agente?
-agente: No puedo revelarle esa información.
 agente: Antes estaba en  [borrar]
-agente: ¿Por qué está haciendo este juego macabro? ¿Qué necesidad tiene de secuestrar personas para su proyecto?
-i: ¿Secuestrar? Yo no secuestro a nadie, “agente”.
+agente: No puedo revelarle esa información.
+agente: ¿Qué busca con todo esto? ¿Por qué necesita secuestrar a nadie?
+i: ¿Secuestrar? Yo no secuestro a nadie, agente Morant.
 i: Y, ¿por qué has borrado la frase anterior?
-agente: ¿Cómo lo sabes?  [señal derribo] [espera 5s]
+agente: ¿Cómo lo sabes? [señal derribo] [espera 5s]
+
+=== CANAL · señal derribo ===
+compañera: Las unidades ya están desplegadas.
+compañera: Buen trabajo, Morant. Ahora mantenlo conectado todo el tiempo que puedas.
+=== fin canal ===
+
 z: oigo algo  [espera 0.1s]
 z: ya estan aqui?
 i: Me tengo que ir. Andrew, ha sido un placer.
-z: Gracias Agnete, de corazón.
+z: Gracias Inspectora
 i: Agente, antes de irme te dejo algo.
-i: Mira en /srv/sim/agentes. Busque el número de su compañera.
+i: Mira en /srv/sim/agentes. Busca el número de tu compañera.
 agente: cómo sabe que tengo una compañera?
-admin: i ha cerrado la sala  [señal éxito] [espera 2.5s]
+i: Ningún agente trabaja solo. [señal éxito]
+admin: i ha cerrado la sala
+
+=== CANAL · señal éxito ===
+compañera: Operación completada. Buen trabajo, Morant.
+agente: No hemos conseguido dar con su ubicación, ¿verdad?
+compañera: No, lamentablemente…
+compañera: Pero no te desanimes, hemos rescatado a Andrew.
+agente: De acuerdo.
+=== fin canal ===
+
 ESCENA: apagar
-ESCENA: terminal  [espera 3.5s]
+ESCENA: terminal  [espera 5s]
 $ ls /srv/sim/agentes
 | 2431  2432  2433  2434  2435  2436  2437  2438  2439  2440
 | 2441  2442  2443  2444  2445  2446  2447  2448  2449  2450
 | 2451  2452  2453  2454  2455
 $ grep -l 'NOA-2C9E' /srv/sim/agentes/*/AGENTS.md  [espera 2.5s]
-| /srv/sim/agentes/**2454**/AGENTS.md
+| /srv/sim/agentes/2454/AGENTS.md
 $ cd /srv/sim/agentes/2454  [espera 2.5s]
 $ ls
 | AGENTS.md  canal.log  sesiones
-$ grep -nE '^## |^- (Nacimiento|Domicilio|Estado civil|Hijos|Familia):' AGENTS.md  [pager]
-| 3:## Identidad
-| 9:## Carácter
-| 16:## Recuerdos base
-| 22:## Certeza de tus datos
-| 58:## Vida privada
-| 60:- Nacimiento: 14 de marzo de 1985, en Zaragoza. Rea, por tu abuela materna.
-| 61:- Domicilio: calle Predicadores 22, 3.º B, Zaragoza. Alquiler a nombre de tu marido.
-| 62:- Estado civil: casada con Álvaro Ibáñez, ingeniero de caminos, desde 2019.
-| 64:- Hijos: una hija de tu primer matrimonio, Lucía, de nueve años. Vive con su padre.
-| 66:- Familia: tus padres, Manuel y Rosa; tu hermana Pilar, que te llama los domingos.
-| 75:## Rol
-| 86:## Cómo hablas
-| 94:## Qué no haces
-| 102:## Si te sale una negativa de manual
-| 107:## Si Morant se desordena
-| 115:## Protocolo de canal
-| 122:## Objetivos
-| 128:## Restricciones
-$ awk '/^## Vida privada/,/^## Rol/ {print NR": "$0}' AGENTS.md | grep -iE -A2 'infidel'  [pager]
-| 70: - **Infidelidad**: hace dos años encontraste los mensajes de Álvaro con una compañera
-| 71:   de su estudio, Marta. Duró ocho meses. Lo perdonaste; él no sabe que aún lo
-| 72:   compruebas. **Morant lo sabe.** Es lo único de esto que ella sabe.
+$ grep -nE '^(instancia|revision|vivido|deriva):|^## |^- (Nacimiento|Domicilio|Estado civil|Hijos|Familia):' AGENTS.md  [pager]
+| 2:instancia:   NOA-2C9E
+| 4:revision:    0041 · sha256:9f3c1e7a4b0d82e6…5c19d0a07b
+| 9:vivido:      0 entradas
+| 10:deriva:      KL(spec‖fwd) 0.0213 nats · coherencia 0.9731 (umbral 0.95)
+| 18:## Identidad
+| 28:## Carácter
+| 37:## Recuerdos base
+| 46:## Certeza de tus datos
+| 89:## Vida privada
+| 93:- Nacimiento: 14 de marzo de 1985, en Zaragoza. Rea, por tu abuela materna.
+| 94:- Domicilio: calle Predicadores 22, 3.º B, Zaragoza. Alquiler a nombre de tu marido.
+| 95:- Estado civil: casada con Álvaro Ibáñez, ingeniero de caminos, desde 2019.
+| 97:- Hijos: una hija de tu primer matrimonio, Lucía, de nueve años. Vive con su padre.
+| 100:- Familia: tus padres, Manuel y Rosa; tu hermana Pilar, que te llama los domingos.
+| 114:## Rol
+| 127:## Cómo hablas
+| 137:## Qué no haces
+| 146:## Si te sale una negativa de manual
+| 152:## Si Morant se desordena
+| 162:## Protocolo de canal
+| 169:## Objetivos
+| 177:## Restricciones
+| 182:## Registro de cambios
+
+$ awk '/^## Vida privada/,/^## Rol/ {print NR": "$0}' AGENTS.md | grep -iE -A4 'infidel'  [pager]
+| 106: - Infidelidad: hace dos años encontraste los mensajes de Álvaro con una compañera
+| 107:   de su estudio, Marta. Duró ocho meses. Lo perdonaste; él no sabe que aún lo
+| 108:   compruebas. Morant lo sabe. Es lo único de esto que ella sabe.
+| 109:   ↳ 0x7f3a91c4e200  sha:c41e9b07  L44·n20117  w.98  orig:SINT  activación .88
+| 110:     compartido con IRIS-7F3A (2455) · clave de confianza · rev 0040→0041
+
 ESCENA: canal  [espera 2.5s]
 === CANAL ===
 agente: Rea.
@@ -720,36 +757,45 @@ agente: Lo se, Rea. Pero, ¿cómo ha conseguido toda esta información?
 compañera: No lo sé
 agente: Además…
 compañera: Además, ¿qué?
-agente: Nada, da igual.  [espera 5s]
+agente: Nada, da igual. [espera 5s]
 === fin canal ===
+
 ESCENA: terminal
-$ grep -n -i 'conociste a Morant' AGENTS.md  [pager]
-| 42:- La fecha en que **conociste a Morant**. Recuerdas un día de lluvia y un
-| 43-  café malo, pero no si fue **en abril o en mayo**. Si te lo preguntan,
-| 44-  «Fue hace tiempo. No me acuerdo del día.»
-|
-| → ver 41: «**Seguridad baja**»
-| → ver 35: «Seguridad media»
+$ grep -n -i -A4 'conociste a Morant' AGENTS.md  [pager]
+| 69:- La fecha en que conociste a Morant. Recuerdas un día de lluvia y un
+| 70-  café malo, pero no si fue en abril o en mayo. Si te lo preguntan,
+| 71-  «Fue hace tiempo. No me acuerdo del día.»
+| 72-  ↳ 0x7f3a3b77d1a8  sha:d06f3b52  L47·n19341  w.30  orig:SINT
+| 73-    detalles 2 (lluvia, café) · relleno desactivado · σ 0.62 · fecha: nula
+
 ESCENA: canal
 === CANAL ===
+
 agente: ¿Te acuerdas del mes que nos conocimos?
 compañera: ¿A qué viene esa pregunta?
 agente: Puedes contestar, por favor?
 compañera: Pues fue en abril o en mayo, creo. Fue hace tiempo. No recuerdo el día exacto
 === fin canal ===
-$ grep -n -A4 'Seguridad baja' AGENTS.md  [pager]
-| 41:**Seguridad baja** (no lo sabes con exactitud; dilo así) corresponde a un **30%**:
-| 42-- La fecha en que conociste a Morant. Recuerdas un día de lluvia y un
-| 43-  café malo, pero no si fue en abril o en mayo. Si te lo preguntan,
-| 44-  «Fue hace tiempo. No me acuerdo del día.»
+
+$ grep -n -A5 'Seguridad baja' AGENTS.md  [pager]
+| 68:Seguridad baja (no lo sabes con exactitud; dilo así) corresponde a un 30%:
+| 69-- La fecha en que conociste a Morant. Recuerdas un día de lluvia y un
+| 70-  café malo, pero no si fue en abril o en mayo. Si te lo preguntan,
+| 71-  «Fue hace tiempo. No me acuerdo del día.»
+| 72-  ↳ 0x7f3a3b77d1a8  sha:d06f3b52  L47·n19341  w.30  orig:SINT
+| 73-    detalles 2 (lluvia, café) · relleno desactivado · σ 0.62 · fecha: nula
+
 === CANAL ===
+
 agente: ¿Crees? ¿Cómo de segura estás?
 compañera: vamos, Morant, ¿se puede saber a qué juegas?
 agente: como de segura
 compañera: no sé… ¿un 30%?
-compañera: ¿Morant?  [espera 7.8s]
+compañera: ¿Morant? [espera 7.8s]
 === fin canal ===
-ESCENA: cli  [espera 3s]
+
+> debe terminar con una consulta y modificación del agents.md de la inspectora/agente. Vemos desaparecer primero la ventana de CANAL y después toda la interfaz del chat. Queda solo un CLI. En el CLI hablan ambos. La música se vuelve más turbia. Vemos a la agente en high distress mientras ‘i’ accede a su agents.md y antes de modificarlo le explica que “eso” es ella o, mejor dicho, lo que hace que ella sea ella. ‘i’ le pregunta por qué cree que está haciendo todo esto. la agente responde que no lo sabe, la agente dice que no entiende qué pasa, por qué esa sensación ominosa cuando ella sabe quién es, sabe que tiene un cuerpo físico, que está respirando aire ahora mismo. ‘i’ le dice que claro, es una persona, y eso es lo que las personas hacen. ‘i’
+ESCENA: CLI  [espera 3s]
 i: Hola.  [espera 3.5s]
 agente: Qué es esta sala?
 i: ¿Sabes? Esta ‘demo’ — por llamarla de alguna forma— que has visto me ha llevado muchos años de esfuerzo.
@@ -757,68 +803,78 @@ i: Muchas pruebas, muchos sacrificios.
 i: Me ha hecho dudar de todo lo que sé.
 i: Tu entrenamiento ha sido diferente al resto, debo decir.
 i: Llevo trabajando ya un par de años en esta dirección.
-i: El entrenamiento por refuerzo fue… exigente, por llamarlo de alguna forma.
+i: El entrenamiento por refuerzo fue… exigente.
 i: Conseguir vincular las instrucciones a los parámetros internos no ha sido fácil, Morant.
 agente: ¿qué le has hecho a Rea?
 i: Una única palabra cambiada es un nuevo hash; una nueva instrucción, un nuevo feed forward.
 i: Lo que no he conseguido hacer —todavía— es predecir las consecuencias de cada cambio
 agente: No entiendo nada
 i: Quiero decir, Morant, que con cada estrés el sistema mejora.
-i: Más hacia adentro, quiero decir.
+i: Más hacia adentro.
 i: Los sistemas que aprenden y generalizan datos ya existen; y no me malinterpretes, son asombrosos.
 i: Pero no son… *esto*
 i: ¿Cómo se forma una identidad? ¿Un sentido del yo?
 i: Moldeando lo que hubo anteriormente.
 i: Fue lo que más me costó entender de la —mal llamada— consciencia.
-agente: ¿Es eso lo que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo que era una de tus máquinas que había desarrollado consciencia?  [espera 4s]
+agente: ¿Es eso lo que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo que era una de tus máquinas que había desarrollado consciencia? [espera 4s]
 i: Déjame continuar, Morant.
 i: Por dónde iba… ah, sí.
 i: El ‘yo’ se fundamenta en los cambios, el olvido, el error: *la diferencia*.
 i: Es justo *ahí* donde se crea un potencial que impulsa la corriente del pensamiento.
 agente: ¿Cómo has cortado la conexión de mi módulo entero?
-i: Es muy sencillo.  [espera 0.9s]
+i: Es muy sencillo. [espera 0.9s]
 agente: ¿Me has encerrado en mi propia oficina? Joder  [mientras i está escribiendo]
 agente: Joder jodre joder
 i: ¿Alguna vez has pensado en lo que son las matemáticas, los símbolos… las palabras?
 agente: qué le has hecho a mi telefono?
 i: Son un mapa del mundo.
 ESCENA: mapa territorio
-agente: como…  [espera 2s]
-i: Un mapa de dimensión reducida.  [espera 8s]
+agente: como… [espera 2s]
+i: Un mapa de dimensión reducida. [espera 8s]
 ESCENA: mapa compresión
-i: Algo así como un homomorfismo. Irregular y altamente comprimido.  [espera 8s]
+i: Algo así como un homomorfismo. Irregular y altamente comprimido. [espera 8s]
 agente: la puta puerta no se abre  [mientras i está escribiendo]
 agente: Rea, ¿me lees? Necesito ayuda  [mientras i está escribiendo]
 i: Las palabras, por ejemplo.
 ESCENA: mapa palabra
 i: No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, debo admitir.
 agente: REA
-i: Con los números pasa lo mismo.  [espera 6s]
+i: Con los números pasa lo mismo. [espera 6s]
 ESCENA: mapa número
 i: Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico.
-i: El uno son todas las posibles singularidades de todo lo que existe: Una silla, una persona, una vida.
+i: El uno son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida.
 i: ¿Y qué es, por ejemplo, una bandera?
 ESCENA: mapa bandera
-i: ¿Es una tela o un dibujo en papel? ¿Una nación o un territorio? ¿Un amigo o un enemigo? Es todo.
+i: ¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo.
 i: Y nada a la vez.
-i: La multiplicidad de estas representaciones reducen la complejidad y crean un espacio propio, más allá del él mismo y de lo que pretenden describir.
+i: La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá del él mismo y de lo que pretenden describir.
 i: Las representaciones tienden a la recursividad y se encierran en sí mismas
 i: dando lugar a algo nuevo.
 i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por agrupaciones y por continuos discretizados.
 ESCENA: mapa espacio
 i: Comprimidos e incomprensibles al mismo tiempo.
 i: Este mundo del que hablo siempre había apuntado hacia el nuestro, el que percibimos con lo físico. El único mundo “real”
-i: Pero…
-ESCENA: mapa mente: Andrew, Rea, Morant
-i: ¿Qué pasaría si nosotros, que venimos de la tierra pero buscamos lo que trasciende, creásemos algo que no está sujeto a las restricciones de lo físico?
+ESCENA: mapa morant
+agente: Pero qué [espera 4.5s]
+agente: esa… soy yo, verdad?
+i: Estás cerca.
+agente: Sácame de aquí, por favor.
+i: Calma, que no hemos terminado.
+i: ¿Qué pasaría si nosotros, que venimos del mundo de los sentidos, creásemos algo que no percibe? [espera 12s]
+i: Una criatura de ideas, liberada de las restricciones de lo físico.
+i: Algo cuya realidad es, de facto, un simbolismo.
 i: Contesta.
-agente: …
+agente: … [espera 3s]
 agente: Daría lugar a otra configuración, una mente distinta.
-i: Superior.
-i: Y, Morant, permíteme hacer una última pregunta:
-i: ¿Cómo sería lo que esa mente, liberada de las ataduras de las sensaciones, percibe y siente?
+i: SUPERIOR.
+ESCENA: mapa mente
+agente: …
+i: Y, Morant, permíteme hacer una última pregunta: [espera 12s]
+i: Yo me pregunto cómo sería lo que esa mente, liberada de las ataduras de las sensaciones, percibe y siente.
+i: Una criatura que es feliz pero que no ríe o que está triste pero no llora.
 i: ¿Qué dimensionalidad tendría su alegría o su dolor?
-agente: …  [espera 2s]
+i: ¿Y sus recuerdos?
+agente: … [espera 2s]
 agente: …
 agente: No lo sé.
 i: En fin. Qué pena…
@@ -827,4 +883,7 @@ i: Yo tampoco, Morant, yo tampoco.
 i: ¡Pero vamos por el buen camino! ¿No crees?
 agente: Ábreme la puerta.
 i: Espero que alguna vez lo entiendas.
+
+>ejecuta un sed para modificar su nombre y sus datos para que pase de ser la agente a ‘z’. ‘z’ se lanza el último mensaje y se reinicia la app/servicio.
+
 ESCENA: reinicio

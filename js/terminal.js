@@ -38,6 +38,7 @@ import {
   eraseText,
   getRunId,
   later,
+  leadTime,
   messageWait,
   schedule,
   typeText,
@@ -73,7 +74,7 @@ export function tvOn() {
 }
 
 export function resetScreen() {
-  document.body.classList.remove('blackout', 'screen-dark', 'relay', 'isolated');
+  document.body.classList.remove('blackout', 'screen-dark', 'relay', 'isolated', 'cli-session');
   dom.screenEl.classList.remove('tv-off', 'tv-on');
   closeTerminal();
   updateDocumentTitle();
@@ -256,7 +257,7 @@ export function playCliLine(step, done) {
       const typing = dom.termLog.querySelector(`.cli-typing[data-sender="${step.sender}"]`);
       if (typing) typing.remove();
       cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
-      window.Sound.message(step.sender);
+      window.Sound.cli(step.sender);
       done();
     }, wait);
     return;
@@ -278,12 +279,12 @@ export function playCliLine(step, done) {
     }
     schedule(() => {
       line.classList.add('entered');
-      window.Sound.message('agent');
+      window.Sound.cli('agent');
       dom.termLog.querySelectorAll('.cli-typing').forEach(t => dom.termLog.appendChild(t));
       dom.termLog.scrollTop = dom.termLog.scrollHeight;
       done();
     }, DRAFT_SEND);
-  }), Math.min(messageWait(step) * TYPING_START, 1200));
+  }), leadTime(step));
 }
 
 // ---- Singularity absorption (character or word-grouped for smooth 60fps) ---

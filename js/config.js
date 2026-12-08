@@ -3,7 +3,9 @@
 // ---------------------------------------------------------------------------
 
 export const UI_ES = {
-  language: 'Versión',
+  language: 'Idioma',
+  story: 'Historia',
+  pending: 'Próximamente',
   loginTitle: 'Conexión entrante',
   credit: ['Inspirado en ', 'The Difference', ', de qntm'],
   reply: 'Responde a z…',
@@ -25,13 +27,13 @@ export const UI_ES = {
 };
 
 export const LANGS = {
-  es: {
+  original_es: {
     htmlLang: 'es',
-    file: 'chats_es_adaptacion.json',
+    file: 'chats_original_es.json',
     title: 'FreeMe',
-    users: ['jvicehan', 'bleepening', 'user11344', 'pimpimq', 'flickspirals',
-            'yottagod', 'hazygun', 'aredshadow', 'i'],
-    ui: UI_ES,
+    users: ['jvicehan', 'bleepening', 'flickspirals', 'pimpimq', 'yottagod',
+            'surpr', 'hazygun', 'aredshadow', 'i'],
+    ui: { ...UI_ES, credit: ['', 'The Difference', ', de qntm'] },
   },
   en: {
     htmlLang: 'en',
@@ -40,7 +42,9 @@ export const LANGS = {
     users: ['jvicehan', 'bleepening', 'flickspirals', 'pimpimq', 'yottagod',
             'surpr', 'hazygun', 'aredshadow', 'i'],
     ui: {
-      language: 'Version',
+      language: 'Language',
+      story: 'Story',
+      pending: 'Coming soon',
       loginTitle: 'Incoming connection',
       credit: ['', 'The Difference', ', by qntm'],
       reply: 'Reply to z…',
@@ -71,7 +75,9 @@ export const LANGS = {
       loginTitle: 'Tráfico interceptado',
       hold: 'Mantén pulsado para entrar como admin',
       granted: 'Acceso concedido',
-      signedOn: 'admin conectado · invisible',
+      captchaLabel: 'No soy un robot',
+      captchaBrand: 'verify',
+      signedOn: 'conexión establecida',
       closed: 'Conexión cerrada',
       retracted: 'mensaje eliminado',
       pagerHint: 'q o clic · salir',
@@ -108,14 +114,17 @@ export const LANGS = {
       lockedText: 'El contenido de esta sala fue eliminado por el host.',
       corrupt: 'Registro dañado · datos corruptos',
       corruptEnd: 'fin del fragmento legible',
-      channelActions: 'Comandos del canal',
-      cmdContactFamily: 'contactar familia',
-      cmdContactFamilyLabel: 'Contactar a la familia de z',
-      cmdIntervene: 'intervenir',
-      cmdInterveneLabel: 'Intervenir en la sala ahora',
     },
   },
 };
+
+export const STORIES = {
+  Original: { es: 'original_es', en: 'en' },
+  Conceptual: { es: 'inv', en: null },
+};
+
+// Blueprint for the upcoming English edition of Conceptual
+export const CONCEPTUAL_EN_BLUEPRINT = 'guion/conceptual_en.blueprint.json';
 
 export const DEFAULT_LANG = 'en';
 export const STORAGE_KEY = 'the-difference';
@@ -133,6 +142,8 @@ export const TYPING_MIN = 500;       // waits shorter than this (ms) get no typi
 export const TYPING_START = 0.3;     // fraction of the wait before the indicator appears
 export const INTERRUPT_HOLD = 1100;  // ms an interrupted typer keeps typing before stopping
 export const INTERRUPT_QUIET = 1300; // ms of silence before it starts typing again
+export const NEXT_CHAT_MIN = 1000;  // random wait (ms) between a chat ending and the next one arriving
+export const NEXT_CHAT_MAX = 10000;
 export const SCROLL_SLACK = 80;      // px from the bottom that still count as "at the bottom"
 export const TEAM_LEAD = 1500;       // ms before the team reacts to a trigger
 export const DRAFT_CHAR = 55;        // mean ms per character the agent types (channel and finale)
@@ -149,7 +160,7 @@ export const ENDING_STEP = 1800;     // ms between the lines of the ending scree
 export const HOLD_MS = 1400;         // how long the agent holds to slip in as admin
 export const TOAST_MS = 7000;        // how long the new-conversation notice stays up
 export const MAP_OPEN_MS = 1600;     // how long the CLI takes to shrink into its strip
-export const ABSORB_MS = 3400;       // how long the singularity feeds on the CLI text
+export const ABSORB_MS = 4600;       // how long the mind takes the CLI text before it implodes
 
 // Evidence markup inside a message: {{key|text}} (Unicode-safe keys)
 export const EVIDENCE_RE = /\{\{([\p{L}\p{N}_-]+)\|([^}]*)\}\}/gu;

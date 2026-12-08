@@ -93,36 +93,35 @@
         <button type="submit" id="composer-send" class="composer-send" disabled>Enviar</button>
       </form>
     </div>
+  </div>
 
-    <!-- Investigation version: the agent's own tool, floating over the site -->
-    <section id="team-window" class="fw" aria-label="Canal seguro" hidden>
-      <header class="fw-bar">
-        <span class="fw-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="fw-title">secure-relay</span>
-        <span id="team-sub" class="fw-sub" tabindex="0"></span>
-        <span id="fw-badge" class="fw-badge"></span>
-        <button type="button" id="fw-min" class="fw-min" aria-expanded="true" aria-controls="fw-body" aria-label="Minimizar"></button>
-      </header>
-      <div id="fw-body" class="fw-body">
-        <div class="fw-tabs" role="tablist">
-          <button type="button" role="tab" id="tab-team" class="fw-tab" aria-selected="true" aria-controls="team-pane" data-tab="team">Canal <span class="fw-count"></span></button>
-          <button type="button" role="tab" id="tab-dossier" class="fw-tab" aria-selected="false" aria-controls="dossier-pane" data-tab="dossier" tabindex="-1">Expediente <span class="fw-count"></span></button>
-          <span id="dossier-file" class="fw-file"></span>
-        </div>
-        <div id="team-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-team">
-          <div id="team-log" class="team-log" role="log" aria-live="polite" tabindex="0"></div>
-          <div id="team-actions" class="fw-actions" role="group" aria-label="Comandos del canal" hidden></div>
-          <div class="fw-input" aria-hidden="true">
-            <span id="fw-prompt" class="fw-prompt"></span><span id="team-draft" class="fw-draft"></span><span class="fw-caret"></span>
-          </div>
-        </div>
-        <div id="dossier-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-dossier" hidden>
-          <ol id="dossier-list" class="dossier-list"></ol>
-          <div id="dossier-detail" class="dossier-detail" hidden></div>
+  <!-- Investigation version: the agent's own tool, floating over the site -->
+  <section id="team-window" class="fw" aria-label="Canal seguro" hidden>
+    <header class="fw-bar">
+      <span class="fw-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="fw-title">secure-relay</span>
+      <span id="team-sub" class="fw-sub" tabindex="0"></span>
+      <span id="fw-badge" class="fw-badge"></span>
+      <button type="button" id="fw-min" class="fw-min" aria-expanded="true" aria-controls="fw-body" aria-label="Minimizar"></button>
+    </header>
+    <div id="fw-body" class="fw-body">
+      <div class="fw-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-team" class="fw-tab" aria-selected="true" aria-controls="team-pane" data-tab="team">Canal <span class="fw-count"></span></button>
+        <button type="button" role="tab" id="tab-dossier" class="fw-tab" aria-selected="false" aria-controls="dossier-pane" data-tab="dossier" tabindex="-1">Expediente <span class="fw-count"></span></button>
+        <span id="dossier-file" class="fw-file"></span>
+      </div>
+      <div id="team-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-team">
+        <div id="team-log" class="team-log" role="log" aria-live="polite" tabindex="0"></div>
+        <div class="fw-input" aria-hidden="true">
+          <span id="fw-prompt" class="fw-prompt"></span><span id="team-draft" class="fw-draft"></span><span class="fw-caret"></span>
         </div>
       </div>
-    </section>
-  </div>
+      <div id="dossier-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-dossier" hidden>
+        <ol id="dossier-list" class="dossier-list"></ol>
+        <div id="dossier-detail" class="dossier-detail" hidden></div>
+      </div>
+    </div>
+  </section>
 
   <!-- Investigation version, after the finale: the agent's own terminal,
        on the black screen. Filled by script.js. -->
@@ -136,31 +135,58 @@
        investigation version, holds to slip in as admin). Cloned into
        #chat-messages by script.js, which also fills in the texts. -->
   <template id="login-template">
-    <div class="login-container awaiting">
-      <select id="language-select" aria-label="Versión">
-        <option value="en" lang="en">English · original</option>
-        <option value="es" lang="es">Español · adaptación</option>
-        <option value="inv" lang="es">Español · investigación</option>
-      </select>
-      <h1 class="login-brand"></h1>
-      <p class="login-credit"></p>
-      <div class="login-head">
-        <span class="login-signal" aria-hidden="true"></span>
-        <h2 class="login-title"></h2>
-        <time class="login-clock"></time>
+    <div class="login-screen">
+      <header class="login-top">
+        <h1 class="login-brand"></h1>
+        <p class="login-credit"></p>
+      </header>
+      <div class="login-toolbar">
+        <div class="login-selection">
+          <div id="story-select" class="login-segmented" role="group">
+            <button type="button" class="login-option" data-story="Original">Original</button>
+            <button type="button" class="login-option" data-story="Conceptual">Conceptual</button>
+          </div>
+          <div id="language-select" class="login-segmented" role="group"></div>
+        </div>
       </div>
-      <div class="login-thread" role="log" aria-live="polite"></div>
-      <form id="login-form" class="login-action login-reply" hidden>
-        <input type="text" id="login-input" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
-        <button type="submit" class="login-send" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>
-        </button>
-      </form>
-      <div class="login-action login-hold-wrap" hidden>
-        <button type="button" id="login-hold" class="login-hold">
-          <span class="login-hold-fill" aria-hidden="true"></span>
-          <span class="login-hold-code" aria-hidden="true"><span class="login-hold-locked"></span><span class="login-hold-noise"></span><span class="login-hold-cursor"></span></span>
-        </button>
+      <div class="login-stage">
+        <div class="login-container awaiting">
+          <div class="login-head">
+            <span class="login-signal" aria-hidden="true"></span>
+            <h2 class="login-title"></h2>
+          </div>
+          <div class="login-thread" role="log" aria-live="polite"></div>
+          <form id="login-form" class="login-action login-reply" hidden>
+            <input type="text" id="login-input" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+            <button type="submit" class="login-send" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+          <div class="login-action login-hold-wrap" hidden>
+            <button type="button" id="login-hold" class="login-hold">
+              <span class="login-hold-fill" aria-hidden="true"></span>
+              <span class="login-hold-code" aria-hidden="true"><span class="login-hold-locked"></span><span class="login-hold-noise"></span><span class="login-hold-cursor"></span></span>
+            </button>
+          </div>
+          <div id="login-captcha" class="login-captcha" hidden>
+            <button type="button" id="captcha-check" class="captcha-check" role="checkbox" aria-checked="false">
+              <span class="captcha-box" aria-hidden="true">
+                <span class="captcha-spinner"></span>
+                <svg class="captcha-tick" viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              </span>
+              <span class="captcha-label"></span>
+            </button>
+            <div class="captcha-badge" aria-hidden="true">
+              <svg class="captcha-logo" viewBox="0 0 24 24" focusable="false">
+                <path d="M12 4a8 8 0 0 1 6.9 4"/>
+                <path d="M19 4v4h-4"/>
+                <path d="M12 20a8 8 0 0 1-6.9-4"/>
+                <path d="M5 20v-4h4"/>
+              </svg>
+              <span class="captcha-brand"></span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </template>

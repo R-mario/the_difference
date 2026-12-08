@@ -19,6 +19,7 @@
 // switched off separately; the choice is remembered in this browser.
 //
 // script.js calls: Sound.message(sender), Sound.sent(), Sound.team(sender),
+// Sound.cli(sender),
 // Sound.evidence(), Sound.unlock(), Sound.denied(), Sound.tvOff(), Sound.tvOn(),
 // Sound.collapse(seconds).
 
@@ -553,6 +554,18 @@
       tone(t, 520, { gain: 0.04, decay: 0.14, glideTo: 780, verb: 0.15 });
     },
 
+    // A line in i's bare CLI session (i and the agent): low and muted,
+    // like a key pressed far down in the dark. A fifth apart, in the drone
+    cli(sender) {
+      if (!fxReady('cli')) return;
+      const t = ctx.currentTime + 0.01;
+      const note = sender === 'agent' ? 45 : 50;
+      const freq = mtof(note);
+      noiseBurst(t, { freq: 240, q: 1.2, gain: 0.018, decay: 0.035 });
+      tone(t, freq, { gain: 0.07, attack: 0.012, decay: 0.75, glideTo: freq * 0.985, glideTime: 0.5,
+                      partials: [[1, 1], [2, 0.16], [3, 0.04]], verb: 0.35 });
+    },
+
     // A line in the secure team channel: a dry terminal tick
     team(sender) {
       if (!fxReady('team')) return;
@@ -588,18 +601,181 @@
       tone(t + 0.38, 62, { gain: 0.09, attack: 0.008, decay: 0.45, verb: 0.2 });
     },
 
-    // The singularity swallowing the screen: a low swell that rises while it
-    // feeds for `seconds`, then the implosion: a whine that falls and a thump
+    // The singularity: an accretion disk, a machine that pulls. For
+    // `seconds` it feeds: rings of noise orbit the listener faster and
+    // faster, a low engine grinds up underneath and the words fall in, each
+    // a small voice dragged down in pitch as it goes. Then it folds (the
+    // whole disk dives into it and is cut off) and implodes: a deep blow and
+    // a shock front. Timed with mapa.js (singularity): the fold takes
+    // IMPLODE * 0.3 = 0.36 s after the feeding, then the flash.
     collapse(seconds = 3) {
       if (!fxReady('collapse')) return;
-      const t = ctx.currentTime + 0.01;
-      tone(t, 38, { type: 'triangle', gain: 0.07, attack: seconds, decay: 0.25,
-                    glideTo: 96, glideTime: seconds, partials: [[1, 1], [1.5, 0.35], [2.02, 0.2]], verb: 0.3 });
-      noiseBurst(t + seconds * 0.4, { freq: 260, q: 0.4, gain: 0.03, decay: seconds * 0.6 });
-      const end = t + seconds;
-      tone(end, 5200, { gain: 0.012, attack: 0.01, decay: 0.5, glideTo: 180, glideTime: 0.48, verb: 0.2 });
-      noiseBurst(end + 0.32, { freq: 700, q: 0.5, gain: 0.06, decay: 0.4 });
-      tone(end + 0.34, 46, { gain: 0.12, attack: 0.006, decay: 1.4, verb: 0.5 });
+      const F = Math.max(0.5, seconds);
+      const t = ctx.currentTime + 0.02;
+      const end = t + F;
+      const fold = end + 0.36;
+      const stop = fold + 0.1;
+      const nodes = [];
+      const keep = node => { nodes.push(node); return node; };
+
+      // everything but the blast goes through here, and is sucked shut
+      const body = keep(gainNode(1, fx.dry, keep(gainNode(0.4, fx.wet))));
+      body.gain.setValueAtTime(1, end);
+      body.gain.exponentialRampToValueAtTime(0.0001, fold);
+
+      // an orbit: an LFO that goes round faster and faster
+      const orbit = (from, to) => {
+        const lfo = keep(ctx.createOscillator());
+        lfo.frequency.setValueAtTime(from, t);
+        lfo.frequency.exponentialRampToValueAtTime(to, end);
+        lfo.frequency.exponentialRampToValueAtTime(to * 4, fold);
+        lfo.start(t);
+        lfo.stop(stop);
+        return lfo;
+      };
+      const panner = target => {
+        if (!ctx.createStereoPanner) return target;
+        const node = ctx.createStereoPanner();
+        node.connect(target);
+        return node;
+      };
+
+      // the disk: two rings of noise through a resonant band, swinging
+      // round the head, louder and brighter on the near side
+      [
+        { spin: [0.3, 3.2], band: [480, 150], q: 3, gain: 0.07, width: 0.9 },
+        { spin: [0.6, 7.5], band: [1400, 380], q: 5, gain: 0.05, width: 0.65 },
+      ].forEach(ring => {
+        const lfo = orbit(ring.spin[0], ring.spin[1]);
+        const src = keep(ctx.createBufferSource());
+        src.buffer = noise;
+        src.loop = true;
+        const band = keep(ctx.createBiquadFilter());
+        band.type = 'bandpass';
+        band.Q.value = ring.q;
+        band.frequency.setValueAtTime(ring.band[0], t);
+        band.frequency.exponentialRampToValueAtTime(ring.band[1], end);
+        band.frequency.exponentialRampToValueAtTime(ring.band[1] * 0.5, fold);
+        lfo.connect(keep(gainNode(ring.band[1] * 0.3, band.frequency)));
+        const env = keep(ctx.createGain());
+        env.gain.setValueAtTime(0, t);
+        env.gain.linearRampToValueAtTime(ring.gain, end);
+        const near = keep(gainNode(1));
+        lfo.connect(keep(gainNode(0.45, near.gain)));
+        const pan = keep(panner(body));
+        if (pan.pan) lfo.connect(keep(gainNode(ring.width, pan.pan)));
+        src.connect(band);
+        band.connect(env);
+        env.connect(near);
+        near.connect(pan);
+        src.start(t, rand(0, 3));
+        src.stop(stop);
+      });
+
+      // the engine: a low saw cluster, grinding with the inner orbit, its
+      // filter opening as it spins up and its pitch dragged down
+      const grindRate = orbit(0.9, 12);
+      const engineFilter = keep(ctx.createBiquadFilter());
+      engineFilter.type = 'lowpass';
+      engineFilter.Q.value = 7;
+      engineFilter.frequency.setValueAtTime(90, t);
+      engineFilter.frequency.exponentialRampToValueAtTime(620, end);
+      engineFilter.frequency.exponentialRampToValueAtTime(70, fold);
+      const grind = keep(gainNode(1));
+      grindRate.connect(keep(gainNode(0.5, grind.gain)));
+      const engine = keep(ctx.createGain());
+      engine.gain.setValueAtTime(0, t);
+      engine.gain.linearRampToValueAtTime(0.035, end);
+      engineFilter.connect(grind);
+      grind.connect(engine);
+      engine.connect(body);
+      [[26, -9], [26, 9], [27, 0], [33, -4], [38, 5]].forEach(([note, detune]) => {
+        const osc = keep(ctx.createOscillator());
+        osc.type = 'sawtooth';
+        osc.detune.value = detune;
+        osc.frequency.setValueAtTime(mtof(note), t);
+        osc.frequency.exponentialRampToValueAtTime(mtof(note - 4), end);
+        osc.frequency.exponentialRampToValueAtTime(mtof(note - 28), fold);
+        osc.connect(engineFilter);
+        osc.start(t);
+        osc.stop(stop);
+      });
+
+      // gravity: a sub that swells and sinks
+      const sub = keep(ctx.createOscillator());
+      sub.frequency.setValueAtTime(36, t);
+      sub.frequency.exponentialRampToValueAtTime(27, end);
+      const subGain = keep(ctx.createGain());
+      subGain.gain.setValueAtTime(0, t);
+      subGain.gain.linearRampToValueAtTime(0.09, end);
+      sub.connect(subGain);
+      subGain.connect(body);
+      sub.start(t);
+      sub.stop(stop);
+
+      // the words falling in: syllables (a buzz through two vowel formants)
+      // and whispers (noise through them), thrown in from the sides and
+      // dragged down. More, shorter and steeper as the pull grows
+      const VOWELS = [[800, 1200], [400, 2000], [450, 800], [300, 2300], [350, 750]];
+      const count = Math.round(12 + F * 10);
+      for (let k = 0; k < count; k++) {
+        const p = Math.pow(Math.random(), 0.65);
+        const at = t + 0.1 + p * (F - 0.25);
+        const len = rand(0.16, 0.34) * (1 - p * 0.45);
+        const drop = rand(0.25, 0.5) * (1 - p * 0.5);
+        const whisper = Math.random() < 0.4;
+        const peak = (whisper ? 0.05 : 0.012) * (0.55 + p * 0.6);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, at);
+        env.gain.exponentialRampToValueAtTime(peak, at + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, at + len);
+        const pan = panner(body);
+        if (pan.pan) {
+          pan.pan.setValueAtTime(rand(0.5, 1) * (Math.random() < 0.5 ? -1 : 1), at);
+          pan.pan.linearRampToValueAtTime(0, at + len);
+        }
+        env.connect(pan);
+        const parts = pan === body ? [env] : [env, pan];
+        const bands = [];
+        VOWELS[Math.floor(Math.random() * VOWELS.length)].forEach((formant, i) => {
+          const band = ctx.createBiquadFilter();
+          band.type = 'bandpass';
+          band.Q.value = whisper ? 6 : 9;
+          band.frequency.setValueAtTime(formant, at);
+          band.frequency.exponentialRampToValueAtTime(formant * drop, at + len);
+          band.connect(i ? gainNode(0.6, env) : env);
+          bands.push(band);
+        });
+        let src;
+        if (whisper) {
+          src = ctx.createBufferSource();
+          src.buffer = noise;
+          src.start(at, rand(0, 3));
+        } else {
+          src = ctx.createOscillator();
+          src.type = 'sawtooth';
+          const pitch = rand(110, 240);
+          src.frequency.setValueAtTime(pitch, at);
+          src.frequency.exponentialRampToValueAtTime(pitch * drop, at + len);
+          src.start(at);
+        }
+        src.stop(at + len + 0.05);
+        bands.forEach(band => src.connect(band));
+        src.onended = () => parts.concat(bands).forEach(node => node.disconnect());
+      }
+
+      // the implosion: a breath of nothing, then a deep blow and the shock
+      const blast = fold + 0.07;
+      tone(blast, 72, { gain: 0.17, attack: 0.005, decay: 2.8, glideTo: 24, glideTime: 1.4,
+                        partials: [[1, 1], [1.5, 0.3], [2, 0.18]], verb: 0.7 });
+      noiseBurst(blast, { freq: 1100, q: 0.4, gain: 0.07, decay: 0.7 });
+      noiseBurst(blast + 0.04, { freq: 180, q: 0.5, gain: 0.08, decay: 1.8 });
+
+      setTimeout(() => {
+        nodes.forEach(node => {
+          try { node.disconnect(); } catch (e) { /* already gone */ }
+        });
+      }, (stop - ctx.currentTime + 0.5) * 1000);
     },
 
     // ...and switching back on: static, then the whine

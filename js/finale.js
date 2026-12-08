@@ -33,11 +33,12 @@ import {
 import {
   appendTeamMessage,
   clearDraft,
-  renderTeamActions,
+  fireTrigger,
   setMinimized,
   setTab,
   showTeamChannel,
   showTeamTyping,
+  teamClock,
 } from './team.js';
 import {
   cliLine,
@@ -52,8 +53,10 @@ import {
   tvOff,
   tvOn,
 } from './terminal.js';
+import { onMessageShown } from './dossier.js';
 import {
   eraseText,
+  leadTime,
   messageWait,
   readingTime,
   schedule,
@@ -77,8 +80,10 @@ export function maybeStartFinale() {
   if (!state.run || !state.run.awaitingFinale) return;
   const ordered = state.story.team.some(s => s.messages.some(m => m.action === 'intervene'));
   if (ordered && !langProgress().intervened) {
-    if (state.canIntervene) showTeamChannel();
-    return;
+    const p = langProgress();
+    p.intervened = true;
+    saveState();
+    fireTrigger('action:intervenir', teamClock(), false, 0);
   }
   state.run.awaitingFinale = false;
   const steps = state.story.chats[state.run.chatIndex].finale;
@@ -87,7 +92,6 @@ export function maybeStartFinale() {
   state.run.finale = { steps, shown: Math.max(from, 0) };
   state.run.clock = state.run.times[state.run.messages.length - 1] || CLOCK_START;
   document.body.classList.add('intervening');
-  renderTeamActions();
   playFinaleStep();
 }
 
@@ -117,7 +121,7 @@ function playFinaleStep() {
   }
   const wait = messageWait(step);
   if (step.sender === 'agent') {
-    schedule(() => typeComposer(step, next), Math.min(wait * TYPING_START, 1200));
+    schedule(() => typeComposer(step, next), leadTime(step));
     return;
   }
   if (dom.composerForm.dataset.state === 'observer') setComposer('open');
@@ -136,8 +140,13 @@ function advanceClock(step) {
 }
 
 function showFinaleLine(step) {
-  keepAtBottom(() => appendMessage(step, advanceClock(step)), { isNewMessage: true });
+  const time = advanceClock(step);
+  let bubble;
+  keepAtBottom(() => {
+    bubble = appendMessage(step, time);
+  }, { isNewMessage: true });
   window.Sound.message(step.sender);
+  onMessageShown(step, time, bubble, false);
 }
 
 function playRelayLine(step, done) {
@@ -169,7 +178,7 @@ function playRelayLine(step, done) {
       appendTeamMessage(step, advanceClock(step), 'live');
       done();
     }, DRAFT_SEND);
-  }), Math.min(wait * TYPING_START, 1200));
+  }), leadTime(step));
 }
 
 function typeComposer(step, done) {
@@ -237,7 +246,7 @@ const SCENES = {
     schedule(() => {
       closeTerminal();
       document.body.classList.remove('isolated');
-      document.body.classList.add('blackout', 'screen-dark');
+      document.body.classList.add('blackout', 'screen-dark', 'cli-session');
       state.run.cli = true;
       dom.termLog.replaceChildren();
       dom.terminal.classList.add('cli');
@@ -285,7 +294,7 @@ const SCENES = {
 
   chat(step, done) {
     closeTerminal();
-    document.body.classList.remove('blackout', 'relay', 'intervening');
+    document.body.classList.remove('blackout', 'relay', 'intervening', 'cli-session');
     document.body.classList.add('isolated');
     clearLog();
     if (step.message) appendMessage({ sender: 'admin', message: step.message }, state.run.clock);

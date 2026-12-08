@@ -24,7 +24,6 @@ export const state = {
   run: null,
   storyCache: {},       // version -> story
   verified: {},         // evidence key -> { status, tone }
-  canIntervene: false,  // true once partner announces the rescue unit
   finaleFrom: null,     // set by admin panel to jump straight to a scene
   toastIndex: null,
   activeDossierKey: null,
@@ -80,7 +79,8 @@ export function loadState() {
   if (!saved || typeof saved !== 'object') return;
 
   if (Object.hasOwn(LANGS, saved.lang)) state.lang = saved.lang;
-  state.loggedIn = saved.loggedIn === true;
+  if (saved.lang === 'es') state.lang = 'original_es';
+  state.loggedIn = Object.hasOwn(LANGS, saved.lang) && saved.loggedIn === true;
   Object.keys(LANGS).forEach(code => {
     const p = saved.progress && saved.progress[code];
     if (!p || typeof p !== 'object') return;

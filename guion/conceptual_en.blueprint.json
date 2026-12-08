@@ -1,0 +1,63 @@
+{
+  "case": {
+    "file": "EXP-0417",
+    "agent": "iris@lab-03.diff.net",
+    "agentId": "IRIS-7F3A",
+    "chatName": "Admin",
+    "partner": "noa@lab-11.diff.net",
+    "partnerId": "NOA-2C9E",
+    "startLocked": true,
+    "introStart": "02:04",
+    "terminal": {
+      "user": "iris",
+      "host": "lab-03.diff.net",
+      "home": "/home/iris"
+    },
+    "ending": []
+  },
+  "evidence": {},
+  "chats": [
+    {
+      "user": null,
+      "messages": []
+    },
+    {
+      "user": "jvicehan",
+      "messages": []
+    },
+    {
+      "user": "bleepening",
+      "messages": []
+    },
+    {
+      "user": "user11344",
+      "messages": []
+    },
+    {
+      "user": "pimpimq",
+      "messages": []
+    },
+    {
+      "user": "flickspirals",
+      "messages": []
+    },
+    {
+      "user": "yottagod",
+      "messages": []
+    },
+    {
+      "user": "hazygun",
+      "messages": []
+    },
+    {
+      "user": "aredshadow",
+      "messages": []
+    },
+    {
+      "user": "i",
+      "messages": []
+    }
+  ],
+  "team": [],
+  "archived": []
+}

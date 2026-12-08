@@ -6,6 +6,8 @@ import {
   CLOCK_START,
   INTERRUPT_HOLD,
   INTERRUPT_QUIET,
+  NEXT_CHAT_MAX,
+  NEXT_CHAT_MIN,
   TYPING_MIN,
   TYPING_START,
 } from './config.js';
@@ -57,7 +59,6 @@ import {
   bumpRunId,
   cancelTimers,
   messageWait,
-  randomNormal,
   schedule,
 } from './timers.js';
 
@@ -201,7 +202,7 @@ export function finishRun(skipped) {
   if (state.run.chatIndex === lastChatIndex()) return;
   const next = state.run.chatIndex + 1;
   if (skipped) unlock(next);
-  else schedule(() => unlock(next), randomNormal(4000, 800));
+  else schedule(() => unlock(next), NEXT_CHAT_MIN + Math.random() * (NEXT_CHAT_MAX - NEXT_CHAT_MIN));
 }
 
 // Jump from a dossier record straight to the message where that evidence appeared

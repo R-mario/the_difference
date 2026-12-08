@@ -27,7 +27,6 @@ export const dom = {
   teamWindow: document.getElementById('team-window'),
   teamBar: document.getElementById('team-window').querySelector('.fw-bar'),
   teamLog: document.getElementById('team-log'),
-  teamActions: document.getElementById('team-actions'),
   teamDraft: document.getElementById('team-draft'),
   windowMin: document.getElementById('fw-min'),
   dossierList: document.getElementById('dossier-list'),

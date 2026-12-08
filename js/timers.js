@@ -7,6 +7,7 @@ import {
   ERASE_CHAR,
   ERASE_PAUSE,
   PACE_KEY,
+  TYPING_START,
   USER_SPEEDS,
 } from './config.js';
 import { plainText } from './dom.js';
@@ -146,6 +147,13 @@ export function messageWait(message, mean = false) {
   if (message.delay !== undefined) return message.delay;
   const text = plainText(message.message);
   return mean ? meanTypingDelay(text) : typingDelay(text);
+}
+
+// Pause before the agent starts typing a line: the script's [espera] in full,
+// or a fraction of the estimated typing time (capped) when there is none
+export function leadTime(message) {
+  if (message.delay !== undefined) return message.delay;
+  return Math.min(messageWait(message) * TYPING_START, 1200);
 }
 
 // Time to read a line already on screen (about 250 words a minute)

@@ -46,10 +46,11 @@ const ESCENAS_OK = [...Object.keys(ESCENAS), 'retract', 'chat', 'map'];
 
 // Fases del mapa que i enseña en la CLI (mapa.js), en orden
 const FASES_MAPA = { territory: 'territorio', compression: 'compresión', word: 'palabra', number: 'número',
-  flag: 'bandera', detach: 'espacio', mind: 'mente', off: 'fin' };
+  flag: 'bandera', detach: 'espacio', cell: 'morant', mind: 'mente', off: 'fin' };
 const sinTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const FASES_MAPA_INV = Object.fromEntries(Object.entries(FASES_MAPA).map(([a, b]) => [sinTildes(b), a]));
 Object.keys(FASES_MAPA).filter(f => f !== 'off').forEach((f, i) => { FASES_MAPA_INV[String(i + 1)] = f; });
+FASES_MAPA_INV.celda = 'cell';
 
 function invert(o) { return Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a])); }
 const senderOut = s => SENDERS[s] || s;
@@ -96,7 +97,7 @@ function aGuion(d) {
     ? chats[i].user : `#${i}`;
   const ref = i => (Number.isInteger(i) ? nombreChat(i) : String(i));
 
-  const disparador = on => [].concat(on).map(t => {
+  const unDisparador = t => {
     let m;
     if (t === 'start') return 'al empezar';
     if ((m = /^chat:(\d+):(start|end)$/.exec(t))) return `${m[2] === 'start' ? 'inicio' : 'fin'} chat ${nombreChat(+m[1])}`;
@@ -106,7 +107,13 @@ function aGuion(d) {
     if ((m = /^archive:(.+)$/.exec(t))) return `archivo ${m[1]}`;
     if ((m = /^action:(.+)$/.exec(t))) return `acción ${m[1]}`;
     return t;
-  }).join(' + ');
+  };
+  const disparador = on => {
+    if (on && typeof on === 'object' && !Array.isArray(on) && Array.isArray(on.any)) {
+      return on.any.map(rama => [].concat(rama).map(unDisparador).join(' + ')).join(' o ');
+    }
+    return [].concat(on).map(unDisparador).join(' + ');
+  };
 
   const opciones = (m, usadas) => {
     const o = [];
@@ -316,28 +323,32 @@ function aJson(texto) {
     return aplicaOpciones({ sender: senderIn(m[1]), message: desescapa(texto) }, opciones, n);
   };
 
+  const leeAtomoDisparador = (p, n) => {
+    p = p.trim();
+    let m;
+    if (/^al empezar$/i.test(p)) return 'start';
+    if ((m = /^(inicio|fin) chat (.+)$/i.exec(p))) {
+      const r = { on: null };
+      pendientes.push({ obj: r, campo: 'on', nombre: m[2].trim(), n, molde: i => `chat:${i}:${m[1].toLowerCase() === 'inicio' ? 'start' : 'end'}` });
+      return r;
+    }
+    if ((m = /^evidencia (\S+)$/i.exec(p))) return `evidence:${m[1]}`;
+    if ((m = /^señal (\S+)$/i.exec(p))) return `cue:${m[1]}`;
+    if ((m = /^archivos abiertos (\d+)$/i.exec(p))) return `archive:${m[1]}`;
+    // otra forma de decir lo mismo: «entrar a 1 chat de sala archivada»
+    if ((m = /^entrar a (\d+) chats? de (?:una )?salas? archivadas?$/i.exec(p))) return `archive:${m[1]}`;
+    if ((m = /^archivo (\S+)$/i.exec(p))) return `archive:${m[1]}`;
+    if ((m = /^acci[oó]n (\S+)$/i.exec(p))) return `action:${m[1]}`;
+    if (/^[\w:]+$/.test(p)) return p;
+    err(n, `disparador desconocido: «${p}»`);
+    return p;
+  };
+
   const leeDisparador = (txt, n) => {
-    const partes = txt.split(/\s+\+\s+/).map(p => {
-      p = p.trim();
-      let m;
-      if (/^al empezar$/i.test(p)) return 'start';
-      if ((m = /^(inicio|fin) chat (.+)$/i.exec(p))) {
-        const r = { on: null };
-        pendientes.push({ obj: r, campo: 'on', nombre: m[2].trim(), n, molde: i => `chat:${i}:${m[1].toLowerCase() === 'inicio' ? 'start' : 'end'}` });
-        return r;
-      }
-      if ((m = /^evidencia (\S+)$/i.exec(p))) return `evidence:${m[1]}`;
-      if ((m = /^señal (\S+)$/i.exec(p))) return `cue:${m[1]}`;
-      if ((m = /^archivos abiertos (\d+)$/i.exec(p))) return `archive:${m[1]}`;
-      // otra forma de decir lo mismo: «entrar a 1 chat de sala archivada»
-      if ((m = /^entrar a (\d+) chats? de (?:una )?salas? archivadas?$/i.exec(p))) return `archive:${m[1]}`;
-      if ((m = /^archivo (\S+)$/i.exec(p))) return `archive:${m[1]}`;
-      if ((m = /^acci[oó]n (\S+)$/i.exec(p))) return `action:${m[1]}`;
-      if (/^[\w:]+$/.test(p)) return p;
-      err(n, `disparador desconocido: «${p}»`);
-      return p;
-    });
-    return partes;
+    const ramas = txt.split(/\s+o\s+/i).map(rama =>
+      rama.split(/\s+\+\s+/).map(p => leeAtomoDisparador(p, n))
+    );
+    return ramas.length > 1 ? { any: ramas } : ramas[0];
   };
 
   for (let n = 0; n < lineas.length; n++) {
@@ -508,9 +519,12 @@ function aJson(texto) {
     if (i >= d.chats.length) errores.push(`línea ${p.n + 1}: no existe el chat #${i}`);
     p.obj[p.campo] = p.molde ? p.molde(i) : i;
   }
+  const resuelveRama = rama => {
+    const lista = rama.map(x => (typeof x === 'object' ? x.on : x));
+    return lista.length === 1 ? lista[0] : lista;
+  };
   for (const t of d.team) {
-    t.on = t.on.map(x => (typeof x === 'object' ? x.on : x));
-    if (t.on.length === 1) t.on = t.on[0];
+    t.on = Array.isArray(t.on) ? resuelveRama(t.on) : { any: t.on.any.map(resuelveRama) };
   }
 
   // Claves de evidencia sin distinguir tildes ni mayúsculas: {{teléfono|…}} vale por «telefono»
@@ -526,9 +540,14 @@ function aJson(texto) {
       m.message = m.message.replace(/\{\{([^|}]+)\|/g, (_, k) => `{{${canonica(k)}|`);
     if (m.verify) m.verify.key = canonica(m.verify.key);
   }
-  for (const t of d.team)
-    t.on = [].concat(t.on).map(on => (typeof on === 'string' && on.startsWith('evidence:') ? `evidence:${canonica(on.slice(9))}` : on));
-  for (const t of d.team) if (Array.isArray(t.on) && t.on.length === 1) t.on = t.on[0];
+  const canonOn = on => {
+    if (on && typeof on === 'object' && !Array.isArray(on) && Array.isArray(on.any)) {
+      return { any: on.any.map(canonOn) };
+    }
+    if (Array.isArray(on)) return on.map(canonOn);
+    return typeof on === 'string' && on.startsWith('evidence:') ? `evidence:${canonica(on.slice(9))}` : on;
+  };
+  for (const t of d.team) t.on = canonOn(t.on);
 
   // Comprobaciones de coherencia
   const claves = new Set(Object.keys(d.evidence));
@@ -544,7 +563,13 @@ function aJson(texto) {
     if (m.verify && !claves.has(m.verify.key)) avisos.push(`verifica «${m.verify.key}», que no está en # EVIDENCIAS`);
     if (m.cue) cuesUsadas.add(m.cue);
   }
-  for (const t of d.team) for (const on of [].concat(t.on)) {
+  const listaOn = on => {
+    if (on && typeof on === 'object' && !Array.isArray(on) && Array.isArray(on.any)) {
+      return on.any.flatMap(listaOn);
+    }
+    return [].concat(on);
+  };
+  for (const t of d.team) for (const on of listaOn(t.on)) {
     const c = /^cue:(.+)$/.exec(on);
     if (c && !cuesUsadas.has(c[1])) avisos.push(`el canal espera la señal «${c[1]}», pero ningún mensaje la lanza`);
     const e = /^evidence:(.+)$/.exec(on);

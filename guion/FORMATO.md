@@ -63,6 +63,7 @@ Cada bloque suena una vez, cuando pasa su disparador. Puedes ponerlo en cualquie
 - `señal NOMBRE`: un mensaje con `[señal NOMBRE]`
 - `archivos abiertos N`, `archivo USUARIO`: al abrir N archivados distintos, o uno concreto (`entrar a N chat de sala archivada` es lo mismo que `archivos abiertos N`)
 - Varios unidos con `+`: suena cuando han pasado todos.
+- Varios unidos con `o`: suena en cuanto pasa cualquiera de ellos.
 
 ### Final (`## FINAL` dentro del último chat)
 
@@ -104,8 +105,9 @@ i: Son un mapa del mundo.
 ESCENA: mapa territorio [espera 8s]          ← 8 s después de la línea: el mundo, un árbol de partículas vivo
 i: Un mapa de dimensión reducida.
 ESCENA: mapa compresión [espera 8s]          ← un embudo: casi todo se pierde, queda «ÁRBOL»
-ESCENA: mapa mente: Andrew, Rea, Morant      ← tras «:», palabras que aparecen en la fase mente
-ESCENA: mapa fin                             ← la mente se pliega en un punto que late
+ESCENA: mapa morant                          ← los símbolos reconstruyen su celda, y a ella
+ESCENA: mapa mente: Andrew, Rea, Morant      ← tras «:», nombres que aparecen dentro del cerebro
+ESCENA: mapa fin                             ← los tentáculos se llevan el mundo y bajan al texto
 ```
 
 | Fase | Qué se ve |
@@ -114,10 +116,11 @@ ESCENA: mapa fin                             ← la mente se pliega en un punto 
 | `compresión` (`2`) | El mundo entra en un embudo; la mayor parte cae como polvo gris y lo que queda forma «ÁRBOL». |
 | `palabra` (`3`) | «ÁRBOL» arriba, apuntando al árbol real; encima, el árbol aproximado que reconstruye la mente. |
 | `número` (`4`) | «1» apunta a una silla, una persona y un cerebro (una mente). |
-| `bandera` (`5`) | Una bandera hueca apunta a tres cosas hechas de materia: una tela («tela · dibujo»), una tierra cortada por una frontera («nación · territorio») y gente que se separa en dos bandos («amigo · enemigo»). |
+| `bandera` (`5`) | Una bandera hueca apunta a tres cosas hechas de materia: una tela que ondea y a ratos se aplana en un dibujo a lápiz sobre un papel («tela · papel»), una tierra con gente que camina por ella, y la mirada pasa de unos a otra («personas · territorio»), y gente unida por lazos que la bandera separa en dos bandos: los lazos que cruzan de un bando a otro se vuelven rosas y discontinuos («amistad · enemistad»). |
 | `espacio` (`6`) | Los símbolos se elevan a un plano propio, encima del mundo (árbol, persona, bandos, onda), en un anillo alrededor de una mente que vive solo ahí. La mente extiende sus brazos hacia los símbolos y solo los símbolos bajan hasta el mundo: ella no lo toca. Después aparecen ideas y conceptos («IDEA», «{ … }», «CONCEPTO») y los símbolos se apuntan entre sí en un bucle cerrado (se encierran en sí mismos); la onda se ve muestreada en escalones. |
-| `mente` (`7`) | Los hilos se rompen y el mundo cae. Los símbolos se cierran en una esfera que gira alrededor de la mente, que piensa sola (pulsos por sus conexiones; con el tiempo, más órbitas). Van apareciendo las palabras tras «:», una cada 4,5 s, y la mente alarga un brazo hacia cada una; la última, en blanco, es la agente. «ÁRBOL» sigue reconstruyendo un árbol que no existe y el cursor ya no mueve nada. |
-| `fin` | Todo se pliega en la mente, que queda como un punto que late; el nombre de la agente es lo último en entrar. Se queda así hasta `ESCENA: reinicio`: entonces se traga el texto de la pantalla, letra a letra, e implosiona. |
+| `morant` (`7`, también `celda`) | Un facsímil de la realidad hecho con los símbolos: de las etiquetas del espacio salen puntos que, con un escáner que sube, reconstruyen en 3D y de forma burda (puntos cuadrados, pegados a una rejilla, que a veces saltan) la celda de la agente: suelo, dos paredes, una puerta cerrada, una lámpara, la mesa con el ordenador (en su pantalla, líneas de texto) y ella sentada de espaldas, tecleando, en blanco. Debajo, «iris@lab-03.diff.net». La cámara oscila despacio; el cursor aparta los puntos. |
+| `mente` (`8`) | Sin fundido desde `morant`: la celda se reagrupa hacia arriba, punto a punto, y de ella sale su `AGENTS.md`, línea a línea; sus palabras se desprenden y entran en lo que forman los puntos: un cerebro en el plano de arriba, lleno de miles de palabras, símbolos, ecuaciones y modelos. Ella sube la última y queda en su núcleo. Abajo aparece el plano físico (árboles, casas, edificios, un coche, un perro y mucha gente que camina) y el cerebro baja sus tentáculos hasta él; cada uno tantea una cosa. Los nombres tras «:» aparecen dentro del cerebro, uno cada 4 s desde los 14 s; el último, en blanco y en el núcleo, es la agente. |
+| `fin` | Los tentáculos capturan el mundo cosa por cosa y lo suben, punto a punto, por dentro del brazo hasta el cerebro, que se llena y brilla más. Después bajan por debajo del mapa, sobre el texto de la conversación, y esperan. Con `ESCENA: reinicio` se meten en el texto y se lo llevan, letra a letra; el cerebro se pliega en la singularidad, que implosiona. |
 
 Si la escena lleva `[espera]`, el mapa cambia pasado ese tiempo. Si no, cambia cuando la línea anterior ha tenido tiempo de leerse (unas 250 palabras por minuto), no en cuanto aparece. Mientras i escribe una línea larga, la CLI muestra «i> ···».
 
