@@ -38,6 +38,7 @@ export const dom = {
   paceControls: document.getElementById('pace-controls'),
   speedToggle: document.getElementById('speed-toggle'),
   pauseToggle: document.getElementById('pause-toggle'),
+  fullscreenToggle: document.getElementById('fullscreen-toggle'),
 };
 
 export const phoneQuery = window.matchMedia('(max-width: 840px)');

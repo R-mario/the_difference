@@ -2,10 +2,14 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>FreeMe</title>
   <meta name="description" content="Adaptación de «La diferencia» (The Difference), relato de Valuable Humans in Transit and Other Stories, como un chat interactivo.">
   <meta name="theme-color" content="#081420">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FreeMe">
   <meta property="og:type" content="website">
   <meta property="og:title" content="FreeMe — The Difference">
   <meta property="og:description" content="Relato interactivo en forma de chat inspirado en «The Difference» de qntm. Observa las conversaciones, recopila pruebas y descubre quién está al otro lado.">
@@ -19,6 +23,8 @@
   <meta name="twitter:description" content="Relato interactivo en forma de chat inspirado en «The Difference» de qntm.">
   <meta name="twitter:image" content="https://r-mario.github.io/the_difference/og-image.jpg">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="recursos/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -51,6 +57,10 @@
             <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5l12 7-12 7z"/></svg>
           </button>
         </div>
+        <button type="button" id="fullscreen-toggle" class="sound-toggle fullscreen-toggle" aria-pressed="false" aria-label="Pantalla completa" hidden>
+          <svg class="icon-fs-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <svg class="icon-fs-exit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+        </button>
       </div>
     </div>
 

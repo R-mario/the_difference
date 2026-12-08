@@ -108,6 +108,51 @@ function initPaceControls() {
   }
 }
 
+function isFullscreen() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function canFullscreen() {
+  const root = document.documentElement;
+  return Boolean(
+    (document.fullscreenEnabled && root.requestFullscreen) ||
+    (document.webkitFullscreenEnabled && root.webkitRequestFullscreen)
+  );
+}
+
+function renderFullscreenControl() {
+  const btn = dom.fullscreenToggle;
+  if (!btn) return;
+  if (!canFullscreen()) {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  const active = isFullscreen();
+  const t = ui();
+  const label = active ? t.fullscreenExit : t.fullscreenEnter;
+  btn.setAttribute('aria-pressed', String(active));
+  btn.setAttribute('aria-label', label);
+  btn.dataset.tooltip = label;
+}
+
+function initFullscreenControl() {
+  const btn = dom.fullscreenToggle;
+  if (!btn || !canFullscreen()) return;
+  btn.addEventListener('click', () => {
+    const root = document.documentElement;
+    if (!isFullscreen()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(root)).catch(() => {});
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', renderFullscreenControl);
+  document.addEventListener('webkitfullscreenchange', renderFullscreenControl);
+}
+
 function applyVersion() {
   hideToast();
   document.documentElement.lang = version().htmlLang;
@@ -120,6 +165,7 @@ function applyVersion() {
   document.body.classList.toggle('mode-agent', Boolean(version().agent));
   buildSidebar();
   renderPaceControls();
+  renderFullscreenControl();
   updateDocumentTitle();
 }
 
@@ -155,6 +201,7 @@ initFinale({ finishRun });
 initChats({ finishIntro });
 initLogin({ applyVersion, startSession });
 initPaceControls();
+initFullscreenControl();
 
 // Shortcut: open the page with ?reset to wipe saved progress and start over
 if (new URLSearchParams(location.search).has('reset')) {

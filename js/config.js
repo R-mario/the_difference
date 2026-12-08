@@ -23,6 +23,8 @@ export const UI_ES = {
   speedLabel: 'Velocidad de lectura',
   pauseLabel: 'Pausar mensajes',
   resumeLabel: 'Reanudar mensajes',
+  fullscreenEnter: 'Pantalla completa',
+  fullscreenExit: 'Salir de pantalla completa',
   loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
 };
 
@@ -62,6 +64,8 @@ export const LANGS = {
       speedLabel: 'Reading speed',
       pauseLabel: 'Pause messages',
       resumeLabel: 'Resume messages',
+      fullscreenEnter: 'Full screen',
+      fullscreenExit: 'Exit full screen',
       loadError: 'The conversations could not be loaded. Reload the page to try again.',
     },
   },

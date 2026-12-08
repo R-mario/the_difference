@@ -270,6 +270,8 @@ body:not(.logged-in) #chat-messages {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
   background-color: var(--surface);
   border-right: 1px solid var(--line);
   z-index: 2;
@@ -625,7 +627,7 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   align-items: center;
   gap: 12px;
   min-height: var(--header-h);
-  padding: 8px var(--gutter);
+  padding: max(8px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) 8px var(--gutter);
   border-bottom: 1px solid var(--line);
   background: rgba(10, 35, 58, 0.9);
   -webkit-backdrop-filter: blur(10px);
@@ -788,8 +790,7 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding: 10px 12px max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
 }
@@ -799,6 +800,10 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   display: flex;
   flex: none;
   gap: 6px;
+}
+
+.pace-controls {
+  margin-left: auto;
 }
 
 .pace-speed {
@@ -811,21 +816,25 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
 }
 
 .pace-speed[aria-pressed="true"],
-.pace-pause[aria-pressed="true"] {
+.pace-pause[aria-pressed="true"],
+.fullscreen-toggle[aria-pressed="true"] {
   border-color: var(--unread);
   color: var(--unread);
   background: rgba(108, 180, 255, 0.1);
 }
 
-.pace-pause .icon-play {
+.pace-pause .icon-play,
+.fullscreen-toggle .icon-fs-exit {
   display: none;
 }
 
-.pace-pause[aria-pressed="true"] .icon-pause {
+.pace-pause[aria-pressed="true"] .icon-pause,
+.fullscreen-toggle[aria-pressed="true"] .icon-fs-enter {
   display: none;
 }
 
-.pace-pause[aria-pressed="true"] .icon-play {
+.pace-pause[aria-pressed="true"] .icon-play,
+.fullscreen-toggle[aria-pressed="true"] .icon-fs-exit {
   display: inline;
 }
 
@@ -908,7 +917,7 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   justify-content: center;
   gap: 4px;
   min-height: var(--header-h);
-  padding: 16px var(--gutter) 14px;
+  padding: max(16px, env(safe-area-inset-top)) var(--gutter) 14px;
   border-bottom: 1px solid var(--line);
   background: rgba(10, 35, 58, 0.45);
 }
