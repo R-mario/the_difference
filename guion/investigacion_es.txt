@@ -165,7 +165,7 @@ z: escúchame, te voy a dar un número de telefono
 z: necesito que llames, vale?
 z: avisa a mi mujer y dile que necesito ayuda
 z: y que estoy bien
-z: y que la quiero  [espera 3.2s]
+z: y que la quiero  [espera 5s]
 jvicehan: Vale
 z: llama al {{telefono|020 7946 0781}}
 
@@ -180,7 +180,7 @@ compañera: Pido el historial de la línea a la operadora.
 
 jvicehan: Es una llamada internacional
 jvicehan: No voy a gastarme dinero en esto
-z: por favorJavier necesito tu ayuda
+z: por favor Javier necesito tu ayuda
 z: Cuál es tu nombre completo? Dónde vives?
 jvicehan: No te lo voy a decir
 z: escucha, ve a un teléfono y llama

@@ -8,6 +8,7 @@ import {
   DRAFT_SEND,
   OVERLAP_RESUME,
   SCROLL_SLACK,
+  TEAM_AUTO_MIN_DELAY,
   TEAM_LEAD,
   TYPING_MIN,
   TYPING_START,
@@ -47,9 +48,18 @@ import {
   later,
   leadTime,
   messageWait,
+  readingTime,
 } from './timers.js';
 
-const team = { queue: [], timers: [], current: null, draft: null, draftTimer: null };
+const team = {
+  queue: [],
+  timers: [],
+  current: null,
+  draft: null,
+  draftTimer: null,
+  autoMinTimer: null,
+  lastMessage: null,
+};
 const fw = {
   tab: 'team',
   minimized: false,
@@ -140,6 +150,8 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
     }
   });
 
+  dom.teamWindow.addEventListener('pointerdown', cancelAutoMinimize);
+  dom.teamLog.addEventListener('wheel', cancelAutoMinimize, { passive: true });
   dom.teamWindow.addEventListener('animationend', event => event.target.classList.remove('ping'));
   window.addEventListener('resize', () => {
     if (!dom.teamWindow.hidden) placeWindow();
@@ -169,6 +181,7 @@ export function fireTrigger(on, time, instant, lead = TEAM_LEAD) {
     team.queue.push({ id, time, lead });
   });
   saveState();
+  if (team.queue.length) cancelAutoMinimize();
   if (instant) flushTeam();
   else if (!team.current) playNextTeam();
 }
@@ -186,10 +199,34 @@ export function teamClock() {
   }, start);
 }
 
+function cancelAutoMinimize() {
+  cancelLater(team.autoMinTimer);
+  team.autoMinTimer = null;
+}
+
+function scheduleAutoMinimize() {
+  cancelAutoMinimize();
+  if (dom.teamWindow.hidden || fw.minimized) return;
+  if (fw.tab !== 'team') return;
+  if (document.body.classList.contains('relay')) return;
+  const text = team.lastMessage ? plainText(team.lastMessage.message) : '';
+  const delay = Math.max(TEAM_AUTO_MIN_DELAY, text ? readingTime(text) : 0);
+  team.autoMinTimer = later(() => {
+    team.autoMinTimer = null;
+    if (team.current || team.queue.length || team.draft) return;
+    if (dom.teamWindow.hidden || fw.minimized || fw.tab !== 'team') return;
+    if (document.body.classList.contains('relay')) return;
+    if (dom.teamWindow.classList.contains('dragging') || dom.teamWindow.classList.contains('resizing')) return;
+    setMinimized(true);
+  }, delay);
+}
+
 function playNextTeam() {
+  cancelAutoMinimize();
   const item = team.queue.shift();
   if (!item) {
     team.current = null;
+    scheduleAutoMinimize();
     return;
   }
   team.current = { messages: state.story.team[item.id].messages, times: teamTimes(item), shown: 0 };
@@ -273,12 +310,16 @@ function teamSchedule(fn, ms) {
 function showNextTeamMessage() {
   const current = team.current;
   if (team.draft && team.draft.index === current.shown) clearDraft();
-  appendTeamMessage(current.messages[current.shown], current.times[current.shown], 'live');
+  const message = current.messages[current.shown];
+  team.lastMessage = message;
+  appendTeamMessage(message, current.times[current.shown], 'live');
   current.shown++;
   playTeamMessage();
 }
 
 export function flushTeam() {
+  cancelAutoMinimize();
+  team.lastMessage = null;
   team.timers.forEach(cancelLater);
   team.timers = [];
   clearDraft();
@@ -381,6 +422,7 @@ export function updateWindow() {
 }
 
 export function setTab(tab) {
+  if (tab !== 'team') cancelAutoMinimize();
   fw.tab = tab;
   dom.teamWindow.querySelectorAll('.fw-tab').forEach(button => {
     const selected = button.dataset.tab === tab;
@@ -394,16 +436,21 @@ export function setTab(tab) {
 }
 
 export function setMinimized(minimized) {
+  cancelAutoMinimize();
   fw.minimized = minimized;
   dom.teamWindow.classList.toggle('minimized', minimized);
   dom.windowMin.setAttribute('aria-expanded', String(!minimized));
   dom.windowMin.setAttribute('aria-label', minimized ? ui().restore : ui().minimize);
+  if (minimized && dom.teamWindow.contains(document.activeElement) && document.activeElement !== dom.windowMin) {
+    dom.windowMin.focus({ preventScroll: true });
+  }
   clearUnread();
   placeWindow();
   saveWindow();
 }
 
 export function showTeamChannel() {
+  cancelAutoMinimize();
   if (dom.teamWindow.hidden) return;
   if (fw.tab !== 'team') setTab('team');
   if (fw.minimized) setMinimized(false);

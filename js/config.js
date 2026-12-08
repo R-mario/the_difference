@@ -158,6 +158,7 @@ export const NEXT_CHAT_MIN = 1000;  // random wait (ms) between a chat ending an
 export const NEXT_CHAT_MAX = 10000;
 export const SCROLL_SLACK = 80;      // px from the bottom that still count as "at the bottom"
 export const TEAM_LEAD = 1500;       // ms before the team reacts to a trigger
+export const TEAM_AUTO_MIN_DELAY = 2600; // min ms after the channel stops speaking before auto-minimizing
 export const DRAFT_CHAR = 55;        // mean ms per character the agent types (channel and finale)
 export const DRAFT_SEND = 450;       // ms between the last character and sending it
 export const OVERLAP_RESUME = 700;   // ms the agent waits to finish a line the partner beat
