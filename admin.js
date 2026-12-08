@@ -8,6 +8,8 @@
 //   by it.
 // - Go to a chat: wipes the progress of the version and replays every chat
 //   before it at once (evidence, team channel, unlocks), then opens it.
+// - Final scene: wipes the progress and goes straight to the CLI where i
+//   talks to the agent (the end of the finale), skipping all that comes before.
 // - Skip: shows the rest of the chat being played (the "Skip" button is
 //   only visible with the panel on).
 // - Resets: this version (stays logged in) or everything (back to login).
@@ -70,6 +72,7 @@ const Admin = (() => {
       <div class="admin-row admin-actions">
         <button type="button" data-act="jump" title="Borra el progreso y lee de golpe todos los chats anteriores">Ir (desde cero)</button>
         <button type="button" data-act="open" title="Desbloquea hasta ese chat y lo abre, sin tocar el resto">Abrir</button>
+        <button type="button" data-act="final" title="Borra el progreso y salta a la CLI donde i habla con la agente, el final de verdad">Escena final</button>
         <button type="button" data-act="skip" title="Muestra el resto del chat que se está reproduciendo">Saltar</button>
       </div>
       <div class="admin-row">
@@ -117,7 +120,7 @@ const Admin = (() => {
   panel.addEventListener('click', event => {
     const b = event.target.closest('[data-act]');
     if (!b) return;
-    ({ jump, open: openOnly, skip, reset, wipe, off })[b.dataset.act]();
+    ({ jump, open: openOnly, final: finalScene, skip, reset, wipe, off })[b.dataset.act]();
   });
 
   versionSelect.addEventListener('change', () => switchVersion(versionSelect.value));
@@ -190,6 +193,15 @@ const Admin = (() => {
     reloadClean();
   }
 
+  // Wipe this version and, after the reload, start the finale at its CLI scene
+  function finalScene() {
+    progress[lang] = emptyProgress();
+    loggedIn = true;
+    saveState();
+    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang, chat: lastChatIndex(), scene: 'cli' })); } catch (e) { /* storage unavailable */ }
+    reloadClean();
+  }
+
   // Unlock up to the chosen chat and open it, keeping the rest of the progress
   function openOnly() {
     if (!loggedIn || !story || introPending) return;
@@ -259,7 +271,13 @@ const Admin = (() => {
     } catch (e) { /* storage unavailable */ }
     if (!pending || pending.lang !== lang || !story || !loggedIn) return;
     const index = Math.min(Math.max(1, pending.chat | 0), lastChatIndex());
+    if (pending.scene) {
+      // the order to intervene is taken as given; the finale starts at the scene
+      langProgress().intervened = true;
+      finaleFrom = pending.scene;
+    }
     withoutSound(() => fastForward(index));
+    if (pending.scene) skipRun();
     refresh();
   }
 

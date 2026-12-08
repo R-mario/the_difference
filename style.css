@@ -2255,8 +2255,54 @@ body.isolated #team-window {
 }
 
 /* ---- the bare CLI at the very end ---- */
+/* A centered column, larger than the agent's terminal: it is read rather
+   than worked in. Before the map, the newest line sits a little below the
+   middle of the screen and older ones rise above it; when the map comes,
+   the log shrinks into a strip at the bottom (height and padding ease
+   together, so the text glides down while the map grows above it). */
 .terminal.cli {
   z-index: 55;                /* over everything but the ending screen */
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.terminal.cli .term-log {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 40px var(--gutter) 38dvh;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px);
+  mask-image: linear-gradient(to bottom, transparent, #000 56px);
+}
+
+/* the conversation grows from the bottom of its box */
+.terminal.cli .term-log > :first-child {
+  margin-top: auto;
+}
+
+.terminal.cli .term-line {
+  width: 100%;
+  max-width: 62ch;
+  margin-inline: auto;
+  text-align: center;
+  animation: cli-line-in 0.7s ease-out backwards;
+}
+
+.terminal.cli .term-line.cli-corrupt {
+  animation: cli-line-in 0.7s ease-out backwards, corrupt-flicker 0.6s steps(2) infinite;
+}
+
+.terminal.cli .term-line.term-rule {
+  padding-block: 0.4em;
+  font-size: 0.9em;
+  letter-spacing: 0.04em;
+}
+
+/* to the line's own opacity (the "···" lines are dimmer) */
+@keyframes cli-line-in {
+  from { opacity: 0; transform: translateY(6px); }
 }
 
 .cli-i {
@@ -2295,31 +2341,28 @@ body.isolated #team-window {
   display: none;
 }
 
+/* only on the way in: when the map goes, the strip snaps back at once
+   (the screen is empty by then) */
 .terminal.mapping .term-log {
-  flex: 0 0 auto;
-  height: min(40dvh, 340px);
-  border-top: 1px solid #15181b;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48px);
-  mask-image: linear-gradient(to bottom, transparent, #000 48px);
-  padding-top: 40px;
-  display: flex;
-  flex-direction: column;
+  height: min(42dvh, 360px);
+  padding-bottom: 28px;
+  transition: height 1.6s cubic-bezier(0.65, 0, 0.35, 1),
+    padding-bottom 1.6s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* the conversation sits at the bottom of its strip */
-.terminal.mapping .term-log > :first-child {
-  margin-top: auto;
+/* the end of the CLI: copies of the letters on screen, falling into the
+   singularity of the map (script.js, collapseCli) */
+.term-absorb {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-/* PROVISIONAL: stands in for the final animation */
-.terminal.cli-glitch {
-  animation: cli-glitch 0.18s steps(2) infinite;
-}
-
-@keyframes cli-glitch {
-  0%   { transform: none; filter: none; }
-  50%  { transform: translateX(-3px); filter: invert(1) hue-rotate(90deg); }
-  100% { transform: translateX(2px); filter: none; }
+.term-absorb span {
+  position: absolute;
+  white-space: pre;
+  will-change: transform, opacity;
 }
 
 /* ---- team channel: a line someone deleted ---- */
@@ -2580,11 +2623,15 @@ body.isolated #team-window {
   .chat-container.tv-off,
   .chat-container.tv-on,
   .terminal,
-  .terminal.cli-glitch,
   .cli-corrupt,
   .cli-dots,
-  .term-caret {
+  .term-caret,
+  .terminal.cli .term-line {
     animation: none;
+  }
+
+  .terminal.mapping .term-log {
+    transition: none;
   }
 
   /* the ending still arrives line by line, without the fade */

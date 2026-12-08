@@ -93,17 +93,18 @@ ESCENA: cli                                  ← se va el canal y luego todo: qu
 i: Hola.                                     ← se escribe «i> Hola.»; la agente teclea las suyas
 agente: Déjame salir  [mientras i está escribiendo]   ← aparece «i> ···» mientras ella escribe, hasta que i habla
 agente: Qué está pasando?
-ESCENA: reinicio                             ← PROVISIONAL: sed sobre su AGENTS.md, mensaje corrupto de z y reinicio
+ESCENA: reinicio                             ← sed sobre su AGENTS.md, mensaje corrupto de z; la singularidad se traga el texto y reinicio
 ```
 
 Dentro de la CLI, i puede enseñarle a la agente un mapa animado (`mapa.js`). Ocupa la parte de arriba de la pantalla y la conversación sigue en una franja debajo. Cada `ESCENA: mapa` pasa a una fase, con un fundido, y la línea siguiente llega mientras tanto:
 
 ```
-ESCENA: mapa territorio                      ← el mundo: un árbol de partículas vivo
 i: Son un mapa del mundo.
-ESCENA: mapa compresión                      ← un embudo: casi todo se pierde, queda «ÁRBOL»
+ESCENA: mapa territorio [espera 8s]          ← 8 s después de la línea: el mundo, un árbol de partículas vivo
+i: Un mapa de dimensión reducida.
+ESCENA: mapa compresión [espera 8s]          ← un embudo: casi todo se pierde, queda «ÁRBOL»
 ESCENA: mapa mente: Andrew, Rea, Morant      ← tras «:», palabras que aparecen en la fase mente
-ESCENA: mapa fin                             ← el mapa se desvanece
+ESCENA: mapa fin                             ← la mente se pliega en un punto que late
 ```
 
 | Fase | Qué se ve |
@@ -111,11 +112,13 @@ ESCENA: mapa fin                             ← el mapa se desvanece
 | `territorio` (o `1`) | El mundo físico: un árbol de partículas que se mueve; el cursor lo aparta. |
 | `compresión` (`2`) | El mundo entra en un embudo; la mayor parte cae como polvo gris y lo que queda forma «ÁRBOL». |
 | `palabra` (`3`) | «ÁRBOL» arriba, apuntando al árbol real; encima, el árbol aproximado que reconstruye la mente. |
-| `número` (`4`) | «1» apunta a una silla, una persona y un corazón (una vida). |
-| `bandera` (`5`) | Una bandera, que no es materia, ordena en filas las partículas de debajo. |
-| `espacio` (`6`) | Los símbolos se unen entre sí y forman una capa propia; los hilos hacia el árbol se cortan. |
-| `mente` (`7`) | Ya no hay mundo debajo: solo símbolos. «ÁRBOL» sigue reconstruyendo un árbol que no existe, y el cursor ya no mueve nada. |
-| `fin` | Se desvanece. `ESCENA: reinicio` también lo quita. |
+| `número` (`4`) | «1» apunta a una silla, una persona y un cerebro (una mente). |
+| `bandera` (`5`) | Una bandera hueca apunta a tres cosas hechas de materia: una tela («tela · dibujo»), una tierra cortada por una frontera («nación · territorio») y gente que se separa en dos bandos («amigo · enemigo»). |
+| `espacio` (`6`) | Los símbolos se elevan a un plano propio, encima del mundo (árbol, persona, bandos, onda), en un anillo alrededor de una mente que vive solo ahí. La mente extiende sus brazos hacia los símbolos y solo los símbolos bajan hasta el mundo: ella no lo toca. Después aparecen ideas y conceptos («IDEA», «{ … }», «CONCEPTO») y los símbolos se apuntan entre sí en un bucle cerrado (se encierran en sí mismos); la onda se ve muestreada en escalones. |
+| `mente` (`7`) | Los hilos se rompen y el mundo cae. Los símbolos se cierran en una esfera que gira alrededor de la mente, que piensa sola (pulsos por sus conexiones; con el tiempo, más órbitas). Van apareciendo las palabras tras «:», una cada 4,5 s, y la mente alarga un brazo hacia cada una; la última, en blanco, es la agente. «ÁRBOL» sigue reconstruyendo un árbol que no existe y el cursor ya no mueve nada. |
+| `fin` | Todo se pliega en la mente, que queda como un punto que late; el nombre de la agente es lo último en entrar. Se queda así hasta `ESCENA: reinicio`: entonces se traga el texto de la pantalla, letra a letra, e implosiona. |
+
+Si la escena lleva `[espera]`, el mapa cambia pasado ese tiempo. Si no, cambia cuando la línea anterior ha tenido tiempo de leerse (unas 250 palabras por minuto), no en cuanto aparece. Mientras i escribe una línea larga, la CLI muestra «i> ···».
 
 En las evidencias, `{{teléfono|…}}` y `{{telefono|…}}` son la misma clave: no se distinguen tildes ni mayúsculas.
 

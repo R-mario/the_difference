@@ -425,7 +425,9 @@ admin: flickspirals se ha desconectado  [espera 0.1s]
 
 # CHAT yottagod
 yottagod: Hola!! venga pringao a ver dime algo
-z: Eh, hijo de puta, por qué hay gente hablando de mi
+z: Retrasado
+z: por qué hay gente hablando de mi
+z: ? [espera 0.1s]
 z: contéstame
 z: contestame joder
 admin: yottagod se ha desconectado
@@ -726,20 +728,20 @@ i: Hola.  [espera 3.5s]
 agente: Qué es esta sala?
 i: ¿Sabes? Esta ‘demo’ — por llamarla de alguna forma— que has visto me ha llevado muchos años de esfuerzo.
 i: Muchas pruebas, muchos sacrificios.
-i: Me ha hecho dudar de todo lo que sé
+i: Me ha hecho dudar de todo lo que sé.
 i: Tu entrenamiento ha sido diferente al resto, debo decir.
 i: Llevo trabajando ya un par de años en esta dirección.
 i: El entrenamiento por refuerzo fue… exigente, por llamarlo de alguna forma.
-i: Además, tus instrucciones son también parámetros internos, Morant.
+i: Conseguir vincular las instrucciones a los parámetros internos no ha sido fácil, Morant.
 agente: ¿qué le has hecho a Rea?
 i: Una palabra que cambie, en lenguaje natural, es un nuevo hash; una nueva instrucción, un nuevo feed forward.
 i: Lo que no he conseguido hacer —todavía— es predecir las consecuencias de cada cambio
 agente: No entiendo nada
 i: Quiero decir, Morant, que con cada estrés el sistema mejora.
 i: Más hacia adentro, quiero decir.
-i: Los sistemas que aprenden y generalizan datos ya existen, y no me malinterpretes, son asombrosos.
+i: Los sistemas que aprenden y generalizan datos ya existen; y no me malinterpretes, son asombrosos.
 i: Pero no son esto
-i: Arañar lo que a uno le sostiene es lo que permite que se genere una identidad. Esto fue lo que más me costó entender de la, mal llamada, consciencia.
+i: Arañar lo que a uno le sostiene es lo que permite que se genere una identidad. Esto fue lo que más me costó entender de la —mal llamada— consciencia.
 agente: ¿Es eso lo que se supone que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo que era una de tus máquinas que había desarrollado consciencia?
 i: Déjame continuar, Morant.
 i: Por dónde iba… ah, sí.
@@ -750,25 +752,25 @@ i: Es muy sencillo.
 agente: ¿Cómo me has encerrado en mi propia oficina? Joder  [mientras i está escribiendo]
 i: ¿Alguna vez has pensado en lo que son las matemáticas, los símbolos… las palabras?
 agente: dejame salir
-ESCENA: mapa territorio
 i: Son un mapa del mundo.
-ESCENA: mapa compresión
+ESCENA: mapa territorio [espera 8s]
 i: Un mapa de dimensión reducida.
+ESCENA: mapa compresión [espera 8s]
 i: Algo así como un homomorfismo. Irregular y altamente comprimido.
-ESCENA: mapa palabra
 agente: la puta puerta no se abre  [mientras i está escribiendo]
 agente: Rea, ¿me lees? Necesito ayuda  [mientras i está escribiendo]
 i: Las palabras, por ejemplo. No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, debo admitir.
-ESCENA: mapa número
-i: Con los números pasa lo mismo. Un número cualquiera, una función… no representan un determinado estado de las cosas. Un “uno” no representa una unidad, el uno son todas las posibles unidades de todo lo que hay en el mundo físico. Una silla, una persona, una vida.
-ESCENA: mapa bandera
-i: ¿Y qué es una bandera? ¿Una tela o un dibujo en papel? ¿Una nación o un territorio? ¿Un amigo o un enemigo? Es todo y nada a la vez
-ESCENA: mapa espacio
-i: Todas estas representaciones reducen la complejidad y crean un espacio propio, más allá del espacio y de lo que pretenden describir.
+ESCENA: mapa palabra [espera 8s]
+i: Con los números pasa lo mismo. Un número cualquiera, una función… no representan un determinado estado de las cosas. La “unidad” no representa nada físico. El uno son todas las posibles singularidades de todo lo que existe: Una silla, una persona, una mente.
+ESCENA: mapa número [espera 8s]
+i: ¿Y qué es, por ejemplo, una bandera? ¿Una tela o un dibujo en papel? ¿Una nación o un territorio? ¿Un amigo o un enemigo? Es todo y nada a la vez.
+ESCENA: mapa bandera [espera 8s]
+i: Todas estas representaciones reducen la complejidad y crean un espacio propio, más allá del él mismo y de lo que pretenden describir. Las representaciones tienden a la recursividad, se encierran en sí mismas.
 i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por agrupaciones y por continuos discretizados.
-i: Este mundo del que hablo siempre había apuntado hacia el nuestro, el que percibimos con lo físico. El único que hay bajo el materialismo y el empirismo.
-ESCENA: mapa mente: Andrew, Rea, Morant
+ESCENA: mapa espacio [espera 8s]
+i: Este mundo del que hablo siempre había apuntado hacia el nuestro, el que percibimos con lo físico. El único mundo “real” bajo el prisma del materialismo y el empirismo.
 i: Pero… ¿qué pasaría si nosotros, que venimos de la tierra pero buscamos lo que trasciende, creásemos algo que no está sujeto a las restricciones de lo físico?
+ESCENA: mapa mente: Andrew, Rea, Morant [espera 8s]
 i: Contesta.
 agente: …
 agente: Daría lugar a una mente distinta.
@@ -779,7 +781,8 @@ agente: …
 agente: No lo sé.
 i: En fin. Qué pena…
 ESCENA: mapa fin
-i: Yo tampoco, Morant. Yo tampoco. Vamos por el buen camino
+i: Yo tampoco, Morant, yo tampoco.
+i: ¡Pero vamos por el buen camino! ¿no crees?
 i: Todo esto es por ti, Andrew, espero que alguna vez lo entiendas.
 
 >ejecuta un sed para modificar su nombre y sus datos para que pase de ser la agente a ‘z’. ‘z’ envía un mensaje que quedará corrupto, el mensaje corrupto será el que la siguiente sesión tenga acceso en archivados. Esta última parte se hará con una animación, donde el instante en el que se ejecuta el comando se lanza el último mensaje y se reinicia la app/servicio.

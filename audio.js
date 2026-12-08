@@ -10,6 +10,7 @@
 //   calm   — the regular chats
 //   tense  — the last chat (body.finale): darker, a minor second beating
 //   climax — the agent steps in (body.intervening): adds a faint heartbeat
+//   cli    — i's bare terminal session (#terminal.cli): sub-bass, low clusters
 //   end    — the screen goes black (body.screen-dark, body.blackout) or the
 //            closing screen: everything fades to a low drone
 //
@@ -18,7 +19,8 @@
 // switched off separately; the choice is remembered in this browser.
 //
 // script.js calls: Sound.message(sender), Sound.sent(), Sound.team(sender),
-// Sound.evidence(), Sound.unlock(), Sound.denied(), Sound.tvOff(), Sound.tvOn().
+// Sound.evidence(), Sound.unlock(), Sound.denied(), Sound.tvOff(), Sound.tvOn(),
+// Sound.collapse(seconds).
 
 (function () {
   'use strict';
@@ -46,6 +48,13 @@
       level: 1, cutoff: 520, hum: 0.016, drone: [38, 39],
       chords: [[50, 53, 56, 61], [50, 51, 55, 62]],
       chordLen: 16, melody: [75, 80], every: [10, 18], pulse: true,
+    },
+    // i's bare CLI session: sub-bass minor second grinding below, low
+    // clusters, rare deep notes and a slow heartbeat. Graver than the finale.
+    cli: {
+      level: 0.85, cutoff: 240, hum: 0.02, drone: [26, 27],
+      chords: [[38, 39, 44, 50], [37, 38, 43, 49], [38, 41, 44, 50]],
+      chordLen: 20, melody: [50, 51, 56], every: [10, 19], pulse: true,
     },
     end: {
       level: 0.3, cutoff: 300, hum: 0.005, drone: [38, 45],
@@ -412,6 +421,8 @@
   function moodFor() {
     const body = document.body;
     if (body.querySelector(':scope > .closing-screen')) return 'end';
+    const term = document.getElementById('terminal');
+    if (term && term.classList.contains('cli') && !term.hidden) return 'cli';
     if (body.classList.contains('screen-dark') || body.classList.contains('blackout')) return 'end';
     if (body.classList.contains('intervening')) return 'climax';
     if (body.classList.contains('finale')) return 'tense';
@@ -420,6 +431,11 @@
 
   new MutationObserver(() => setMood(moodFor()))
     .observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true });
+  const termEl = document.getElementById('terminal');
+  if (termEl) {
+    new MutationObserver(() => setMood(moodFor()))
+      .observe(termEl, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
 
   // ---- effects ------------------------------------------------------------
 
@@ -552,6 +568,20 @@
       tone(t, 7800, { gain: 0.012, attack: 0.02, decay: 0.7, glideTo: 2400, verb: 0.1 });
       noiseBurst(t + 0.35, { freq: 900, q: 0.6, gain: 0.05, decay: 0.22 });
       tone(t + 0.38, 62, { gain: 0.09, attack: 0.008, decay: 0.45, verb: 0.2 });
+    },
+
+    // The singularity swallowing the screen: a low swell that rises while it
+    // feeds for `seconds`, then the implosion: a whine that falls and a thump
+    collapse(seconds = 3) {
+      if (!fxReady('collapse')) return;
+      const t = ctx.currentTime + 0.01;
+      tone(t, 38, { type: 'triangle', gain: 0.07, attack: seconds, decay: 0.25,
+                    glideTo: 96, partials: [[1, 1], [1.5, 0.35], [2.02, 0.2]], verb: 0.3 });
+      noiseBurst(t + seconds * 0.4, { freq: 260, q: 0.4, gain: 0.03, decay: seconds * 0.6 });
+      const end = t + seconds;
+      tone(end, 5200, { gain: 0.012, attack: 0.01, decay: 0.5, glideTo: 180, verb: 0.2 });
+      noiseBurst(end + 0.32, { freq: 700, q: 0.5, gain: 0.06, decay: 0.4 });
+      tone(end + 0.34, 46, { gain: 0.12, attack: 0.006, decay: 1.4, verb: 0.5 });
     },
 
     // ...and switching back on: static, then the whine

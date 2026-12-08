@@ -26,6 +26,7 @@ Abre la página con `?admin` (por ejemplo <http://localhost:8000/?admin>) para m
 
 - **Velocidad** (1×–30×): divide todas las esperas (chats, canal del equipo, final).
 - **Ir (desde cero)**: borra el progreso de la versión y lee de golpe todos los chats anteriores al elegido (pruebas, canal, desbloqueos), y lo abre. **Abrir** solo lo desbloquea y lo abre, sin tocar el resto.
+- **Escena final**: borra el progreso, da por hecha la orden de intervenir y salta directo a la CLI donde i habla con la agente (la parte `cli` del final), sin pasar por el chat ni la terminal anteriores.
 - **Saltar**: muestra el resto del chat en curso. El botón «Saltar» del chat solo aparece en modo admin.
 - **Versión**, **Reiniciar versión** (sigues con la sesión iniciada) y **Reset total** (vuelve al login).
 
@@ -75,7 +76,7 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |
-| `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico a los símbolos que lo comprimen y, al final, símbolos sin mundo debajo. |
+| `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico a los símbolos que lo comprimen, el espacio propio que forman y, al final, una mente sin mundo debajo que se pliega en un punto. |
 | `recursos/antiguos/` | Material que ya no usa el juego, guardado como referencia (p. ej. el HTML original del que sale `mapa.js`). |
 | `admin.js` | Modo admin de depuración (`?admin`): panel de velocidad, saltos y reinicios. |
 | `chats_es_adaptacion.json` | Conversaciones en español. |
@@ -170,8 +171,8 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
     - `retract`: el último mensaje de `sender` (por defecto `partner`) en el canal se sustituye por «mensaje eliminado».
     - `chat`: la pantalla se enciende en una sala nueva y vacía, sin canal; `message` es su línea de sistema.
     - `cli`: se van el canal y el resto de la interfaz; queda una CLI desnuda donde siguen las líneas.
-    - `map`: dentro de la CLI, el mapa animado de `mapa.js` ocupa la parte de arriba y pasa a la fase `phase` (`territory`, `compression`, `word`, `number`, `flag`, `detach`, `mind`; `off` lo quita). `words` son palabras que aparecen en `mind`.
-    - `restart`: provisional; un `sed` sobre el `AGENTS.md` de la agente, un mensaje corrupto de z y el servicio se reinicia.
+    - `map`: dentro de la CLI, el mapa animado de `mapa.js` ocupa la parte de arriba y pasa a la fase `phase` (`territory`, `compression`, `word`, `number`, `flag`, `detach`, `mind`; `off` es el cierre: la mente se pliega en un punto, hasta el reinicio). `words` son los nombres que aparecen en `mind`; el último es el de la agente. La fase cambia pasado su `delay`, si lo lleva, o cuando la línea anterior ha tenido tiempo de leerse.
+    - `restart`: un `sed` sobre el `AGENTS.md` de la agente y un mensaje corrupto de z; la singularidad del mapa se traga el texto de la pantalla, implosiona y el servicio se reinicia.
   - Al acabar, la pantalla se apaga y aparecen las líneas de `case.ending` (o `case.closing`) con un botón para volver a empezar, que borra el progreso de esta versión. El transcript del último chat solo incluye las líneas anteriores a la primera escena.
 - **Archivados**: sin `messages` aparecen con candado y muestran «datos borrados» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`. Con `"corrupt": true` aparecen solo como «Archivado» y sus mensajes se muestran como líneas sueltas (`> hola?`) en un registro dañado.
 - «Saltar» muestra de golpe el resto del chat, registra sus evidencias y vacía el canal, pero no se salta la parte interactiva del final.

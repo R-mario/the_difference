@@ -1726,12 +1726,19 @@ window.addEventListener('resize', () => {
 // Finale: the agent steps into the last chat (investigation version)
 // ---------------------------------------------------------------------------
 
+// Set by the admin panel: the scene ("do") the finale starts at, skipping
+// everything before it
+let finaleFrom = null;
+
 function maybeStartFinale() {
   if (!run || !run.awaitingFinale) return;
   const ordered = story.team.some(s => s.messages.some(m => m.action === 'intervene'));
   if (ordered && !langProgress().intervened) return; // wait for the order
   run.awaitingFinale = false;
-  run.finale = { steps: story.chats[run.chatIndex].finale, shown: 0 };
+  const steps = story.chats[run.chatIndex].finale;
+  const from = steps.findIndex(step => step.do === finaleFrom);
+  finaleFrom = null;
+  run.finale = { steps, shown: Math.max(from, 0) };
   run.clock = run.times[run.messages.length - 1] || CLOCK_START;
   document.body.classList.add('intervening');
   playFinaleStep();
@@ -1888,28 +1895,33 @@ const SCENES = {
   },
 
   // The map i shows Morant (mapa.js): step.phase is one of Mapa.PHASES, or
-  // "off" to fade it away; step.words float in the last phase
+  // "off" for its closing phase (the mind folds into a point, until the
+  // restart); step.words float in the mind. The map changes only once the
+  // last line has had time to be read, so it never runs ahead of the text;
+  // if the script gives the scene its own wait ([espera]), that one is used.
   map(step, done) {
-    if (step.phase === 'off') {
-      Mapa.hide(() => {
-        terminal.classList.remove('mapping');
-        termLog.scrollTop = termLog.scrollHeight;
-      });
-      schedule(done, 1200);
-      return;
-    }
-    terminal.classList.add('mapping');
-    Mapa.show(step.phase, step.words);
-    termLog.scrollTop = termLog.scrollHeight;
-    schedule(done, 900);
+    const shown = termLog.querySelectorAll('.term-out:not(.cli-typing), .term-input');
+    const last = shown[shown.length - 1];
+    const wait = step.delay === undefined && terminal.classList.contains('mapping') && last
+      ? readingTime(last.textContent) : 0;
+    schedule(() => {
+      const first = !terminal.classList.contains('mapping');
+      terminal.classList.add('mapping');
+      Mapa.show(step.phase === 'off' ? 'end' : step.phase, step.words);
+      if (first) pinCliScroll(MAP_OPEN_MS);
+      termLog.scrollTop = termLog.scrollHeight;
+      // the first time, the text settles into its strip before going on
+      schedule(done, first ? MAP_OPEN_MS : 900);
+    }, wait);
   },
 
-  // PROVISIONAL: stands in for the final animation (still to be made). Someone
-  // runs a sed over the agent's AGENTS.md; at that very moment "z" sends a
-  // message that comes out corrupted, and the service restarts.
+  // The end of the CLI: someone runs a sed over the agent's AGENTS.md; at
+  // that very moment "z" sends a message that comes out corrupted, and the
+  // singularity the map folded into swallows the screen, text and all.
+  // Then black, and the service restarts.
   restart(step, done) {
-    Mapa.stop();
-    terminal.classList.remove('mapping');
+    if (!terminal.classList.contains('mapping')) pinCliScroll(MAP_OPEN_MS);
+    terminal.classList.add('mapping');
     const cmd = step.message
       || "sed -i 's/Laura Morant/z/g; s/Morant/z/g' /srv/sim/agentes/2455/AGENTS.md";
     const line = cliLine('term-input', '');
@@ -1920,15 +1932,10 @@ const SCENES = {
       line.classList.add('entered');
       cliLine('term-out cli-corrupt', `z> ${corruptText(step.corrupt || 'hola?')}`);
       Sound.denied();
-      terminal.classList.add('cli-glitch');
-      schedule(() => {
-        termLog.replaceChildren();
+      schedule(() => collapseCli(() => {
         cliLine('term-rule', ui().restarting || 'servicio reiniciado');
-      }, 900);
-      schedule(() => {
-        terminal.classList.remove('cli-glitch');
-        done();
-      }, 2200);
+        schedule(done, 2200);
+      }), 1400);
     }, 400)), 1200);
   },
 
@@ -1947,6 +1954,20 @@ const SCENES = {
 
 // ---- the bare CLI at the very end: "name> text", the agent types hers ----
 
+// How long the CLI takes to shrink into its strip when the map first
+// appears (the transition on .terminal.mapping .term-log)
+const MAP_OPEN_MS = 1600;
+
+// Keep the newest line in view while the log changes size
+function pinCliScroll(ms) {
+  const end = performance.now() + ms + 100;
+  const pin = now => {
+    termLog.scrollTop = termLog.scrollHeight;
+    if (now < end && terminal.classList.contains('mapping')) requestAnimationFrame(pin);
+  };
+  requestAnimationFrame(pin);
+}
+
 function cliLine(kind, text) {
   const line = document.createElement('div');
   line.className = `term-line ${kind}`;
@@ -1956,9 +1977,9 @@ function cliLine(kind, text) {
   return line;
 }
 
-// "name> ···" while someone else is typing in the CLI: shown when a line
-// arrives "while X is typing" ([mientras X está escribiendo]) and removed
-// when X's next line arrives
+// "name> ···" while someone else is typing in the CLI: shown before a long
+// line, or when a line arrives "while X is typing" ([mientras X está
+// escribiendo]), and removed when X's next line arrives
 function showCliTyping(sender) {
   if (termLog.querySelector(`.cli-typing[data-sender="${sender}"]`)) return;
   const line = cliLine(`term-out cli-${sender} cli-typing`, `${displayName(sender)}> `);
@@ -1971,13 +1992,16 @@ function playCliLine(step, done) {
   const text = plainText(step.message);
   if (step.interrupts && step.interrupts !== step.sender) showCliTyping(step.interrupts);
   if (step.sender !== 'agent') {
+    const wait = messageWait(step);
+    // "i> ···" while i writes a long line, so the silence reads as typing
+    if (wait >= TYPING_MIN) schedule(() => showCliTyping(step.sender), wait * TYPING_START);
     schedule(() => {
       const typing = termLog.querySelector(`.cli-typing[data-sender="${step.sender}"]`);
       if (typing) typing.remove();
       cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
       Sound.message(step.sender);
       done();
-    }, messageWait(step));
+    }, wait);
     return;
   }
   const line = cliLine('term-input', '');
@@ -2006,6 +2030,105 @@ function playCliLine(step, done) {
   }), Math.min(messageWait(step) * TYPING_START, 1200));
 }
 
+// The singularity (Mapa) swallows the CLI: every letter on screen falls into
+// it, spiralling, the nearest first, so the corrupted line goes last; then it
+// implodes and the screen is left black and empty for done()
+const ABSORB_MS = 3400;
+
+function collapseCli(done) {
+  const myRun = runId;
+  const ms = reducedMotion() ? 900 : ABSORB_MS;
+  const box = terminal.getBoundingClientRect();
+  const center = Mapa.center() || { x: box.left + box.width / 2, y: box.top + box.height * 0.3 };
+  absorbText(center, ms);
+  Sound.collapse(ms / 1000);
+  Mapa.absorb(ms, () => {
+    if (myRun !== runId) return;
+    clearAbsorb();
+    termLog.replaceChildren();
+    terminal.classList.remove('mapping');
+    schedule(done, 1600);
+  });
+}
+
+function absorbText(center, ms) {
+  const box = terminal.getBoundingClientRect();
+  const view = termLog.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'term-absorb';
+  const range = document.createRange();
+  const letters = [];
+  termLog.querySelectorAll('.term-line').forEach(line => {
+    const r = line.getBoundingClientRect();
+    if (r.bottom < view.top || r.top > view.bottom) return;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const style = getComputedStyle(node.parentElement);
+      let i = 0;
+      for (const ch of node.data) {
+        range.setStart(node, i);
+        range.setEnd(node, i + ch.length);
+        i += ch.length;
+        if (!ch.trim()) continue;
+        const rect = range.getBoundingClientRect();
+        if (!rect.width || rect.bottom < view.top || rect.top > view.bottom) continue;
+        letters.push({ ch, rect, color: style.color, font: style.fontWeight });
+      }
+    }
+  });
+  // the top of the log fades out (its mask): the copies start as faint
+  const fadeTop = terminal.classList.contains('mapping') ? 48 : 0;
+  const far = letters.reduce((m, l) => Math.max(m, Math.hypot(
+    l.rect.left - center.x, l.rect.top - center.y)), 1);
+  const near = letters.reduce((m, l) => Math.min(m, Math.hypot(
+    l.rect.left - center.x, l.rect.top - center.y)), far);
+  const still = reducedMotion();
+  letters.forEach(({ ch, rect, color, font }) => {
+    const span = document.createElement('span');
+    span.textContent = ch;
+    span.style.left = `${rect.left - box.left}px`;
+    span.style.top = `${rect.top - box.top}px`;
+    span.style.lineHeight = `${rect.height}px`;
+    span.style.color = color;
+    span.style.fontWeight = font;
+    layer.appendChild(span);
+    const alpha = fadeTop ? Math.max(0, Math.min(1, (rect.top - view.top) / fadeTop)) : 1;
+    if (still) {
+      span.animate([{ opacity: alpha }, { opacity: 0 }], { duration: ms * 0.8, fill: 'forwards' });
+      return;
+    }
+    // from the letter to the centre, turning as it falls in, faster and
+    // smaller the closer it gets
+    const x0 = rect.left + rect.width / 2 - center.x;
+    const y0 = rect.top + rect.height / 2 - center.y;
+    const turn = 0.9 + Math.random() * 0.7;
+    const frames = [];
+    for (let k = 0; k <= 10; k++) {
+      const p = k / 10;
+      const s = 1 - Math.pow(p, 1.9);
+      const a = turn * p * p;
+      const x = (x0 * Math.cos(a) - y0 * Math.sin(a)) * s;
+      const y = (x0 * Math.sin(a) + y0 * Math.cos(a)) * s;
+      frames.push({
+        offset: p,
+        transform: `translate(${x - x0}px, ${y - y0}px) rotate(${a * 57}deg) scale(${0.1 + 0.9 * s})`,
+        opacity: p < 0.8 ? Math.max(alpha, 0.35 * p) : alpha * (1 - (p - 0.8) / 0.2),
+      });
+    }
+    const d = Math.hypot(rect.left - center.x, rect.top - center.y);
+    const duration = 1000 + Math.random() * 400;
+    const delay = ((d - near) / Math.max(1, far - near)) * (ms - 1500) + Math.random() * 100;
+    span.animate(frames, { duration, delay, easing: 'linear', fill: 'both' });
+  });
+  terminal.appendChild(layer);
+  termLog.style.visibility = 'hidden';
+}
+
+function clearAbsorb() {
+  terminal.querySelectorAll('.term-absorb').forEach(layer => layer.remove());
+  termLog.style.visibility = '';
+}
+
 // A text with some of its letters swapped for noise
 function corruptText(text) {
   const noise = '▒░▓#%&?¿';
@@ -2014,15 +2137,25 @@ function corruptText(text) {
 }
 
 function endFinale() {
+  // after the CLI the screen has already collapsed: no TV switching off
+  const collapsed = run.cli;
   setComposer('closed');
   finishRun(false);
   const p = langProgress();
   p.ended = true;
   saveState();
-  schedule(() => tvOff(() => {
+  const close = () => {
     closeTerminal();
     showEnding();
-  }), CLOSING_PAUSE);
+  };
+  schedule(() => {
+    if (!collapsed) {
+      tvOff(close);
+      return;
+    }
+    document.body.classList.add('blackout', 'screen-dark');
+    close();
+  }, CLOSING_PAUSE);
 }
 
 // ---------------------------------------------------------------------------
@@ -2077,7 +2210,8 @@ function closeTerminal() {
   if (term.pager) term.pager();
   Mapa.stop();
   terminal.hidden = true;
-  terminal.classList.remove('cli', 'cli-glitch', 'mapping');
+  clearAbsorb();
+  terminal.classList.remove('cli', 'mapping');
   termHint.hidden = true;
 }
 
@@ -2320,6 +2454,12 @@ function messageWait(message, mean = false) {
   if (message.delay !== undefined) return message.delay;
   const text = plainText(message.message);
   return mean ? meanTypingDelay(text) : typingDelay(text);
+}
+
+// Time to read a line already on screen (about 250 words a minute)
+function readingTime(text) {
+  const words = text.trim().split(/\s+/).length;
+  return Math.max(1200, Math.min(9000, words * 240));
 }
 
 function meanTypingDelay(text) {
