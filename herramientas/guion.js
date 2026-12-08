@@ -27,8 +27,10 @@ const TONOS_INV = invert(TONOS);
 const CASO = [ // [clave en el guion, ruta en el JSON, tipo]
   ['expediente', 'file'],
   ['agente', 'agent'],
+  ['código agente', 'agentId'],
   ['nombre en el chat', 'chatName'],
   ['compañera', 'partner'],
+  ['código compañera', 'partnerId'],
   ['empieza bloqueado', 'startLocked', 'bool'],
   ['hora de inicio', 'introStart'],
   ['terminal usuario', 'terminal.user'],
@@ -38,12 +40,14 @@ const CASO = [ // [clave en el guion, ruta en el JSON, tipo]
   ['cierre', 'closing', 'list'],
 ];
 
-const ESCENAS = { shutdown: 'apagar', terminal: 'terminal', relay: 'canal' };
+const ESCENAS = { shutdown: 'apagar', terminal: 'terminal', relay: 'canal', cli: 'cli', restart: 'reinicio' };
 const ESCENAS_INV = invert(ESCENAS);
+const ESCENAS_OK = [...Object.keys(ESCENAS), 'retract', 'chat'];
 
 function invert(o) { return Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a])); }
 const senderOut = s => SENDERS[s] || s;
-const senderIn = s => SENDERS_INV[s] || s;
+// Sin distinguir mayúsculas: «Compañera:» o «Z:» también valen
+const senderIn = s => { const l = s.toLowerCase(); return SENDERS_INV[l] || l; };
 
 // --- Utilidades ------------------------------------------------------------
 
@@ -103,6 +107,7 @@ function aGuion(d) {
     if ('cue' in resto) { o.push(`señal ${resto.cue}`); delete resto.cue; }
     if (resto.erase === true) { o.push('borrar'); delete resto.erase; }
     if (resto.overlap === true) { o.push('a la vez'); delete resto.overlap; }
+    if (typeof resto.interrupts === 'string') { o.push(`mientras ${senderOut(resto.interrupts)} está escribiendo`); delete resto.interrupts; }
     if (Number.isInteger(resto.unlock)) { o.push(`desbloquea ${ref(resto.unlock)}`); delete resto.unlock; }
     if (resto.action === 'open' && Number.isInteger(resto.chat)) { o.push(`abre ${ref(resto.chat)}`); delete resto.action; delete resto.chat; }
     if (resto.action === 'intervene') { o.push('intervenir'); delete resto.action; }
@@ -269,7 +274,7 @@ function aJson(texto) {
   const aplicaOpciones = (obj, opciones, n) => {
     for (const op of opciones) {
       let m;
-      if ((m = /^espera\s+(.+)$/i.exec(op))) {
+      if ((m = /^espera\s+(?:de\s+)?(.+)$/i.exec(op))) {
         const ms = aMs(m[1]);
         if (ms == null) err(n, `espera no válida: [${op}]`); else obj.delay = ms;
       } else if ((m = /^lectura\s+(.+)$/i.exec(op))) {
@@ -278,6 +283,7 @@ function aJson(texto) {
       } else if ((m = /^señal\s+(\S+)$/i.exec(op))) obj.cue = m[1];
       else if (/^borrar$/i.test(op)) obj.erase = true;
       else if (/^a la vez$/i.test(op)) obj.overlap = true;
+      else if ((m = /^mientras\s+(\S+)\s+(?:está|esta)\s+escribiendo$/i.exec(op))) obj.interrupts = senderIn(m[1]);
       else if (/^pager$/i.test(op)) obj.pager = true;
       else if (/^intervenir$/i.test(op)) obj.action = 'intervene';
       else if ((m = /^desbloquea\s+(.+)$/i.exec(op))) pendientes.push({ obj, campo: 'unlock', nombre: m[1].trim(), n });
@@ -314,6 +320,8 @@ function aJson(texto) {
       if ((m = /^evidencia (\S+)$/i.exec(p))) return `evidence:${m[1]}`;
       if ((m = /^señal (\S+)$/i.exec(p))) return `cue:${m[1]}`;
       if ((m = /^archivos abiertos (\d+)$/i.exec(p))) return `archive:${m[1]}`;
+      // otra forma de decir lo mismo: «entrar a 1 chat de sala archivada»
+      if ((m = /^entrar a (\d+) chats? de (?:una )?salas? archivadas?$/i.exec(p))) return `archive:${m[1]}`;
       if ((m = /^archivo (\S+)$/i.exec(p))) return `archive:${m[1]}`;
       if (/^[\w:]+$/.test(p)) return p;
       err(n, `disparador desconocido: «${p}»`);
@@ -429,8 +437,8 @@ function aJson(texto) {
           let paso, x;
           if ((x = /^retirar(?:\s+(\S+))?$/i.exec(texto))) { paso = { do: 'retract' }; if (x[1]) paso.sender = senderIn(x[1]); }
           else if ((x = /^sala nueva(?::\s*(.*))?$/i.exec(texto))) { paso = { do: 'chat' }; if (x[1]) paso.message = x[1]; }
-          else paso = { do: ESCENAS_INV[texto] || texto };
-          if (!['shutdown', 'terminal', 'relay', 'retract', 'chat'].includes(paso.do))
+          else paso = { do: ESCENAS_INV[texto.toLowerCase()] || texto };
+          if (!ESCENAS_OK.includes(paso.do))
             avisos.push(`línea ${n + 1}: escena desconocida «${texto}»`);
           chat.finale.push(aplicaOpciones(paso, opciones, n));
           ultimoCmd = null;
@@ -440,6 +448,17 @@ function aJson(texto) {
           const { texto, opciones } = leeOpciones(t.slice(1).trim(), n);
           ultimoCmd = aplicaOpciones({ do: 'cmd', message: texto }, opciones, n);
           chat.finale.push(ultimoCmd);
+          break;
+        }
+        if (enFinal && (m = /^\[cargar\s+(\S+)\s+(agente|compañera)\]$/i.exec(t))) {
+          // Vuelca un AGENTS.md ya generado (guion/agentes/AGENTS_<código>.md) como salida del comando
+          const codigo = String(d.case[m[2].toLowerCase() === 'agente' ? 'agentId' : 'partnerId'] || '').split('-')[0].toLowerCase();
+          const ruta = path.join(RAIZ, 'guion', 'agentes', `AGENTS_${codigo}.md`);
+          if (!codigo || !fs.existsSync(ruta)) { err(n, `no encuentro ${path.relative(RAIZ, ruta)}`); break; }
+          ultimoCmd = { do: 'cmd', message: `less ${m[1]}`, pager: true,
+            output: fs.readFileSync(ruta, 'utf8').replace(/\s+$/, '').split(/\r?\n/) };
+          chat.finale.push(ultimoCmd);
+          ultimoCmd = null;
           break;
         }
         if (enFinal && t.startsWith('|')) {
@@ -477,6 +496,23 @@ function aJson(texto) {
     t.on = t.on.map(x => (typeof x === 'object' ? x.on : x));
     if (t.on.length === 1) t.on = t.on[0];
   }
+
+  // Claves de evidencia sin distinguir tildes ni mayúsculas: {{teléfono|…}} vale por «telefono»
+  const llana = k => k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const porLlana = new Map(Object.keys(d.evidence).map(k => [llana(k), k]));
+  const canonica = k => (k in d.evidence ? k : porLlana.get(llana(k)) || k);
+  for (const m of [
+    ...d.chats.flatMap(c => [...c.messages, ...(c.finale || [])]),
+    ...d.team.flatMap(t => t.messages),
+    ...d.archived.flatMap(a => a.messages || []),
+  ]) {
+    if (typeof m.message === 'string')
+      m.message = m.message.replace(/\{\{([^|}]+)\|/g, (_, k) => `{{${canonica(k)}|`);
+    if (m.verify) m.verify.key = canonica(m.verify.key);
+  }
+  for (const t of d.team)
+    t.on = [].concat(t.on).map(on => (typeof on === 'string' && on.startsWith('evidence:') ? `evidence:${canonica(on.slice(9))}` : on));
+  for (const t of d.team) if (Array.isArray(t.on) && t.on.length === 1) t.on = t.on[0];
 
   // Comprobaciones de coherencia
   const claves = new Set(Object.keys(d.evidence));

@@ -26,7 +26,7 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 | `> lo que sea` | Nota de guion. No entra en el juego. |
 | `# CASO`, `# EVIDENCIAS`, `# ARCHIVADOS`, `# CANAL` | Secciones de datos del caso. |
 | `# CHAT jvicehan` | Empieza un chat. El orden de los `# CHAT` es el orden del juego. `# CHAT (sin usuario)` es el «???» inicial. |
-| `z: texto` | Un mensaje. `agente` y `compañera` son la agente y su compañera; `admin` son las líneas de sistema. |
+| `z: texto` | Un mensaje. El nombre da igual en mayúsculas o minúsculas. `agente` y `compañera` son la agente y su compañera; `admin` son las líneas de sistema. |
 | `{{clave\|texto}}` | Evidencia: resalta el texto y lo registra en el expediente. La clave tiene que estar en `# EVIDENCIAS`. |
 | `\n` | Salto de línea dentro de un mensaje. |
 
@@ -38,6 +38,7 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 | `[señal orden]` | Lanza la señal `orden`, que puede disparar un bloque del canal. |
 | `[borrar]` | La agente lo escribe, duda y lo borra sin enviarlo. |
 | `[a la vez]` | La agente empieza a escribir a la vez que el mensaje anterior. |
+| `[mientras z está escribiendo]` | El mensaje llega mientras z escribe: z sigue un momento, deja de escribir y vuelve a empezar. |
 | `[desbloquea jvicehan]` | Desbloquea ese chat en la barra lateral. |
 | `[abre jvicehan]` | La compañera manda a la agente a ese chat. |
 | `[intervenir]` | La orden de intervenir. |
@@ -60,7 +61,7 @@ Cada bloque suena una vez, cuando pasa su disparador. Puedes ponerlo en cualquie
 - `inicio chat X`, `fin chat X`
 - `evidencia CLAVE`: la primera vez que aparece `{{CLAVE|…}}`
 - `señal NOMBRE`: un mensaje con `[señal NOMBRE]`
-- `archivos abiertos N`, `archivo USUARIO`: al abrir N archivados distintos, o uno concreto
+- `archivos abiertos N`, `archivo USUARIO`: al abrir N archivados distintos, o uno concreto (`entrar a N chat de sala archivada` es lo mismo que `archivos abiertos N`)
 - Varios unidos con `+`: suena cuando han pasado todos.
 
 ### Final (`## FINAL` dentro del último chat)
@@ -70,20 +71,31 @@ Después de la orden de intervenir se reproduce paso a paso:
 ```
 ## FINAL
 admin: Admin se ha unido a la conversación  [espera 1.5s]
-agente: Hola, aquí la agente #2455…          ← se escribe sola en la barra
+agente: Hola, aquí la agente Morant…          ← se escribe sola en la barra
 ESCENA: apagar  [espera 1.8s]                ← la pantalla se apaga
 ESCENA: terminal                             ← se abre la terminal
 $ less AGENTS.md  [pager] [lectura 75s]      ← comando; [pager] espera a una tecla
-| # AGENTS.md · instancia 2455               ← líneas de salida del comando
+| # AGENTS.md · instancia IRIS-7F3A               ← líneas de salida del comando
 |
 ESCENA: canal                                ← vuelve la ventana del canal
 === CANAL ===                                ← mensajes por el canal, en orden
-agente: Montero.
+agente: Rea.
 === fin canal ===
 ESCENA: retirar compañera                    ← su último mensaje pasa a «eliminado»
 ESCENA: sala nueva: i te ha abierto una sala privada
-i: Hola, 2455.
+i: Hola, IRIS-7F3A.
 ```
+
+Para cerrar en una línea de comandos en vez de en una sala nueva:
+
+```
+ESCENA: cli                                  ← se va el canal y luego todo: queda una CLI
+i: Hola.                                     ← se escribe «i> Hola.»; la agente teclea las suyas
+agente: Qué está pasando?
+ESCENA: reinicio                             ← PROVISIONAL: sed sobre su AGENTS.md, mensaje corrupto de z y reinicio
+```
+
+En las evidencias, `{{teléfono|…}}` y `{{telefono|…}}` son la misma clave: no se distinguen tildes ni mayúsculas.
 
 ### Archivados
 

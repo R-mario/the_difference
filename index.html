@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The difference</title>
+  <title>FreeMe</title>
   <meta name="description" content="Adaptación de «La diferencia» (The Difference), relato de Valuable Humans in Transit and Other Stories, como un chat interactivo.">
   <meta name="theme-color" content="#081420">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -14,7 +14,10 @@
     <!-- Conversation list: a column on desktop, a drawer from the left on phones -->
     <div id="chat-list" class="sidebar">
       <div class="sidebar-head">
-        <h1 id="sidebar-title" class="sidebar-title"></h1>
+        <div class="sidebar-name">
+          <h1 id="sidebar-title" class="sidebar-title"></h1>
+          <span id="sidebar-sid" class="sidebar-sid" hidden></span>
+        </div>
         <button type="button" id="drawer-close" class="icon-button drawer-close" aria-label="Cerrar">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
@@ -31,6 +34,15 @@
     </div>
 
     <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+    <!-- A conversation was just unlocked: a notice that opens it -->
+    <button type="button" id="chat-toast" class="chat-toast" hidden>
+      <span class="avatar" aria-hidden="true"></span>
+      <span class="chat-toast-body">
+        <span class="chat-toast-label"></span>
+        <span class="chat-toast-name"></span>
+      </span>
+    </button>
 
     <div id="chat-content">
       <!-- Who you are reading: name, participants or who is typing -->
@@ -102,6 +114,8 @@
         <option value="es" lang="es">Español · adaptación</option>
         <option value="inv" lang="es">Español · investigación</option>
       </select>
+      <h1 class="login-brand"></h1>
+      <p class="login-credit"></p>
       <div class="login-head">
         <span class="login-signal" aria-hidden="true"></span>
         <h2 class="login-title"></h2>
@@ -125,6 +139,7 @@
   </template>
 
   <script src="audio.js"></script>
+  <script src="admin.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

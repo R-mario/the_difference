@@ -4,6 +4,12 @@ Adaptación de *The Difference*, relato de *Valuable Humans in Transit and Other
 
 *A small static web app that plays the short story "The Difference" (from Valuable Humans in Transit and Other Stories) as a chat.*
 
+## Objetivo
+
+El relato funcionaba porque el lector tardaba en darse cuenta de quién era i. Hoy hablamos con bots a diario y el giro se ve venir desde el primer mensaje. El proyecto busca recuperar esa sorpresa de dos formas: contando la historia en una interfaz de mensajería real, donde los mensajes llegan con su ritmo, y cambiando la perspectiva de quien la lee. En la versión de investigación ya no eres i ni un usuario cualquiera: eres una agente de policía infiltrada que observa, registra y al final interviene. Y la pregunta de i, «¿cuál es la diferencia?», acaba volviéndose contra ella.
+
+Las ideas pendientes y lo que ya está hecho están en [`ROADMAP.md`](ROADMAP.md).
+
 ## Cómo ejecutarlo
 
 Es una web estática (HTML + CSS + JS), sin dependencias ni paso de compilación. Como carga las conversaciones con `fetch`, **hace falta servirla desde un servidor local**; abrir `index.html` directamente (`file://`) no funciona.
@@ -13,6 +19,15 @@ python3 -m http.server 8000
 ```
 
 Después abre <http://localhost:8000>.
+
+### Modo admin (depuración)
+
+Abre la página con `?admin` (por ejemplo <http://localhost:8000/?admin>) para mostrar un panel abajo a la izquierda; queda activado en ese navegador hasta abrirla con `?admin=0`. `Alt+A` lo pliega y despliega.
+
+- **Velocidad** (1×–30×): divide todas las esperas (chats, canal del equipo, final).
+- **Ir (desde cero)**: borra el progreso de la versión y lee de golpe todos los chats anteriores al elegido (pruebas, canal, desbloqueos), y lo abre. **Abrir** solo lo desbloquea y lo abre, sin tocar el resto.
+- **Saltar**: muestra el resto del chat en curso. El botón «Saltar» del chat solo aparece en modo admin.
+- **Versión**, **Reiniciar versión** (sigues con la sesión iniciada) y **Reset total** (vuelve al login).
 
 ## Interfaz
 
@@ -24,11 +39,18 @@ Tiene la forma de una app de mensajería:
 
 ## Versiones
 
-En la pantalla de login se elige la versión, que queda fija hasta volver a empezar. Por defecto se abre la original en inglés:
+En la pantalla de login se elige la versión, que queda fija hasta volver a empezar. Por defecto se abre la original en inglés.
+
+| Versión | Inglés | Español |
+| --- | --- | --- |
+| Original (texto de qntm) | ✅ `chats.json` | — (es el texto original) |
+| Adaptación | — | ✅ `chats_es_adaptacion.json` |
+| Investigación | ⏳ pendiente | ✅ `investigacion_es.json` (borrador; fuente en `guion/investigacion_es.txt`) |
+
 
 - **English · original** (`chats.json`), la versión por defecto.
 - **Español · adaptación** (`chats_es_adaptacion.json`).
-- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web (Agente@3215, con su compañera Agente@5555 al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat se abre solo. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta su propio `AGENTS.md` (se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic). Después escribe a su compañera por el canal, y por último i la cita a solas en una sala privada. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
+- **Español · investigación** (`investigacion_es.json`): entras como *admin*, como una agente de policía infiltrada en la web (iris@lab-03.diff.net, con su compañera noa@lab-11.diff.net al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat se abre solo. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta su propio `AGENTS.md` (se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic). Después escribe a su compañera por el canal, y por último i la cita a solas en una sala privada. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
 
 ## Inicio de sesión
 
@@ -53,12 +75,14 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |
+| `admin.js` | Modo admin de depuración (`?admin`): panel de velocidad, saltos y reinicios. |
 | `chats_es_adaptacion.json` | Conversaciones en español. |
 | `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
 | `guion/investigacion_es.txt` | Guion de la versión de investigación, en texto. Formato y flujo con Google Docs en `guion/FORMATO.md`. |
 | `herramientas/guion.js` | Conversor guion ↔ JSON (`node herramientas/guion.js a-json`). |
 | `chats.json` | Versión por defecto: texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
 | `favicon.svg` | Icono de la pestaña. |
+| `ROADMAP.md` | Ideas pendientes, hechas y descartadas. |
 
 ## Formato de los JSON
 
@@ -96,7 +120,7 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
 {
   "case": { "file": "EXP-0417", "agent": "vidal", "chatName": "Admin", "partner": "montero",
             "terminal": { "user": "vidal", "host": "puesto-07", "home": "/home/vidal" },
-            "ending": ["Instancia 2455 · ejecución finalizada", "Iniciando instancia 2456"] },
+            "ending": ["Instancia IRIS-7F3A · ejecución finalizada", "Iniciando instancia IRIS-8B21"] },
   "evidence": { "nombre": { "label": "Nombre" } },
   "chats": [
     { "user": null, "messages": [ { "sender": "z", "message": "???" } ] },
