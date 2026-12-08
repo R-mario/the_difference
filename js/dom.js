@@ -40,7 +40,7 @@ export const dom = {
   pauseToggle: document.getElementById('pause-toggle'),
 };
 
-export const phoneQuery = window.matchMedia('(max-width: 700px)');
+export const phoneQuery = window.matchMedia('(max-width: 840px)');
 export const touchQuery = window.matchMedia('(pointer: coarse)');
 
 export function reducedMotion() {

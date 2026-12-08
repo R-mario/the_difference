@@ -450,8 +450,9 @@ export function placeWindow(x, y) {
   const width = dom.teamWindow.offsetWidth;
   const height = dom.teamWindow.offsetHeight;
   if (x === null || y === null) {
+    const headerH = dom.chatHeader.offsetHeight || 64;
     x = window.innerWidth - width - (isBubble() ? 16 : 24);
-    y = phoneQuery.matches ? window.innerHeight - height - 150 : dom.chatHeader.offsetHeight + 16;
+    y = phoneQuery.matches ? window.innerHeight - height - 150 : headerH + 12;
   }
   pos.x = Math.round(Math.min(Math.max(x, WINDOW_MARGIN), window.innerWidth - width - WINDOW_MARGIN));
   pos.y = Math.round(Math.min(Math.max(y, WINDOW_MARGIN), window.innerHeight - height - WINDOW_MARGIN));
@@ -552,7 +553,7 @@ function restoreWindow() {
   fw.size = { w: length(saved && saved.w), h: length(saved && saved.h) };
   applySize();
   setMinimized(saved && typeof saved.minimized === 'boolean'
-    ? saved.minimized : window.innerWidth <= 700);
+    ? saved.minimized : phoneQuery.matches);
   setTab(fw.tab);
 }
 
