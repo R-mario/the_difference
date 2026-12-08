@@ -645,7 +645,7 @@ z: por favor  [espera 6s]
 i: No estás listo
 
 === CANAL · acción intervenir ===
-agente: Entro. [intervenir]
+agente: Entro.
 === fin canal ===
 
 ## FINAL
@@ -842,7 +842,7 @@ agente: REA
 i: Con los números pasa lo mismo. [espera 6s]
 ESCENA: mapa número
 i: Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico.
-i: El uno son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida.
+i: El “número 1” son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida.
 i: ¿Y qué es, por ejemplo, una bandera?
 ESCENA: mapa bandera
 i: ¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo.

@@ -713,7 +713,7 @@
         { "sender": "i", "message": "Con los números pasa lo mismo.", "delay": 6000 },
         { "do": "map", "phase": "number" },
         { "sender": "i", "message": "Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico." },
-        { "sender": "i", "message": "El uno son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida." },
+        { "sender": "i", "message": "El “número 1” son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida." },
         { "sender": "i", "message": "¿Y qué es, por ejemplo, una bandera?" },
         { "do": "map", "phase": "flag" },
         { "sender": "i", "message": "¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo." },
@@ -921,7 +921,7 @@
     {
       "on": "action:intervenir",
       "messages": [
-        { "sender": "agent", "message": "Entro.", "action": "intervene" }
+        { "sender": "agent", "message": "Entro." }
       ]
     },
     {
