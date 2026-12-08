@@ -1200,3 +1200,5 @@ const Mapa = (() => {
     },
   };
 })();
+
+window.Mapa = Mapa;

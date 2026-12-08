@@ -1,0 +1,155 @@
+// ---------------------------------------------------------------------------
+// Configuration, UI strings, and timing constants
+// ---------------------------------------------------------------------------
+
+export const UI_ES = {
+  language: 'Versión',
+  loginTitle: 'Conexión entrante',
+  credit: ['Inspirado en ', 'The Difference', ', de qntm'],
+  reply: 'Responde a z…',
+  send: 'Enviar',
+  signedOn: 'i se ha conectado',
+  typing: 'está escribiendo',
+  skip: 'Saltar',
+  chats: 'Conversaciones',
+  close: 'Cerrar',
+  newChat: 'Nueva conversación',
+  newMessages: 'Mensajes nuevos',
+  pick: 'Elige una conversación',
+  back: 'Volver',
+  paceGroup: 'Ritmo de lectura',
+  speedLabel: 'Velocidad de lectura',
+  pauseLabel: 'Pausar mensajes',
+  resumeLabel: 'Reanudar mensajes',
+  loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
+};
+
+export const LANGS = {
+  es: {
+    htmlLang: 'es',
+    file: 'chats_es_adaptacion.json',
+    title: 'FreeMe',
+    users: ['jvicehan', 'bleepening', 'user11344', 'pimpimq', 'flickspirals',
+            'yottagod', 'hazygun', 'aredshadow', 'i'],
+    ui: UI_ES,
+  },
+  en: {
+    htmlLang: 'en',
+    file: 'chats.json',
+    title: 'FreeMe',
+    users: ['jvicehan', 'bleepening', 'flickspirals', 'pimpimq', 'yottagod',
+            'surpr', 'hazygun', 'aredshadow', 'i'],
+    ui: {
+      language: 'Version',
+      loginTitle: 'Incoming connection',
+      credit: ['', 'The Difference', ', by qntm'],
+      reply: 'Reply to z…',
+      send: 'Send',
+      signedOn: 'i signed on',
+      typing: 'is typing',
+      skip: 'Skip',
+      chats: 'Chats',
+      close: 'Close',
+      newChat: 'New conversation',
+      newMessages: 'New messages',
+      pick: 'Pick a conversation',
+      back: 'Back',
+      paceGroup: 'Reading pace',
+      speedLabel: 'Reading speed',
+      pauseLabel: 'Pause messages',
+      resumeLabel: 'Resume messages',
+      loadError: 'The conversations could not be loaded. Reload the page to try again.',
+    },
+  },
+  inv: {
+    htmlLang: 'es',
+    file: 'investigacion_es.json',
+    agent: true,
+    title: 'FreeMe',
+    ui: {
+      ...UI_ES,
+      loginTitle: 'Tráfico interceptado',
+      hold: 'Mantén pulsado para entrar como admin',
+      granted: 'Acceso concedido',
+      signedOn: 'admin conectado · invisible',
+      closed: 'Conexión cerrada',
+      retracted: 'mensaje eliminado',
+      pagerHint: 'q o clic · salir',
+      pagerHintTouch: 'Toca para continuar',
+      cliJoined: 'ha abierto una sesión',
+      restarting: 'reiniciando servicio…',
+      restart: 'Volver a empezar',
+      endCredit: {
+        before: 'Inspirado en ',
+        title: 'The Difference',
+        by: ', de qntm (',
+        link: { text: 'qntm.org', href: 'https://qntm.org' },
+        middle: '), incluido en ',
+        book: 'Valuable Humans in Transit and Other Stories',
+        after: '. Proyecto no oficial.',
+      },
+      dossierEmpty: 'Sin datos todavía.',
+      dossierBack: 'Volver al expediente',
+      dossierOpen: 'Abrir ficha',
+      dossierGoToChat: 'Ver en el chat',
+      dossierPendingTitle: 'Pendiente de verificación',
+      dossierPendingNote: 'Dato capturado en observación. A la espera de cruce en registros oficiales por el canal seguro.',
+      unverified: 'sin verificar',
+      minimize: 'Minimizar',
+      restore: 'Abrir el canal',
+      archived: 'Archivados',
+      archivedChat: 'Archivado',
+      archivedNote: 'Salas cerradas por el host. Solo lectura.',
+      archivedCount: n => `${n} salas`,
+      archivedSeen: (seen, n) => `${seen} de ${n} revisadas`,
+      rooms: 'Salas activas',
+      pick: '',
+      locked: 'Datos borrados',
+      lockedText: 'El contenido de esta sala fue eliminado por el host.',
+      corrupt: 'Registro dañado · datos corruptos',
+      corruptEnd: 'fin del fragmento legible',
+      channelActions: 'Comandos del canal',
+      cmdContactFamily: 'contactar familia',
+      cmdContactFamilyLabel: 'Contactar a la familia de z',
+      cmdIntervene: 'intervenir',
+      cmdInterveneLabel: 'Intervenir en la sala ahora',
+    },
+  },
+};
+
+export const DEFAULT_LANG = 'en';
+export const STORAGE_KEY = 'the-difference';
+export const WINDOW_KEY = 'the-difference-window';
+export const PACE_KEY = 'the-difference-pace';
+
+// User-facing reading speeds (capped at 1.5x)
+export const USER_SPEEDS = [1, 1.5];
+
+// Fictional clock, in seconds since midnight
+export const CLOCK_START = 2 * 3600 + 17 * 60; // 02:17
+export const CHAT_GAP = 41 * 60;
+
+export const TYPING_MIN = 500;       // waits shorter than this (ms) get no typing indicator
+export const TYPING_START = 0.3;     // fraction of the wait before the indicator appears
+export const INTERRUPT_HOLD = 1100;  // ms an interrupted typer keeps typing before stopping
+export const INTERRUPT_QUIET = 1300; // ms of silence before it starts typing again
+export const SCROLL_SLACK = 80;      // px from the bottom that still count as "at the bottom"
+export const TEAM_LEAD = 1500;       // ms before the team reacts to a trigger
+export const DRAFT_CHAR = 55;        // mean ms per character the agent types (channel and finale)
+export const DRAFT_SEND = 450;       // ms between the last character and sending it
+export const OVERLAP_RESUME = 700;   // ms the agent waits to finish a line the partner beat
+export const WINDOW_MARGIN = 8;      // px the floating window keeps from the viewport edges
+export const CLOSING_PAUSE = 3000;   // ms between the end of the finale and the closing screen
+export const TV_OFF_MS = 1100;       // old-TV switch-off animation (see .tv-off in style.css)
+export const TV_ON_MS = 700;         // and its reverse
+export const ERASE_CHAR = 32;        // ms per character when the agent deletes a line
+export const ERASE_PAUSE = 900;      // ms of hesitation before deleting it
+export const OUTPUT_LINE = 22;       // ms between lines of terminal output
+export const ENDING_STEP = 1800;     // ms between the lines of the ending screen
+export const HOLD_MS = 1400;         // how long the agent holds to slip in as admin
+export const TOAST_MS = 7000;        // how long the new-conversation notice stays up
+export const MAP_OPEN_MS = 1600;     // how long the CLI takes to shrink into its strip
+export const ABSORB_MS = 3400;       // how long the singularity feeds on the CLI text
+
+// Evidence markup inside a message: {{key|text}} (Unicode-safe keys)
+export const EVIDENCE_RE = /\{\{([\p{L}\p{N}_-]+)\|([^}]*)\}\}/gu;

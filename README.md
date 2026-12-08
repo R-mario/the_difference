@@ -75,10 +75,9 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `index.html` | Estructura de la página: lista de conversaciones, cabecera del chat, login y zona de chat. |
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
-| `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |
+| `js/` | Lógica modular (ES Modules nativos, sin compilación): `main.js`, `config.js`, `state.js`, `dom.js`, `timers.js`, `sidebar.js`, `messages.js`, `chats.js`, `dossier.js`, `team.js`, `finale.js`, `terminal.js`, `login.js` y `admin.js`. |
 | `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico a los símbolos que lo comprimen, el espacio propio que forman y, al final, una mente sin mundo debajo que se pliega en un punto. |
 | `recursos/antiguos/` | Material que ya no usa el juego, guardado como referencia (p. ej. el HTML original del que sale `mapa.js`). |
-| `admin.js` | Modo admin de depuración (`?admin`): panel de velocidad, saltos y reinicios. |
 | `chats_es_adaptacion.json` | Conversaciones en español. |
 | `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
 | `guion/investigacion_es.txt` | Guion de la versión de investigación, en texto. Formato y flujo con Google Docs en `guion/FORMATO.md`. |

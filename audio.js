@@ -185,17 +185,34 @@
     return ctx !== null && ctx.state === 'running';
   }
 
+  const WAKE_EVENTS = ['pointerdown', 'keydown', 'touchstart'];
+  let wakeBound = true;
+
+  function unbindWake() {
+    if (!wakeBound) return;
+    wakeBound = false;
+    WAKE_EVENTS.forEach(type => {
+      document.removeEventListener(type, wake, { capture: true });
+    });
+  }
+
   // First gesture: wake the context and start the music
   function wake() {
+    if (ctx && ctx.state === 'running') {
+      unbindWake();
+      if (prefs.music && !music && !document.hidden) startMusic();
+      return;
+    }
     if (!ensureContext()) return;
     const go = () => {
+      unbindWake();
       if (prefs.music && !document.hidden) startMusic();
     };
     if (ctx.state === 'running') go();
     else ctx.resume().then(go, () => { /* still blocked: next gesture */ });
   }
 
-  ['pointerdown', 'keydown', 'touchstart'].forEach(type => {
+  WAKE_EVENTS.forEach(type => {
     document.addEventListener(type, wake, { capture: true, passive: true });
   });
 
@@ -451,7 +468,7 @@
 
   // One soft voice: partials as [ratio, level]
   function tone(t, freq, { type = 'sine', gain = 0.05, attack = 0.006, decay = 0.2,
-                           partials = [[1, 1]], glideTo = null, verb = 0.15 } = {}) {
+                           partials = [[1, 1]], glideTo = null, glideTime = null, verb = 0.15 } = {}) {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, t);
     env.gain.exponentialRampToValueAtTime(gain, t + attack);
@@ -460,11 +477,12 @@
     const send = verb ? gainNode(verb, fx.wet) : null;
     if (send) env.connect(send);
     const end = t + attack + decay + 0.05;
+    const glideEnd = t + (glideTime !== null ? glideTime : attack + 0.08);
     partials.forEach(([ratio, level]) => {
       const osc = ctx.createOscillator();
       osc.type = type;
       osc.frequency.setValueAtTime(freq * ratio, t);
-      if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo * ratio, t + attack + 0.08);
+      if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo * ratio, glideEnd);
       const voice = gainNode(level, env);
       osc.connect(voice);
       osc.start(t);
@@ -565,7 +583,7 @@
     tvOff() {
       if (!fxReady('tv')) return;
       const t = ctx.currentTime + 0.01;
-      tone(t, 7800, { gain: 0.012, attack: 0.02, decay: 0.7, glideTo: 2400, verb: 0.1 });
+      tone(t, 7800, { gain: 0.012, attack: 0.02, decay: 0.7, glideTo: 2400, glideTime: 0.65, verb: 0.1 });
       noiseBurst(t + 0.35, { freq: 900, q: 0.6, gain: 0.05, decay: 0.22 });
       tone(t + 0.38, 62, { gain: 0.09, attack: 0.008, decay: 0.45, verb: 0.2 });
     },
@@ -576,10 +594,10 @@
       if (!fxReady('collapse')) return;
       const t = ctx.currentTime + 0.01;
       tone(t, 38, { type: 'triangle', gain: 0.07, attack: seconds, decay: 0.25,
-                    glideTo: 96, partials: [[1, 1], [1.5, 0.35], [2.02, 0.2]], verb: 0.3 });
+                    glideTo: 96, glideTime: seconds, partials: [[1, 1], [1.5, 0.35], [2.02, 0.2]], verb: 0.3 });
       noiseBurst(t + seconds * 0.4, { freq: 260, q: 0.4, gain: 0.03, decay: seconds * 0.6 });
       const end = t + seconds;
-      tone(end, 5200, { gain: 0.012, attack: 0.01, decay: 0.5, glideTo: 180, verb: 0.2 });
+      tone(end, 5200, { gain: 0.012, attack: 0.01, decay: 0.5, glideTo: 180, glideTime: 0.48, verb: 0.2 });
       noiseBurst(end + 0.32, { freq: 700, q: 0.5, gain: 0.06, decay: 0.4 });
       tone(end + 0.34, 46, { gain: 0.12, attack: 0.006, decay: 1.4, verb: 0.5 });
     },
@@ -589,7 +607,7 @@
       if (!fxReady('tv')) return;
       const t = ctx.currentTime + 0.01;
       noiseBurst(t, { freq: 2400, q: 0.5, gain: 0.05, decay: 0.3 });
-      tone(t + 0.05, 2400, { gain: 0.01, attack: 0.05, decay: 0.6, glideTo: 7800, verb: 0.1 });
+      tone(t + 0.05, 2400, { gain: 0.01, attack: 0.05, decay: 0.6, glideTo: 7800, glideTime: 0.55, verb: 0.1 });
     },
 
     // Wrong password, encrypted archive

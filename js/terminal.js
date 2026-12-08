@@ -1,0 +1,464 @@
+// ---------------------------------------------------------------------------
+// Screen effects, terminal, CLI, singularity absorption, and ending screen
+// ---------------------------------------------------------------------------
+
+import {
+  ABSORB_MS,
+  DRAFT_SEND,
+  ENDING_STEP,
+  OUTPUT_LINE,
+  TV_OFF_MS,
+  TV_ON_MS,
+  TYPING_MIN,
+  TYPING_START,
+} from './config.js';
+import {
+  createEm,
+  createSpan,
+  dom,
+  plainText,
+  reducedMotion,
+  touchQuery,
+} from './dom.js';
+import { removeTyping } from './messages.js';
+import {
+  hideToast,
+  setDrawer,
+} from './sidebar.js';
+import {
+  displayName,
+  emptyProgress,
+  saveState,
+  state,
+  ui,
+  updateDocumentTitle,
+} from './state.js';
+import {
+  cancelLater,
+  eraseText,
+  getRunId,
+  later,
+  messageWait,
+  schedule,
+  typeText,
+} from './timers.js';
+
+const term = { cwd: '', pager: null };
+const ABSORB_CHAR_LIMIT = 200;
+
+// ---- TV effects -----------------------------------------------------------
+
+export function tvOff(done) {
+  setDrawer(false);
+  removeTyping();
+  window.Sound.tvOff();
+  document.body.classList.add('screen-dark');
+  dom.screenEl.classList.remove('tv-on');
+  dom.screenEl.classList.add('tv-off');
+  updateDocumentTitle();
+  schedule(() => {
+    document.body.classList.add('blackout');
+    dom.screenEl.classList.remove('tv-off');
+    updateDocumentTitle();
+    done();
+  }, reducedMotion() ? 0 : TV_OFF_MS);
+}
+
+export function tvOn() {
+  document.body.classList.remove('screen-dark');
+  window.Sound.tvOn();
+  dom.screenEl.classList.add('tv-on');
+  updateDocumentTitle();
+  schedule(() => dom.screenEl.classList.remove('tv-on'), TV_ON_MS);
+}
+
+export function resetScreen() {
+  document.body.classList.remove('blackout', 'screen-dark', 'relay', 'isolated');
+  dom.screenEl.classList.remove('tv-off', 'tv-on');
+  closeTerminal();
+  updateDocumentTitle();
+}
+
+// ---- Terminal -------------------------------------------------------------
+
+export function openTerminal() {
+  const t = state.story.case.terminal || {};
+  term.cwd = t.home || '/';
+  dom.termLog.replaceChildren();
+  dom.termHint.hidden = true;
+  dom.terminal.hidden = false;
+  newPromptLine();
+  updateDocumentTitle();
+}
+
+export function closeTerminal() {
+  if (term.pager) term.pager();
+  window.Mapa.stop();
+  dom.terminal.hidden = true;
+  clearAbsorb();
+  dom.terminal.classList.remove('cli', 'mapping');
+  dom.termHint.hidden = true;
+  updateDocumentTitle();
+}
+
+function promptText() {
+  const t = (state.story && state.story.case.terminal) || {};
+  const home = t.home || '';
+  const cwd = home && (term.cwd === home || term.cwd.startsWith(`${home}/`))
+    ? `~${term.cwd.slice(home.length)}` : term.cwd;
+  return `${t.user || 'agent'}@${t.host || 'localhost'}:${cwd}$`;
+}
+
+function newPromptLine() {
+  const line = document.createElement('div');
+  line.className = 'term-line term-input';
+  line.append(createSpan('term-prompt', promptText()), ' ', createSpan('term-cmd', ''),
+              createSpan('term-caret', ''));
+  dom.termLog.appendChild(line);
+  dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  return line;
+}
+
+export function runCommand(step, done) {
+  const line = dom.termLog.lastElementChild;
+  const cmd = line.querySelector('.term-cmd');
+  const text = step.message;
+  schedule(() => typeText(value => { cmd.textContent = value; }, text, () => schedule(() => {
+    line.classList.add('entered');
+    window.Sound.team('agent');
+    const cd = /^cd\s+(.+)$/.exec(text.trim());
+    if (cd) term.cwd = resolvePath(cd[1]);
+    // Suspend aria-live during rapid line-by-line file output (e.g. AGENTS.md)
+    const prevLive = dom.termLog.getAttribute('aria-live');
+    if (step.output && step.output.length > 3) dom.termLog.setAttribute('aria-live', 'off');
+    printOutput(step.output || [], () => {
+      if (prevLive) dom.termLog.setAttribute('aria-live', prevLive);
+      if (step.pager) {
+        waitPager(step, () => {
+          newPromptLine();
+          schedule(done, 1500);
+        });
+        return;
+      }
+      newPromptLine();
+      schedule(done, 1200);
+    });
+  }, 350)), 900);
+}
+
+function resolvePath(path) {
+  const home = (state.story.case.terminal || {}).home || '/';
+  const parts = path.startsWith('/') ? [] : (path.startsWith('~') ? home : term.cwd).split('/');
+  path.replace(/^~/, '').split('/').forEach(part => {
+    if (part === '..') parts.pop();
+    else if (part && part !== '.') parts.push(part);
+  });
+  return `/${parts.filter(Boolean).join('/')}`;
+}
+
+function printOutput(lines, done, i = 0) {
+  if (i === lines.length) {
+    done();
+    return;
+  }
+  const text = lines[i];
+  const kind = /^# /.test(text) ? 'term-h1' : /^## /.test(text) ? 'term-h2'
+    : /^---+$/.test(text) ? 'term-rule' : 'term-out';
+  const line = document.createElement('div');
+  line.className = `term-line ${kind}`;
+  // **text** marks what matters for the conversation (see .term-hl)
+  const parts = text.split(/\*\*(.+?)\*\*/);
+  if (parts.length === 1) line.textContent = text || '\u00a0';
+  else parts.forEach((part, k) => line.append(k % 2 ? createSpan('term-hl', part) : part));
+  dom.termLog.appendChild(line);
+  dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  schedule(() => printOutput(lines, done, i + 1), OUTPUT_LINE);
+}
+
+function waitPager(step, done) {
+  const end = document.createElement('div');
+  end.className = 'term-line term-end';
+  end.textContent = '(END)';
+  dom.termLog.appendChild(end);
+  const hint = touchQuery.matches
+    ? (ui().pagerHintTouch || ui().pagerHint || '')
+    : (ui().pagerHint || '');
+  dom.termHint.textContent = hint;
+  dom.termHint.hidden = false;
+  dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  dom.terminal.focus({ preventScroll: true });
+
+  const myRun = getRunId();
+  let timer = null;
+  const finish = () => {
+    if (!term.pager) return;
+    term.pager();
+    if (myRun !== getRunId()) return;
+    end.remove();
+    dom.termHint.hidden = true;
+    done();
+  };
+  const onKey = event => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (/^(Arrow|Page|Home|End)/.test(event.key)) return;
+    event.preventDefault();
+    finish();
+  };
+  term.pager = () => {
+    term.pager = null;
+    cancelLater(timer);
+    document.removeEventListener('keydown', onKey);
+    dom.terminal.removeEventListener('click', finish);
+  };
+  later(() => {
+    if (!term.pager || myRun !== getRunId()) return;
+    document.addEventListener('keydown', onKey);
+    dom.terminal.addEventListener('click', finish);
+  }, 1500);
+  timer = later(finish, step.read || 60000);
+}
+
+// ---- Bare CLI at the very end ---------------------------------------------
+
+export function pinCliScroll(ms) {
+  const end = performance.now() + ms + 100;
+  const pin = now => {
+    dom.termLog.scrollTop = dom.termLog.scrollHeight;
+    if (now < end && dom.terminal.classList.contains('mapping')) requestAnimationFrame(pin);
+  };
+  requestAnimationFrame(pin);
+}
+
+export function cliLine(kind, text) {
+  const line = document.createElement('div');
+  line.className = `term-line ${kind}`;
+  line.textContent = text;
+  dom.termLog.appendChild(line);
+  dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  return line;
+}
+
+function showCliTyping(sender) {
+  if (dom.termLog.querySelector(`.cli-typing[data-sender="${sender}"]`)) return;
+  const line = cliLine(`term-out cli-${sender} cli-typing`, `${displayName(sender)}> `);
+  line.dataset.sender = sender;
+  line.append(createSpan('cli-dots', '···'));
+}
+
+export function playCliLine(step, done) {
+  const name = displayName(step.sender);
+  const text = plainText(step.message);
+  if (step.interrupts && step.interrupts !== step.sender) showCliTyping(step.interrupts);
+  if (step.sender !== 'agent') {
+    const wait = messageWait(step);
+    if (wait >= TYPING_MIN) schedule(() => showCliTyping(step.sender), wait * TYPING_START);
+    schedule(() => {
+      const typing = dom.termLog.querySelector(`.cli-typing[data-sender="${step.sender}"]`);
+      if (typing) typing.remove();
+      cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
+      window.Sound.message(step.sender);
+      done();
+    }, wait);
+    return;
+  }
+  const line = cliLine('term-input', '');
+  const typed = createSpan('term-cmd', '');
+  line.append(createSpan('term-prompt', `${name}>`), ' ', typed, createSpan('term-caret', ''));
+  const set = value => {
+    typed.textContent = value;
+    dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  };
+  schedule(() => typeText(set, text, () => {
+    if (step.erase) {
+      eraseText(set, text, () => {
+        line.remove();
+        schedule(done, 700);
+      });
+      return;
+    }
+    schedule(() => {
+      line.classList.add('entered');
+      window.Sound.message('agent');
+      dom.termLog.querySelectorAll('.cli-typing').forEach(t => dom.termLog.appendChild(t));
+      dom.termLog.scrollTop = dom.termLog.scrollHeight;
+      done();
+    }, DRAFT_SEND);
+  }), Math.min(messageWait(step) * TYPING_START, 1200));
+}
+
+// ---- Singularity absorption (character or word-grouped for smooth 60fps) ---
+
+export function collapseCli(done) {
+  const myRun = getRunId();
+  const ms = reducedMotion() ? 900 : ABSORB_MS;
+  const box = dom.terminal.getBoundingClientRect();
+  const center = window.Mapa.center() || { x: box.left + box.width / 2, y: box.top + box.height * 0.3 };
+  absorbText(center, ms);
+  window.Sound.collapse(ms / 1000);
+  window.Mapa.absorb(ms, () => {
+    if (myRun !== getRunId()) return;
+    clearAbsorb();
+    dom.termLog.replaceChildren();
+    dom.terminal.classList.remove('mapping');
+    schedule(done, 1600);
+  });
+}
+
+function collectTokens(view, byWord) {
+  const range = document.createRange();
+  const tokens = [];
+  dom.termLog.querySelectorAll('.term-line').forEach(line => {
+    const r = line.getBoundingClientRect();
+    if (r.bottom < view.top || r.top > view.bottom) return;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const style = getComputedStyle(node.parentElement);
+      if (byWord) {
+        for (const match of node.data.matchAll(/\S+/g)) {
+          const start = match.index;
+          const end = start + match[0].length;
+          range.setStart(node, start);
+          range.setEnd(node, end);
+          const rect = range.getBoundingClientRect();
+          if (!rect.width || rect.bottom < view.top || rect.top > view.bottom) continue;
+          tokens.push({ ch: match[0], rect, color: style.color, font: style.fontWeight });
+        }
+      } else {
+        let i = 0;
+        for (const ch of node.data) {
+          range.setStart(node, i);
+          range.setEnd(node, i + ch.length);
+          i += ch.length;
+          if (!ch.trim()) continue;
+          const rect = range.getBoundingClientRect();
+          if (!rect.width || rect.bottom < view.top || rect.top > view.bottom) continue;
+          tokens.push({ ch, rect, color: style.color, font: style.fontWeight });
+        }
+      }
+    }
+  });
+  return tokens;
+}
+
+function absorbText(center, ms) {
+  const box = dom.terminal.getBoundingClientRect();
+  const view = dom.termLog.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'term-absorb';
+
+  // Estimate visible non-space characters first; group by word if above threshold
+  let visibleChars = 0;
+  dom.termLog.querySelectorAll('.term-line').forEach(line => {
+    const r = line.getBoundingClientRect();
+    if (r.bottom >= view.top && r.top <= view.bottom) {
+      visibleChars += line.textContent.replace(/\s+/g, '').length;
+    }
+  });
+  const tokens = collectTokens(view, visibleChars > ABSORB_CHAR_LIMIT);
+
+  const fadeTop = dom.terminal.classList.contains('mapping') ? 48 : 0;
+  const far = tokens.reduce((m, l) => Math.max(m, Math.hypot(
+    l.rect.left - center.x, l.rect.top - center.y)), 1);
+  const near = tokens.reduce((m, l) => Math.min(m, Math.hypot(
+    l.rect.left - center.x, l.rect.top - center.y)), far);
+  const still = reducedMotion();
+
+  tokens.forEach(({ ch, rect, color, font }) => {
+    const span = document.createElement('span');
+    span.textContent = ch;
+    span.style.left = `${rect.left - box.left}px`;
+    span.style.top = `${rect.top - box.top}px`;
+    span.style.lineHeight = `${rect.height}px`;
+    span.style.color = color;
+    span.style.fontWeight = font;
+    layer.appendChild(span);
+    const alpha = fadeTop ? Math.max(0, Math.min(1, (rect.top - view.top) / fadeTop)) : 1;
+    if (still) {
+      span.animate([{ opacity: alpha }, { opacity: 0 }], { duration: ms * 0.8, fill: 'forwards' });
+      return;
+    }
+    const x0 = rect.left + rect.width / 2 - center.x;
+    const y0 = rect.top + rect.height / 2 - center.y;
+    const turn = 0.9 + Math.random() * 0.7;
+    const frames = [];
+    for (let k = 0; k <= 10; k++) {
+      const p = k / 10;
+      const s = 1 - Math.pow(p, 1.9);
+      const a = turn * p * p;
+      const x = (x0 * Math.cos(a) - y0 * Math.sin(a)) * s;
+      const y = (x0 * Math.sin(a) + y0 * Math.cos(a)) * s;
+      frames.push({
+        offset: p,
+        transform: `translate(${x - x0}px, ${y - y0}px) rotate(${a * 57}deg) scale(${0.1 + 0.9 * s})`,
+        opacity: p < 0.8 ? Math.max(alpha, 0.35 * p) : alpha * (1 - (p - 0.8) / 0.2),
+      });
+    }
+    const d = Math.hypot(rect.left - center.x, rect.top - center.y);
+    const duration = 1000 + Math.random() * 400;
+    const delay = ((d - near) / Math.max(1, far - near)) * (ms - 1500) + Math.random() * 100;
+    span.animate(frames, { duration, delay, easing: 'linear', fill: 'both' });
+  });
+  dom.terminal.appendChild(layer);
+  dom.termLog.style.visibility = 'hidden';
+}
+
+export function clearAbsorb() {
+  dom.terminal.querySelectorAll('.term-absorb').forEach(layer => layer.remove());
+  dom.termLog.style.visibility = '';
+}
+
+export function corruptText(text) {
+  const noise = '▒░▓#%&?¿';
+  return [...text].map(c => (c !== ' ' && Math.random() < 0.45
+    ? noise[Math.floor(Math.random() * noise.length)] : c)).join('');
+}
+
+// ---- Ending screen --------------------------------------------------------
+
+export function showEnding() {
+  document.body.classList.add('blackout', 'screen-dark');
+  const overlay = document.createElement('div');
+  overlay.className = 'closing-screen ending';
+  overlay.setAttribute('role', 'status');
+  const lines = Array.isArray(state.story.case.ending) && state.story.case.ending.length
+    ? state.story.case.ending : [state.story.case.closing || ui().closed];
+  lines.forEach((text, i) => {
+    const line = document.createElement('p');
+    line.className = 'closing-text';
+    line.textContent = text;
+    line.style.animationDelay = `${(i * ENDING_STEP) / 1000}s`;
+    overlay.appendChild(line);
+  });
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'closing-button';
+  button.textContent = ui().restart;
+  button.style.animationDelay = `${(lines.length * ENDING_STEP + 600) / 1000}s`;
+  button.addEventListener('click', restart);
+  overlay.appendChild(button);
+  const c = ui().endCredit;
+  if (c) {
+    const credit = document.createElement('p');
+    credit.className = 'ending-credit';
+    const link = document.createElement('a');
+    link.href = c.link.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = c.link.text;
+    credit.append(c.before, createEm(c.title), c.by, link, c.middle, createEm(c.book), c.after);
+    credit.style.animationDelay = `${(lines.length * ENDING_STEP + 1400) / 1000}s`;
+    overlay.appendChild(credit);
+  }
+  document.body.appendChild(overlay);
+  overlay.tabIndex = -1;
+  overlay.focus({ preventScroll: true });
+  updateDocumentTitle();
+}
+
+export function restart() {
+  state.progress[state.lang] = emptyProgress();
+  state.loggedIn = false;
+  hideToast();
+  saveState();
+  location.reload();
+}

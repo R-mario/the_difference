@@ -104,6 +104,7 @@ function aGuion(d) {
     if ((m = /^cue:(.+)$/.exec(t))) return `señal ${m[1]}`;
     if ((m = /^archive:(\d+)$/.exec(t))) return `archivos abiertos ${m[1]}`;
     if ((m = /^archive:(.+)$/.exec(t))) return `archivo ${m[1]}`;
+    if ((m = /^action:(.+)$/.exec(t))) return `acción ${m[1]}`;
     return t;
   }).join(' + ');
 
@@ -331,6 +332,7 @@ function aJson(texto) {
       // otra forma de decir lo mismo: «entrar a 1 chat de sala archivada»
       if ((m = /^entrar a (\d+) chats? de (?:una )?salas? archivadas?$/i.exec(p))) return `archive:${m[1]}`;
       if ((m = /^archivo (\S+)$/i.exec(p))) return `archive:${m[1]}`;
+      if ((m = /^acci[oó]n (\S+)$/i.exec(p))) return `action:${m[1]}`;
       if (/^[\w:]+$/.test(p)) return p;
       err(n, `disparador desconocido: «${p}»`);
       return p;

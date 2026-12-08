@@ -1,28 +1,39 @@
 // ---------------------------------------------------------------------------
-// Admin panel, for debugging only: never shown in normal use.
-//
-// Open the page with ?admin to turn it on (it stays on in this browser) and
-// with ?admin=0 to turn it off. Alt+A folds and unfolds the panel.
-//
-// - Speed: every wait of the story (chats, team channel, finale) is divided
-//   by it.
-// - Go to a chat: wipes the progress of the version and replays every chat
-//   before it at once (evidence, team channel, unlocks), then opens it.
-// - Final scene: wipes the progress and goes straight to the CLI where i
-//   talks to the agent (the end of the finale), skipping all that comes before.
-// - Skip: shows the rest of the chat being played (the "Skip" button is
-//   only visible with the panel on).
-// - Resets: this version (stays logged in) or everything (back to login).
-//
-// Loaded before script.js; it only touches script.js's functions and state
-// when used, once the page is running.
+// Admin panel, for debugging only: never shown in normal use (?admin)
 // ---------------------------------------------------------------------------
 
-const Admin = (() => {
-  const KEY = 'the-difference-admin';
-  const JUMP_KEY = 'the-difference-admin-jump';
-  const SPEEDS = [1, 2, 5, 10, 30];
+import {
+  LANGS,
+  STORAGE_KEY,
+  WINDOW_KEY,
+} from './config.js';
+import {
+  archiveOpened,
+  openChat,
+  skipRun,
+} from './chats.js';
+import {
+  hideToast,
+  setDrawer,
+  updateSidebar,
+} from './sidebar.js';
+import {
+  emptyProgress,
+  isAgent,
+  langProgress,
+  lastChatIndex,
+  loadStory,
+  saveState,
+  state,
+} from './state.js';
+import { flushTeam } from './team.js';
+import { setAdminSpeed } from './timers.js';
 
+const KEY = 'the-difference-admin';
+const JUMP_KEY = 'the-difference-admin-jump';
+const SPEEDS = [1, 2, 5, 10, 30];
+
+export function initAdmin() {
   let prefs = { on: false, speed: 1, folded: false };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
@@ -43,17 +54,12 @@ const Admin = (() => {
     try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
   }
 
-  const api = {
-    get speed() { return prefs.speed; },
-    afterStart: () => { if (prefs.on) afterStart(); },
-  };
-  if (!prefs.on) return api;
+  setAdminSpeed(prefs.on ? prefs.speed : 1);
+  if (!prefs.on) {
+    return { afterStart() {} };
+  }
 
   document.body.classList.add('admin-on');
-
-  // -------------------------------------------------------------------------
-  // Panel
-  // -------------------------------------------------------------------------
 
   const panel = document.createElement('aside');
   panel.className = 'admin-panel';
@@ -124,16 +130,14 @@ const Admin = (() => {
   });
 
   versionSelect.addEventListener('change', () => switchVersion(versionSelect.value));
-  // The login screen's own selector changes the version too
   document.addEventListener('change', event => {
     if (event.target.id === 'language-select') refresh();
   });
 
   function setSpeed(s) {
-    const factor = prefs.speed / s;
     prefs.speed = s;
     save();
-    rescaleLater(factor);
+    setAdminSpeed(s);
     refresh();
   }
 
@@ -143,7 +147,6 @@ const Admin = (() => {
     refresh();
   }
 
-  // Fill the selectors from the current version (its chats load async)
   async function refresh() {
     panel.classList.toggle('folded', prefs.folded);
     fold.setAttribute('aria-expanded', String(!prefs.folded));
@@ -155,7 +158,7 @@ const Admin = (() => {
     if (versionSelect.options.length !== Object.keys(LANGS).length) {
       versionSelect.replaceChildren(...Object.keys(LANGS).map(code => new Option(code, code)));
     }
-    versionSelect.value = lang;
+    versionSelect.value = state.lang;
 
     const data = await loadStory();
     const chats = data ? data.chats : [];
@@ -166,14 +169,10 @@ const Admin = (() => {
       return new Option(`${index} · ${chat.user}${last ? ' (final)' : ''}`, String(index));
     }));
     if (keep && chatSelect.querySelector(`option[value="${keep}"]`)) chatSelect.value = keep;
-    else if (activeChat) chatSelect.value = String(activeChat);
+    else if (state.activeChat) chatSelect.value = String(state.activeChat);
 
     refreshState();
   }
-
-  // -------------------------------------------------------------------------
-  // Actions
-  // -------------------------------------------------------------------------
 
   function target() {
     return Number(chatSelect.value) || 1;
@@ -183,28 +182,25 @@ const Admin = (() => {
     location.replace(location.pathname + location.hash);
   }
 
-  // Wipe this version and replay up to the chosen chat after the reload
   function jump() {
     if (!chatSelect.value) return;
-    progress[lang] = emptyProgress();
-    loggedIn = true;
+    state.progress[state.lang] = emptyProgress();
+    state.loggedIn = true;
     saveState();
-    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang, chat: target() })); } catch (e) { /* storage unavailable */ }
+    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang: state.lang, chat: target() })); } catch (e) { /* storage unavailable */ }
     reloadClean();
   }
 
-  // Wipe this version and, after the reload, start the finale at its CLI scene
   function finalScene() {
-    progress[lang] = emptyProgress();
-    loggedIn = true;
+    state.progress[state.lang] = emptyProgress();
+    state.loggedIn = true;
     saveState();
-    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang, chat: lastChatIndex(), scene: 'cli' })); } catch (e) { /* storage unavailable */ }
+    try { sessionStorage.setItem(JUMP_KEY, JSON.stringify({ lang: state.lang, chat: lastChatIndex(), scene: 'cli' })); } catch (e) { /* storage unavailable */ }
     reloadClean();
   }
 
-  // Unlock up to the chosen chat and open it, keeping the rest of the progress
   function openOnly() {
-    if (!loggedIn || !story || introPending) return;
+    if (!state.loggedIn || !state.story || state.introPending) return;
     const index = target();
     const p = langProgress();
     p.unlocked = Math.max(p.unlocked, index);
@@ -221,7 +217,7 @@ const Admin = (() => {
   }
 
   function reset() {
-    progress[lang] = emptyProgress();
+    state.progress[state.lang] = emptyProgress();
     saveState();
     reloadClean();
   }
@@ -240,12 +236,10 @@ const Admin = (() => {
     reloadClean();
   }
 
-  // A version change during the session: logged in straight into it
   function switchVersion(code) {
-    if (!Object.hasOwn(LANGS, code) || code === lang) return;
-    lang = code;
-    if (!loggedIn) {
-      // still on the login: let its own selector do it
+    if (!Object.hasOwn(LANGS, code) || code === state.lang) return;
+    state.lang = code;
+    if (!state.loggedIn) {
       const select = document.getElementById('language-select');
       if (select) {
         select.value = code;
@@ -257,11 +251,6 @@ const Admin = (() => {
     reloadClean();
   }
 
-  // -------------------------------------------------------------------------
-  // Replay after "Go to a chat"
-  // -------------------------------------------------------------------------
-
-  // Called by script.js once a saved session has started
   function afterStart() {
     refresh();
     let pending = null;
@@ -269,24 +258,21 @@ const Admin = (() => {
       pending = JSON.parse(sessionStorage.getItem(JUMP_KEY));
       sessionStorage.removeItem(JUMP_KEY);
     } catch (e) { /* storage unavailable */ }
-    if (!pending || pending.lang !== lang || !story || !loggedIn) return;
+    if (!pending || pending.lang !== state.lang || !state.story || !state.loggedIn) return;
     const index = Math.min(Math.max(1, pending.chat | 0), lastChatIndex());
     if (pending.scene) {
-      // the order to intervene is taken as given; the finale starts at the scene
       langProgress().intervened = true;
-      finaleFrom = pending.scene;
+      state.finaleFrom = pending.scene;
     }
     withoutSound(() => fastForward(index));
     if (pending.scene) skipRun();
     refresh();
   }
 
-  // Every chat before `index` is opened and skipped, as a player would, so
-  // the evidence, the team channel and the unlocks end up where they would
   function fastForward(index) {
     const p = langProgress();
     if (isAgent()) {
-      story.archived.forEach((_, i) => archiveOpened(i));
+      state.story.archived.forEach((_, i) => archiveOpened(i));
       flushTeam();
     }
     for (let i = 1; i < index; i++) {
@@ -305,31 +291,28 @@ const Admin = (() => {
 
   function withoutSound(fn) {
     const saved = {};
-    Object.keys(Sound).forEach(k => {
-      if (typeof Sound[k] === 'function') {
-        saved[k] = Sound[k];
-        Sound[k] = () => {};
+    Object.keys(window.Sound).forEach(k => {
+      if (typeof window.Sound[k] === 'function') {
+        saved[k] = window.Sound[k];
+        window.Sound[k] = () => {};
       }
     });
     try {
       fn();
     } finally {
-      // after this tick: the unlocks play their sound from a 0 ms timer
-      setTimeout(() => Object.assign(Sound, saved), 50);
+      setTimeout(() => Object.assign(window.Sound, saved), 50);
     }
   }
 
-  // Keep the counters fresh while it runs
   setInterval(() => { if (!prefs.folded) refreshState(); }, 1000);
   function refreshState() {
-    const p = progress[lang];
-    stateLine.textContent = loggedIn
+    const p = state.progress[state.lang];
+    stateLine.textContent = state.loggedIn
       ? `desbloq. ${p ? p.unlocked : 0} · leídos ${p ? p.read.length : 0}`
       : 'login';
   }
 
-  // First fill, once script.js has defined everything
   setTimeout(refresh, 0);
 
-  return api;
-})();
+  return { afterStart };
+}

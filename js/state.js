@@ -1,0 +1,231 @@
+// ---------------------------------------------------------------------------
+// Shared application state, persistence, story loading, and document title
+// ---------------------------------------------------------------------------
+
+import {
+  CHAT_GAP,
+  CLOCK_START,
+  DEFAULT_LANG,
+  LANGS,
+  STORAGE_KEY,
+} from './config.js';
+import { dom } from './dom.js';
+import { messageWait } from './timers.js';
+
+export const state = {
+  lang: DEFAULT_LANG,
+  loggedIn: false,
+  progress: {},         // version -> { unlocked, read, evidence, fired, events, archives, intervened, ended }
+  introPending: false,
+  story: null,
+  activeChat: null,
+  activeArchived: null,
+  archiveView: false,
+  run: null,
+  storyCache: {},       // version -> story
+  verified: {},         // evidence key -> { status, tone }
+  canIntervene: false,  // true once partner announces the rescue unit
+  finaleFrom: null,     // set by admin panel to jump straight to a scene
+  toastIndex: null,
+  activeDossierKey: null,
+};
+
+export function version() {
+  return LANGS[state.lang];
+}
+
+export function ui() {
+  return version().ui;
+}
+
+export function isAgent() {
+  return Boolean(state.story && state.story.agent);
+}
+
+export function lastChatIndex() {
+  return state.story.chats.length - 1;
+}
+
+export function emptyProgress() {
+  return {
+    unlocked: 0,
+    read: [],
+    evidence: {},
+    fired: [],
+    events: [],
+    archives: [],
+    intervened: false,
+    ended: false,
+  };
+}
+
+export function langProgress() {
+  if (!state.progress[state.lang]) state.progress[state.lang] = emptyProgress();
+  return state.progress[state.lang];
+}
+
+export function isRead(index) {
+  return langProgress().read.includes(index);
+}
+
+export function firstUnlocked() {
+  return state.story.case.startLocked ? 0 : 1;
+}
+
+export function loadState() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch (e) { /* storage unavailable or corrupt */ }
+  if (!saved || typeof saved !== 'object') return;
+
+  if (Object.hasOwn(LANGS, saved.lang)) state.lang = saved.lang;
+  state.loggedIn = saved.loggedIn === true;
+  Object.keys(LANGS).forEach(code => {
+    const p = saved.progress && saved.progress[code];
+    if (!p || typeof p !== 'object') return;
+    const read = Array.isArray(p.read) ? p.read.filter(i => Number.isInteger(i) && i >= 1) : [];
+    const unlocked = Math.max(Number.isInteger(p.unlocked) ? p.unlocked : 0,
+                              ...read.map(i => i + 1));
+    state.progress[code] = {
+      unlocked,
+      read,
+      evidence: p.evidence && typeof p.evidence === 'object' ? p.evidence : {},
+      fired: Array.isArray(p.fired)
+        ? p.fired.filter(f => f && Number.isInteger(f.id) && typeof f.time === 'number')
+        : [],
+      events: Array.isArray(p.events) ? p.events.filter(e => typeof e === 'string') : [],
+      archives: Array.isArray(p.archives) ? p.archives.filter(i => Number.isInteger(i) && i >= 0) : [],
+      intervened: p.intervened === true,
+      ended: p.ended === true,
+    };
+  });
+}
+
+export function clampProgress() {
+  const p = langProgress();
+  const last = lastChatIndex();
+  p.read = p.read.filter(i => i <= last);
+  p.unlocked = Math.min(Math.max(p.unlocked, firstUnlocked()), last);
+  p.fired = p.fired.filter(f => f.id < state.story.team.length);
+  p.archives = p.archives.filter(i => i < state.story.archived.length);
+}
+
+export function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      lang: state.lang,
+      loggedIn: state.loggedIn,
+      progress: state.progress,
+    }));
+  } catch (e) { /* storage unavailable */ }
+}
+
+// ---- story loading --------------------------------------------------------
+
+export async function loadStory() {
+  const code = state.lang;
+  if (state.storyCache[code]) return state.storyCache[code];
+  const { file } = LANGS[code];
+  try {
+    const response = await fetch(file);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    state.storyCache[code] = normalizeStory(LANGS[code], await response.json());
+    return state.storyCache[code];
+  } catch (error) {
+    console.error(`Error loading ${file}:`, error);
+    return null;
+  }
+}
+
+function normalizeStory(v, data) {
+  if (!v.agent) {
+    if (!Array.isArray(data)) throw new Error('unexpected format');
+    return {
+      agent: false,
+      chats: data.map((messages, i) => ({ user: i ? v.users[i - 1] : null, messages, finale: null })),
+      case: {},
+      evidence: {},
+      team: [],
+      archived: [],
+    };
+  }
+  if (!data || !Array.isArray(data.chats)) throw new Error('unexpected format');
+  return {
+    agent: true,
+    chats: data.chats.map(c => ({
+      user: c.user || null,
+      messages: Array.isArray(c.messages) ? c.messages : [],
+      finale: Array.isArray(c.finale) ? c.finale : null,
+    })),
+    case: data.case || {},
+    evidence: data.evidence || {},
+    team: Array.isArray(data.team) ? data.team : [],
+    archived: Array.isArray(data.archived) ? data.archived : [],
+  };
+}
+
+// Display name of a sender: "agent" and "partner" are the case's agents
+export function senderName(sender) {
+  if (sender === 'agent') return (state.story && state.story.case.agent) || 'agent';
+  if (sender === 'partner') return (state.story && state.story.case.partner) || 'partner';
+  return sender;
+}
+
+// Name of a sender inside the chat: the agent signs as the case's chatName
+export function displayName(sender) {
+  if (sender === 'agent' && state.story && state.story.case.chatName) return state.story.case.chatName;
+  return senderName(sender);
+}
+
+// A finale step that is an ordinary line of the chat
+export function isChatLine(step) {
+  return Boolean(step.sender) && !step.do && step.in !== 'relay' && !step.erase;
+}
+
+// Every line of a chat: its messages, then the lines of its finale that
+// happen in that same room (up to its first scene)
+export function chatLines(chat) {
+  if (!chat.finale) return chat.messages;
+  const scene = chat.finale.findIndex(step => step.do);
+  const room = scene === -1 ? chat.finale : chat.finale.slice(0, scene);
+  return chat.messages.concat(room.filter(isChatLine));
+}
+
+// Fictional time (seconds since midnight) of each line of a chat
+export function chatTimes(chatIndex) {
+  let t = CLOCK_START;
+  for (let c = 0; c < chatIndex; c++) {
+    chatLines(state.story.chats[c]).forEach(m => { t += messageWait(m, true) / 1000; });
+    t += CHAT_GAP;
+  }
+  return chatLines(state.story.chats[chatIndex]).map(m => (t += messageWait(m, true) / 1000));
+}
+
+// Dynamic tab title: "(N) FreeMe" when new chats wait, or scene-specific in the finale
+export function updateDocumentTitle() {
+  const base = version().title;
+  if (document.body.querySelector(':scope > .closing-screen')) {
+    document.title = '…';
+    return;
+  }
+  if (!dom.terminal.hidden) {
+    if (dom.terminal.classList.contains('cli')) {
+      document.title = `i · ${base}`;
+    } else {
+      const t = (state.story && state.story.case.terminal) || {};
+      document.title = `${t.user || 'agent'}@${t.host || 'localhost'}`;
+    }
+    return;
+  }
+  if (document.body.classList.contains('relay')) {
+    document.title = 'secure-relay';
+    return;
+  }
+  if (document.body.classList.contains('blackout') || document.body.classList.contains('screen-dark')) {
+    document.title = '…';
+    return;
+  }
+  const unreadCount = dom.chatList.querySelectorAll('.chat-link.new').length;
+  document.title = unreadCount > 0 ? `(${unreadCount}) ${base}` : base;
+}

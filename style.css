@@ -768,14 +768,51 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
 }
 
 /* --------------------------------------------------------------------------
-   Sound controls (bottom of the sidebar, also inside the drawer on phones)
+   Sidebar footer: sound & reading pace controls
    -------------------------------------------------------------------------- */
-.sound-controls {
+.sidebar-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sound-controls,
+.pace-controls {
   display: flex;
   flex: none;
   gap: 6px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--line);
+}
+
+.pace-speed {
+  width: auto;
+  min-width: 44px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pace-speed[aria-pressed="true"],
+.pace-pause[aria-pressed="true"] {
+  border-color: var(--unread);
+  color: var(--unread);
+  background: rgba(108, 180, 255, 0.1);
+}
+
+.pace-pause .icon-play {
+  display: none;
+}
+
+.pace-pause[aria-pressed="true"] .icon-pause {
+  display: none;
+}
+
+.pace-pause[aria-pressed="true"] .icon-play {
+  display: inline;
 }
 
 .sound-toggle {
@@ -1036,39 +1073,84 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   cursor: default;
 }
 
-/* ---- investigation version: hold to get in ---- */
+/* ---- investigation version: hold to get in ----
+   No text: a strip of hex noise that decrypts while held. */
+.login-hold-wrap {
+  display: flex;
+}
+
 .login-hold {
   --hold: 0;
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 44px;
-  padding: 10px 18px;
+  min-height: 48px;
+  padding: 12px 16px;
   overflow: hidden;
-  border: 1px dashed var(--ev-strong);
-  border-radius: 999px;
-  background: var(--bg-deep);
-  color: var(--agent-text);
+  border: 1px solid rgba(242, 184, 75, 0.28);
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(to bottom, rgba(242, 184, 75, 0.035) 0 1px, transparent 1px 3px),
+    var(--bg-deep);
+  color: rgba(242, 184, 75, 0.38);
   font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.03em;
-  line-height: 1.35;
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  white-space: pre;
+  cursor: crosshair;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, color 0.2s;
+}
+
+/* corner brackets */
+.login-hold::before,
+.login-hold::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 0 solid var(--ev);
+  pointer-events: none;
+}
+
+.login-hold::before {
+  top: 3px;
+  left: 3px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.login-hold::after {
+  right: 3px;
+  bottom: 3px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
 }
 
 .login-hold:hover,
+.login-hold:focus-visible,
 .login-hold.holding {
-  border-style: solid;
+  border-color: rgba(242, 184, 75, 0.6);
+  color: rgba(242, 184, 75, 0.6);
+  box-shadow: 0 0 18px rgba(242, 184, 75, 0.12), inset 0 0 14px rgba(242, 184, 75, 0.06);
+}
+
+.login-hold:focus-visible {
+  outline: none;
 }
 
 .login-hold-fill {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(242, 184, 75, 0.16), rgba(242, 184, 75, 0.4));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ev);
+  box-shadow: 0 0 8px var(--ev);
   transform: scaleX(var(--hold));
   transform-origin: left center;
   transition: transform 0.45s ease-out;
@@ -1078,18 +1160,37 @@ body.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   transition: none;
 }
 
-.login-hold-label {
+.login-hold-code {
   position: relative;
 }
 
-.login-hold.granted {
-  border: 1px solid var(--ev);
+.login-hold-locked {
   color: var(--ev-text);
+  text-shadow: 0 0 6px rgba(242, 184, 75, 0.7);
+}
+
+.login-hold-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  background: var(--ev);
+  animation: hold-cursor 1s steps(1) infinite;
+}
+
+@keyframes hold-cursor {
+  50% { opacity: 0; }
+}
+
+.login-hold.granted {
+  border-color: var(--ev);
+  background: var(--ev-bg);
   cursor: default;
 }
 
-.login-hold.granted .login-hold-fill {
-  background: var(--ev-bg);
+.login-hold.granted .login-hold-cursor {
+  display: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -1564,8 +1665,12 @@ body.agent-session .skip-button {
   z-index: 45;                /* above the finale's vignette */
   display: flex;
   flex-direction: column;
-  width: min(360px, calc(100vw - 16px));
-  height: min(480px, calc(100dvh - 16px));
+  /* default size is the minimum; the player can drag it bigger
+     (--fw-w / --fw-h, set by team.js), never past the viewport */
+  --fw-min-w: min(360px, calc(100vw - 16px));
+  --fw-min-h: min(480px, calc(100dvh - 16px));
+  width: clamp(var(--fw-min-w), var(--fw-w, 0px), calc(100vw - 16px));
+  height: clamp(var(--fw-min-h), var(--fw-h, 0px), calc(100dvh - 16px));
   border: 1px solid var(--fw-line);
   border-radius: 8px;
   background: var(--fw-bg);
@@ -1583,6 +1688,65 @@ body.agent-session .skip-button {
 
 .fw.minimized .fw-body {
   display: none;
+}
+
+/* resize grips: left, right and bottom edges, and the bottom corners */
+.fw-grip {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+
+.fw-grip[data-edge="l"],
+.fw-grip[data-edge="r"] {
+  top: 36px;
+  bottom: 10px;
+  width: 5px;               /* thin, to leave the log's scrollbar usable */
+  cursor: ew-resize;
+}
+
+.fw-grip[data-edge="l"] { left: 0; }
+.fw-grip[data-edge="r"] { right: 0; }
+
+.fw-grip[data-edge="b"] {
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.fw-grip[data-edge="bl"],
+.fw-grip[data-edge="br"] {
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.fw-grip[data-edge="bl"] { left: 0; cursor: nesw-resize; }
+.fw-grip[data-edge="br"] { right: 0; cursor: nwse-resize; }
+
+/* a faint corner mark, so the window reads as resizable */
+.fw-grip[data-edge="br"]::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--fw-line);
+  border-bottom: 2px solid var(--fw-line);
+  border-bottom-right-radius: 3px;
+}
+
+.fw.minimized .fw-grip {
+  display: none;
+}
+
+.fw.resizing,
+.fw.resizing * {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .fw.dragging {
@@ -1640,6 +1804,7 @@ body.agent-session .skip-button {
 }
 
 .fw-sub {
+  position: relative;
   min-width: 0;
   margin-left: auto;
   overflow: hidden;
@@ -1647,6 +1812,31 @@ body.agent-session .skip-button {
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  border-radius: 3px;
+}
+
+.fw-sub[data-tooltip]:hover,
+.fw-sub[data-tooltip]:focus-visible {
+  overflow: visible;
+  color: #eceef0;
+}
+
+.fw-sub[data-tooltip]:hover::after,
+.fw-sub[data-tooltip]:focus-visible::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  padding: 5px 8px;
+  border: 1px solid var(--fw-line);
+  border-radius: 5px;
+  background: #0d0f12;
+  color: #eceef0;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
 }
 
 .fw-badge,
@@ -1823,6 +2013,76 @@ body.agent-session .skip-button {
   background: var(--fw-dim);
 }
 
+/* subtle channel commands available to the agent */
+.fw-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid rgba(51, 54, 59, 0.7);
+  background: #0d0f11;
+}
+
+.fw-actions[hidden],
+body.intervening .fw-actions,
+body.blackout.relay .fw-actions {
+  display: none;
+}
+
+.fw-cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border: 1px solid var(--fw-line);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--fw-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  animation: message-in 0.22s ease-out;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.fw-cmd:hover {
+  border-color: var(--fw-dim);
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--fw-text);
+}
+
+.fw-cmd:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fw-cmd:focus-visible {
+  outline: 1px solid var(--fw-green);
+  outline-offset: 2px;
+  color: var(--fw-text);
+}
+
+.fw-cmd-prefix {
+  color: var(--fw-dim);
+}
+
+.fw-cmd:hover .fw-cmd-prefix,
+.fw-cmd-intervene .fw-cmd-prefix {
+  color: var(--fw-green);
+}
+
+.fw-cmd-intervene {
+  border-color: rgba(127, 220, 155, 0.32);
+  color: var(--fw-text);
+}
+
+.fw-cmd-intervene:hover {
+  border-color: rgba(127, 220, 155, 0.6);
+  background: rgba(127, 220, 155, 0.07);
+}
+
 /* the agent's input line: what you write appears here before it is sent */
 .fw-input {
   flex: none;
@@ -1876,8 +2136,24 @@ body.agent-session .skip-button {
 }
 
 .dossier-entry {
-  padding: 10px 0;
   border-bottom: 1px dashed var(--fw-line);
+}
+
+.dossier-open {
+  display: block;
+  width: 100%;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.dossier-open:hover,
+.dossier-open:focus-visible {
+  background: rgba(255, 255, 255, 0.045);
 }
 
 .dossier-entry.fresh {
@@ -1937,9 +2213,180 @@ body.agent-session .skip-button {
 }
 
 .dossier-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 2px;
   color: #6c7177;
   font-size: 11px;
+}
+
+.dossier-chev {
+  margin-left: auto;
+  color: var(--fw-dim);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ---- dossier detail (fictional police / registry file) ---- */
+.dossier-detail {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 12px 12px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.dossier-detail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--fw-line);
+}
+
+.dossier-back {
+  padding: 3px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fw-dim);
+  font-size: 11.5px;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.dossier-back:hover,
+.dossier-back:focus-visible {
+  color: #eceef0;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.dossier-file-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dossier-file-code {
+  color: var(--fw-dim);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dossier-file-title {
+  color: var(--ev-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dossier-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 2px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--fw-line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.dossier-fields dt {
+  color: var(--fw-dim);
+  font-size: 11px;
+}
+
+.dossier-fields dd {
+  margin: 0;
+  color: #dfe4ea;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.dossier-file-note {
+  margin: 0;
+  padding: 7px 9px;
+  border-left: 2px solid var(--ev-strong);
+  background: rgba(242, 184, 75, 0.07);
+  color: #d6dbe0;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.dossier-file-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--fw-line);
+}
+
+.dossier-jump {
+  padding: 4px 9px;
+  border: 1px solid var(--fw-line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--unread);
+  font-size: 11px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.dossier-jump:hover,
+.dossier-jump:focus-visible {
+  border-color: var(--unread);
+  background: rgba(108, 180, 255, 0.12);
+}
+
+/* ---- scroll-to-bottom floating pill ---- */
+.scroll-bottom {
+  position: sticky;
+  bottom: 16px;
+  z-index: 8;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -48px auto 12px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(10, 35, 58, 0.94);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.scroll-bottom:hover {
+  background: #0f304f;
+  border-color: var(--unread);
+}
+
+.scroll-bottom-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--unread);
+  color: #05111d;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.scroll-bottom-count:empty {
+  display: none;
+}
+
+body.agent-session .scroll-bottom {
+  bottom: calc(var(--composer-h) + 12px);
 }
 
 /* ---- locked archive ---- */
@@ -2235,6 +2682,16 @@ body.isolated #team-window {
   font-weight: 600;
 }
 
+/* what the search found that matters to the conversation: bold, colored
+   and underlined so readers new to a CLI know where to look */
+.term-hl {
+  color: var(--ev-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 .term-rule {
   color: #5d6368;
 }
@@ -2373,7 +2830,7 @@ body.isolated #team-window {
 
 @media (max-width: 700px) {
   .fw {
-    height: min(420px, 58dvh);
+    --fw-min-h: min(420px, 58dvh);
   }
 
   /* minimized on a phone: a small circle, like a chat head. Tap opens it,
@@ -2657,6 +3114,7 @@ body.isolated #team-window {
   }
 
   .login-signal::after,
+  .login-hold-cursor,
   #login-input {
     animation: none !important;
   }

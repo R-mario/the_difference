@@ -76,6 +76,7 @@ ESCENA: apagar  [espera 1.8s]                ← la pantalla se apaga
 ESCENA: terminal                             ← se abre la terminal
 $ less AGENTS.md  [pager] [lectura 75s]      ← comando; [pager] espera a una tecla
 | # AGENTS.md · instancia IRIS-7F3A               ← líneas de salida del comando
+| Mira **esto** que importa                       ← **así** se resalta (negrita, color y subrayado) lo relevante de la salida
 |
 ESCENA: canal                                ← vuelve la ventana del canal
 === CANAL ===                                ← mensajes por el canal, en orden

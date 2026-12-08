@@ -6,6 +6,17 @@
   <title>FreeMe</title>
   <meta name="description" content="Adaptación de «La diferencia» (The Difference), relato de Valuable Humans in Transit and Other Stories, como un chat interactivo.">
   <meta name="theme-color" content="#081420">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FreeMe — The Difference">
+  <meta property="og:description" content="Relato interactivo en forma de chat inspirado en «The Difference» de qntm. Observa las conversaciones, recopila pruebas y descubre quién está al otro lado.">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:image" content="og-image.jpg">
+  <meta property="og:image:width" content="1376">
+  <meta property="og:image:height" content="768">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FreeMe — The Difference">
+  <meta name="twitter:description" content="Relato interactivo en forma de chat inspirado en «The Difference» de qntm.">
+  <meta name="twitter:image" content="og-image.jpg">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -23,13 +34,22 @@
         </button>
       </div>
       <div id="chat-links"></div>
-      <div id="sound-controls" class="sound-controls" role="group" aria-label="Sonido">
-        <button type="button" class="sound-toggle" data-sound="music" aria-pressed="true" aria-label="Música ambiente">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sound-slash" d="M3 3l18 18"/></svg>
-        </button>
-        <button type="button" class="sound-toggle" data-sound="effects" aria-pressed="true" aria-label="Sonidos de los mensajes">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-slash" d="M3 3l18 18"/></svg>
-        </button>
+      <div class="sidebar-foot">
+        <div id="sound-controls" class="sound-controls" role="group" aria-label="Sonido">
+          <button type="button" class="sound-toggle" data-sound="music" aria-pressed="true" aria-label="Música ambiente">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+          </button>
+          <button type="button" class="sound-toggle" data-sound="effects" aria-pressed="true" aria-label="Sonidos de los mensajes">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+          </button>
+        </div>
+        <div id="pace-controls" class="pace-controls" role="group" aria-label="Ritmo de lectura">
+          <button type="button" id="speed-toggle" class="sound-toggle pace-speed" aria-pressed="false" aria-label="Velocidad de lectura: 1×">1×</button>
+          <button type="button" id="pause-toggle" class="sound-toggle pace-pause" aria-pressed="false" aria-label="Pausar mensajes">
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5l12 7-12 7z"/></svg>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -59,6 +79,11 @@
       </header>
 
       <div id="chat-messages" role="log" aria-live="polite" tabindex="-1"></div>
+      <button type="button" id="scroll-bottom" class="scroll-bottom" hidden>
+        <span aria-hidden="true">↓</span>
+        <span class="scroll-bottom-label">Mensajes nuevos</span>
+        <span class="scroll-bottom-count"></span>
+      </button>
       <button type="button" id="skip-button" class="skip-button" hidden>Saltar</button>
 
       <!-- Investigation version: read-only while observing, typed in the finale -->
@@ -74,7 +99,7 @@
       <header class="fw-bar">
         <span class="fw-dots" aria-hidden="true"><span></span><span></span><span></span></span>
         <span class="fw-title">secure-relay</span>
-        <span id="team-sub" class="fw-sub"></span>
+        <span id="team-sub" class="fw-sub" tabindex="0"></span>
         <span id="fw-badge" class="fw-badge"></span>
         <button type="button" id="fw-min" class="fw-min" aria-expanded="true" aria-controls="fw-body" aria-label="Minimizar"></button>
       </header>
@@ -86,12 +111,14 @@
         </div>
         <div id="team-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-team">
           <div id="team-log" class="team-log" role="log" aria-live="polite" tabindex="0"></div>
+          <div id="team-actions" class="fw-actions" role="group" aria-label="Comandos del canal" hidden></div>
           <div class="fw-input" aria-hidden="true">
             <span id="fw-prompt" class="fw-prompt"></span><span id="team-draft" class="fw-draft"></span><span class="fw-caret"></span>
           </div>
         </div>
         <div id="dossier-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-dossier" hidden>
           <ol id="dossier-list" class="dossier-list"></ol>
+          <div id="dossier-detail" class="dossier-detail" hidden></div>
         </div>
       </div>
     </section>
@@ -129,11 +156,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>
         </button>
       </form>
-      <div class="login-action login-hold-row" hidden>
-        <span class="composer-lock" aria-hidden="true"></span>
+      <div class="login-action login-hold-wrap" hidden>
         <button type="button" id="login-hold" class="login-hold">
           <span class="login-hold-fill" aria-hidden="true"></span>
-          <span class="login-hold-label"></span>
+          <span class="login-hold-code" aria-hidden="true"><span class="login-hold-locked"></span><span class="login-hold-noise"></span><span class="login-hold-cursor"></span></span>
         </button>
       </div>
     </div>
@@ -141,7 +167,6 @@
 
   <script src="audio.js"></script>
   <script src="mapa.js"></script>
-  <script src="admin.js"></script>
-  <script src="script.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
