@@ -126,7 +126,7 @@ export const STORIES = {
 // Blueprint for the upcoming English edition of Conceptual
 export const CONCEPTUAL_EN_BLUEPRINT = 'guion/conceptual_en.blueprint.json';
 
-export const DEFAULT_LANG = 'en';
+export const DEFAULT_LANG = 'inv';
 export const STORAGE_KEY = 'the-difference';
 export const WINDOW_KEY = 'the-difference-window';
 export const PACE_KEY = 'the-difference-pace';

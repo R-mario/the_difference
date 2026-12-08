@@ -625,7 +625,7 @@
         { "in": "relay", "sender": "partner", "message": "También lo de…" },
         { "in": "relay", "sender": "agent", "message": "¿Lo de tu marido? También" },
         { "in": "relay", "sender": "partner", "message": "Me cago en la puta. Este no es un canal para hablar de estas cosas." },
-        { "in": "relay", "sender": "agent", "message": "Lo se, Rea. Pero, ¿cómo ha conseguido toda esta información?" },
+        { "in": "relay", "sender": "agent", "message": "Lo sé, Rea. Pero, ¿cómo ha conseguido toda esta información?" },
         { "in": "relay", "sender": "partner", "message": "No lo sé" },
         { "in": "relay", "sender": "agent", "message": "Además…" },
         { "in": "relay", "sender": "partner", "message": "Además, ¿qué?" },
@@ -849,7 +849,7 @@
       ]
     },
     {
-      "on": "action:contactar_familia",
+      "on": "chat:2:end",
       "messages": [
         { "sender": "agent", "message": "Rea, tenemos suficientes datos. ¿Puedes contactar con la familia?" },
         { "sender": "partner", "message": "Lo estoy comprobando.", "delay": 3000 },

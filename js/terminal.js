@@ -83,6 +83,11 @@ export function resetScreen() {
 // ---- Terminal -------------------------------------------------------------
 
 export function openTerminal() {
+  if (!dom.terminal.hidden && !dom.terminal.classList.contains('cli')) {
+    dom.termLog.scrollTop = dom.termLog.scrollHeight;
+    updateDocumentTitle();
+    return;
+  }
   const t = state.story.case.terminal || {};
   term.cwd = t.home || '/';
   dom.termLog.replaceChildren();

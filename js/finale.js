@@ -78,8 +78,7 @@ export function setComposer(composerState) {
 
 export function maybeStartFinale() {
   if (!state.run || !state.run.awaitingFinale) return;
-  const ordered = state.story.team.some(s => s.messages.some(m => m.action === 'intervene'));
-  if (ordered && !langProgress().intervened) {
+  if (!langProgress().intervened) {
     const p = langProgress();
     p.intervened = true;
     saveState();
@@ -213,11 +212,18 @@ const SCENES = {
   },
 
   terminal(step, done) {
+    document.body.classList.remove('relay');
+    setMinimized(true);
     openTerminal();
     schedule(done, 1200);
   },
 
   cmd(step, done) {
+    if (document.body.classList.contains('relay')) {
+      document.body.classList.remove('relay');
+      setMinimized(true);
+      updateDocumentTitle();
+    }
     runCommand(step, done);
   },
 

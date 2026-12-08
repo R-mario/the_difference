@@ -318,7 +318,7 @@ bleepening: no es suficiente, lo siento
 z: NO POR FAVOR
 admin: bleepening se ha desconectado  [espera 0.6s]
 
-=== CANAL · acción contactar_familia ===
+=== CANAL · fin chat bleepening ===
 agente: Rea, tenemos suficientes datos. ¿Puedes contactar con la familia?
 compañera: Lo estoy comprobando.  [espera 3s]
 compañera: Dejaron el domicilio de Farnborough hace dos años. No consta teléfono nuevo ni dirección actual en el registro.  [espera 4s]
@@ -753,7 +753,7 @@ agente: Todo…
 compañera: También lo de…
 agente: ¿Lo de tu marido? También
 compañera: Me cago en la puta. Este no es un canal para hablar de estas cosas.
-agente: Lo se, Rea. Pero, ¿cómo ha conseguido toda esta información?
+agente: Lo sé, Rea. Pero, ¿cómo ha conseguido toda esta información?
 compañera: No lo sé
 agente: Además…
 compañera: Además, ¿qué?
