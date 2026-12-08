@@ -6,6 +6,7 @@ import {
   CHAT_GAP,
   CLOCK_START,
   DEFAULT_LANG,
+  isLangEnabled,
   LANGS,
   STORAGE_KEY,
 } from './config.js';
@@ -78,9 +79,14 @@ export function loadState() {
   } catch (e) { /* storage unavailable or corrupt */ }
   if (!saved || typeof saved !== 'object') return;
 
-  if (Object.hasOwn(LANGS, saved.lang)) state.lang = saved.lang;
-  if (saved.lang === 'es') state.lang = 'original_es';
-  state.loggedIn = Object.hasOwn(LANGS, saved.lang) && saved.loggedIn === true;
+  const savedLang = saved.lang === 'es' ? 'original_es' : saved.lang;
+  if (isLangEnabled(savedLang)) {
+    state.lang = savedLang;
+    state.loggedIn = saved.loggedIn === true;
+  } else {
+    state.lang = DEFAULT_LANG;
+    state.loggedIn = false;
+  }
   Object.keys(LANGS).forEach(code => {
     const p = saved.progress && saved.progress[code];
     if (!p || typeof p !== 'object') return;

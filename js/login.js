@@ -5,7 +5,7 @@
 import {
   CLOCK_START,
   HOLD_MS,
-  LANGS,
+  isLangEnabled,
   STORIES,
 } from './config.js';
 import {
@@ -40,7 +40,7 @@ export function initLogin({ applyVersion, startSession }) {
 }
 
 function changeVersion(code, focusSelector) {
-  if (!Object.hasOwn(LANGS, code) || state.loggedIn || code === state.lang) return;
+  if (!isLangEnabled(code) || state.loggedIn || code === state.lang) return;
   const input = document.getElementById('login-input');
   const draft = input ? input.value : '';
   state.lang = code;
@@ -68,11 +68,17 @@ export function renderLogin({ draft = '', instant = false } = {}) {
   const storyGroup = fragment.querySelector('#story-select');
   const languageGroup = fragment.querySelector('#language-select');
   const language = version().htmlLang;
-  const story = Object.keys(STORIES).find(name => STORIES[name][language] === state.lang) || 'Original';
+  const storyNames = Object.keys(STORIES);
+  const story = storyNames.find(name => STORIES[name][language] === state.lang) || storyNames[0];
 
+  storyGroup.hidden = storyNames.length <= 1;
   storyGroup.setAttribute('aria-label', t.story);
   storyGroup.querySelectorAll('.login-option').forEach(button => {
     const name = button.dataset.story;
+    if (!Object.hasOwn(STORIES, name)) {
+      button.hidden = true;
+      return;
+    }
     const active = name === story;
     button.setAttribute('aria-pressed', String(active));
     button.addEventListener('click', event => {

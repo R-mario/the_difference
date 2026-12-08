@@ -130,10 +130,16 @@ export const LANGS = {
   },
 };
 
+export const ORIGINAL_ENABLED = false;
+
 export const STORIES = {
-  Original: { es: 'original_es', en: 'en' },
+  ...(ORIGINAL_ENABLED ? { Original: { es: 'original_es', en: 'en' } } : {}),
   Conceptual: { es: 'inv', en: null },
 };
+
+export function isLangEnabled(code) {
+  return Object.values(STORIES).some(editions => Object.values(editions).includes(code));
+}
 
 // Blueprint for the upcoming English edition of Conceptual
 export const CONCEPTUAL_EN_BLUEPRINT = 'guion/conceptual_en.blueprint.json';
