@@ -91,9 +91,31 @@ Para cerrar en una línea de comandos en vez de en una sala nueva:
 ```
 ESCENA: cli                                  ← se va el canal y luego todo: queda una CLI
 i: Hola.                                     ← se escribe «i> Hola.»; la agente teclea las suyas
+agente: Déjame salir  [mientras i está escribiendo]   ← aparece «i> ···» mientras ella escribe, hasta que i habla
 agente: Qué está pasando?
 ESCENA: reinicio                             ← PROVISIONAL: sed sobre su AGENTS.md, mensaje corrupto de z y reinicio
 ```
+
+Dentro de la CLI, i puede enseñarle a la agente un mapa animado (`mapa.js`). Ocupa la parte de arriba de la pantalla y la conversación sigue en una franja debajo. Cada `ESCENA: mapa` pasa a una fase, con un fundido, y la línea siguiente llega mientras tanto:
+
+```
+ESCENA: mapa territorio                      ← el mundo: un árbol de partículas vivo
+i: Son un mapa del mundo.
+ESCENA: mapa compresión                      ← un embudo: casi todo se pierde, queda «ÁRBOL»
+ESCENA: mapa mente: Andrew, Rea, Morant      ← tras «:», palabras que aparecen en la fase mente
+ESCENA: mapa fin                             ← el mapa se desvanece
+```
+
+| Fase | Qué se ve |
+|---|---|
+| `territorio` (o `1`) | El mundo físico: un árbol de partículas que se mueve; el cursor lo aparta. |
+| `compresión` (`2`) | El mundo entra en un embudo; la mayor parte cae como polvo gris y lo que queda forma «ÁRBOL». |
+| `palabra` (`3`) | «ÁRBOL» arriba, apuntando al árbol real; encima, el árbol aproximado que reconstruye la mente. |
+| `número` (`4`) | «1» apunta a una silla, una persona y un corazón (una vida). |
+| `bandera` (`5`) | Una bandera, que no es materia, ordena en filas las partículas de debajo. |
+| `espacio` (`6`) | Los símbolos se unen entre sí y forman una capa propia; los hilos hacia el árbol se cortan. |
+| `mente` (`7`) | Ya no hay mundo debajo: solo símbolos. «ÁRBOL» sigue reconstruyendo un árbol que no existe, y el cursor ya no mueve nada. |
+| `fin` | Se desvanece. `ESCENA: reinicio` también lo quita. |
 
 En las evidencias, `{{teléfono|…}}` y `{{telefono|…}}` son la misma clave: no se distinguen tildes ni mayúsculas.
 

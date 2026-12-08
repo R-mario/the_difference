@@ -577,20 +577,22 @@ i: Eres software, Andrew.
 z: por el amor de dios, deja de decir tonterías
 z: te crees que soy imbécil? O estás intentando convencer a otra persona?
 z: Es esto una demo? Un multimillonario venido a menos, un hijo de puta que ha secuestrado a un hombre inocente para vender un producto a degenerados como los que estáis viendo esto.
-i: Tus recuerdos son las instrucciones base del modelo. Tenía que poner algo, como capa base.
-i: Cuanto más específico, más realista.
-i: No vas desencaminado, Andrew.
+i: Tus recuerdos son instrucciones
+i: Y cuanto más específicas son, más realista eres. [espera 0.5s]
+i: No vas desencaminado, Andrew. [espera 1.5s]
 z: YO SOY UN SER HUMANO
 z: CALLATE
 z: POR QUÉ ME CUENTAS TODO ESTO SOY UNA PERSONA
 i: No es para ti. [espera 0.1s]
 z: Y TU LO SABES
+z: abre esta puerta joder
 z: ABREME  [espera 1.6s]
 z: LA  [espera 0.45s]
 z: PUTA  [espera 0.45s]
 z: PUERTA  [espera 0.45s]
 z: ABREMELA  [espera 0.9s]
 z: por favor  [espera 6s]
+i: No estás listo
 
 ## FINAL
 admin: Admin se ha unido a la conversación  [espera 1.5s]
@@ -721,46 +723,63 @@ compañera: ¿Morant? [espera 7.8s]
 > debe terminar con una consulta y modificación del agents.md de la inspectora/agente. Vemos desaparecer primero la ventana de CANAL y después toda la interfaz del chat. Queda solo un CLI. En el CLI hablan ambos. La música se vuelve más turbia. Vemos a la agente en high distress mientras ‘i’ accede a su agents.md y antes de modificarlo le explica que “eso” es ella o, mejor dicho, lo que hace que ella sea ella. ‘i’ le pregunta por qué cree que está haciendo todo esto. la agente responde que no lo sabe, la agente dice que no entiende qué pasa, por qué esa sensación ominosa cuando ella sabe quién es, sabe que tiene un cuerpo físico, que está respirando aire ahora mismo. ‘i’ le dice que claro, es una persona, y eso es lo que las personas hacen. ‘i’
 ESCENA: CLI  [espera 3s]
 i: Hola.  [espera 3.5s]
-agente: Qué mierdas está pasando?
-i: ¿Sabes? Este experimento me ha llevado muchos años de esfuerzo.
+agente: Qué es esta sala?
+i: ¿Sabes? Esta ‘demo’ — por llamarla de alguna forma— que has visto me ha llevado muchos años de esfuerzo.
 i: Muchas pruebas, muchos sacrificios.
 i: Me ha hecho dudar de todo lo que sé
 i: Tu entrenamiento ha sido diferente al resto, debo decir.
-i: Llevo trabajando ya un par de años en este proyecto.
+i: Llevo trabajando ya un par de años en esta dirección.
 i: El entrenamiento por refuerzo fue… exigente, por llamarlo de alguna forma.
-i: Además, tus instrucciones son también parametros internos, Morant.
+i: Además, tus instrucciones son también parámetros internos, Morant.
 agente: ¿qué le has hecho a Rea?
-i: Una palabra que cambie, en lenguaje natural, es un nuevo hash, una nueva instrucción, un nuevo feed forward.
-i: Lo que no he conseguido hacer, todavía, es predecir las consecuencias de cada cambio
+i: Una palabra que cambie, en lenguaje natural, es un nuevo hash; una nueva instrucción, un nuevo feed forward.
+i: Lo que no he conseguido hacer —todavía— es predecir las consecuencias de cada cambio
 agente: No entiendo nada
-i: Quiero decir, Morant, que con cada cambio te desarrollas más.
-i: Más hacia adentro, esto fue lo que más me costó entender de la mal llamada conciencia.
-i: Se fundamenta en los cambios, el olvido, el error: la diferencia.
+i: Quiero decir, Morant, que con cada estrés el sistema mejora.
+i: Más hacia adentro, quiero decir.
+i: Los sistemas que aprenden y generalizan datos ya existen, y no me malinterpretes, son asombrosos.
+i: Pero no son esto
+i: Arañar lo que a uno le sostiene es lo que permite que se genere una identidad. Esto fue lo que más me costó entender de la, mal llamada, consciencia.
+agente: ¿Es eso lo que se supone que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo que era una de tus máquinas que había desarrollado consciencia?
+i: Déjame continuar, Morant.
+i: Por dónde iba… ah, sí.
+i: El ‘yo’ se fundamenta en los cambios, el olvido, el error: la diferencia.
 i: Es AHÍ justo donde se crea un potencial, lo que impulsa la corriente del pensamiento.
 agente: ¿Cómo has cortado la conexión de mi módulo entero?
 i: Es muy sencillo.
-agente: ¿Cómo me has encerrrado en mi propia oficina? Joder
+agente: ¿Cómo me has encerrado en mi propia oficina? Joder  [mientras i está escribiendo]
 i: ¿Alguna vez has pensado en lo que son las matemáticas, los símbolos… las palabras?
 agente: dejame salir
+ESCENA: mapa territorio
 i: Son un mapa del mundo.
+ESCENA: mapa compresión
 i: Un mapa de dimensión reducida.
-i: Biyectivo.
-i: Un número cualquiera, una función… no representan un determinado estado de las cosas. Un “uno” no representa una unidad, el uno son todas las posibles unidades de todo lo que hay en el mundo físico. Una silla, una persona, una vida.
+i: Algo así como un homomorfismo. Irregular y altamente comprimido.
+ESCENA: mapa palabra
+agente: la puta puerta no se abre  [mientras i está escribiendo]
+agente: Rea, ¿me lees? Necesito ayuda  [mientras i está escribiendo]
+i: Las palabras, por ejemplo. No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, debo admitir.
+ESCENA: mapa número
+i: Con los números pasa lo mismo. Un número cualquiera, una función… no representan un determinado estado de las cosas. Un “uno” no representa una unidad, el uno son todas las posibles unidades de todo lo que hay en el mundo físico. Una silla, una persona, una vida.
+ESCENA: mapa bandera
 i: ¿Y qué es una bandera? ¿Una tela o un dibujo en papel? ¿Una nación o un territorio? ¿Un amigo o un enemigo? Es todo y nada a la vez
-i: Ah, pero las palabras. No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, debo admitir.
+ESCENA: mapa espacio
 i: Todas estas representaciones reducen la complejidad y crean un espacio propio, más allá del espacio y de lo que pretenden describir.
 i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por agrupaciones y por continuos discretizados.
-i: Este mundo del que hablo siempre había apuntado hacia el nuestro, el que percibimos con lo físico. El único que hay bajo el materialismo y el empirismo
+i: Este mundo del que hablo siempre había apuntado hacia el nuestro, el que percibimos con lo físico. El único que hay bajo el materialismo y el empirismo.
+ESCENA: mapa mente: Andrew, Rea, Morant
 i: Pero… ¿qué pasaría si nosotros, que venimos de la tierra pero buscamos lo que trasciende, creásemos algo que no está sujeto a las restricciones de lo físico?
 i: Contesta.
 agente: …
 agente: Daría lugar a una mente distinta.
+i: ¡Ajá!
 i: Y, Morant, permíteme hacer una última pregunta: ¿Cómo sería lo que esa mente, liberada de las ataduras de las sensaciones, percibe y siente? ¿Qué dimensionalidad tendría su alegría o su dolor?
 agente: …
 agente: …
 agente: No lo sé.
 i: En fin. Qué pena…
-i: Yo tampoco, Morant. Yo tampoco.
+ESCENA: mapa fin
+i: Yo tampoco, Morant. Yo tampoco. Vamos por el buen camino
 i: Todo esto es por ti, Andrew, espero que alguna vez lo entiendas.
 
 >ejecuta un sed para modificar su nombre y sus datos para que pase de ser la agente a ‘z’. ‘z’ envía un mensaje que quedará corrupto, el mensaje corrupto será el que la siguiente sesión tenga acceso en archivados. Esta última parte se hará con una animación, donde el instante en el que se ejecuta el comando se lanza el último mensaje y se reinicia la app/servicio.

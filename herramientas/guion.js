@@ -42,7 +42,14 @@ const CASO = [ // [clave en el guion, ruta en el JSON, tipo]
 
 const ESCENAS = { shutdown: 'apagar', terminal: 'terminal', relay: 'canal', cli: 'cli', restart: 'reinicio' };
 const ESCENAS_INV = invert(ESCENAS);
-const ESCENAS_OK = [...Object.keys(ESCENAS), 'retract', 'chat'];
+const ESCENAS_OK = [...Object.keys(ESCENAS), 'retract', 'chat', 'map'];
+
+// Fases del mapa que i enseña en la CLI (mapa.js), en orden
+const FASES_MAPA = { territory: 'territorio', compression: 'compresión', word: 'palabra', number: 'número',
+  flag: 'bandera', detach: 'espacio', mind: 'mente', off: 'fin' };
+const sinTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const FASES_MAPA_INV = Object.fromEntries(Object.entries(FASES_MAPA).map(([a, b]) => [sinTildes(b), a]));
+Object.keys(FASES_MAPA).filter(f => f !== 'off').forEach((f, i) => { FASES_MAPA_INV[String(i + 1)] = f; });
 
 function invert(o) { return Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a])); }
 const senderOut = s => SENDERS[s] || s;
@@ -239,6 +246,7 @@ function escena(p, opciones) {
   }
   if (p.do === 'retract') return `ESCENA: retirar${p.sender ? ' ' + senderOut(p.sender) : ''}${opciones(p, ['do', 'sender'])}`;
   if (p.do === 'chat') return `ESCENA: sala nueva${p.message ? ': ' + p.message : ''}${opciones(p, ['do', 'message'])}`;
+  if (p.do === 'map') return `ESCENA: mapa ${FASES_MAPA[p.phase] || p.phase}${p.words ? ': ' + p.words.join(', ') : ''}${opciones(p, ['do', 'phase', 'words'])}`;
   return `ESCENA: ${ESCENAS[p.do] || p.do}${opciones(p, ['do'])}`;
 }
 
@@ -437,6 +445,12 @@ function aJson(texto) {
           let paso, x;
           if ((x = /^retirar(?:\s+(\S+))?$/i.exec(texto))) { paso = { do: 'retract' }; if (x[1]) paso.sender = senderIn(x[1]); }
           else if ((x = /^sala nueva(?::\s*(.*))?$/i.exec(texto))) { paso = { do: 'chat' }; if (x[1]) paso.message = x[1]; }
+          else if ((x = /^mapa\s+([^:]+?)\s*(?::\s*(.*))?$/i.exec(texto))) {
+            const fase = FASES_MAPA_INV[sinTildes(x[1])];
+            if (!fase) { err(n, `fase del mapa desconocida «${x[1]}» (valen: ${Object.values(FASES_MAPA).join(', ')})`); break; }
+            paso = { do: 'map', phase: fase };
+            if (x[2]) paso.words = x[2].split(',').map(p => p.trim()).filter(Boolean);
+          }
           else paso = { do: ESCENAS_INV[texto.toLowerCase()] || texto };
           if (!ESCENAS_OK.includes(paso.do))
             avisos.push(`línea ${n + 1}: escena desconocida «${texto}»`);

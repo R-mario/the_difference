@@ -100,6 +100,7 @@
   <!-- Investigation version, after the finale: the agent's own terminal,
        on the black screen. Filled by script.js. -->
   <section id="terminal" class="terminal" aria-label="Terminal" tabindex="-1" hidden>
+    <canvas id="term-map" class="term-map" aria-hidden="true" hidden></canvas>
     <div id="term-log" class="term-log" role="log" aria-live="polite"></div>
     <div id="term-hint" class="term-hint" hidden></div>
   </section>
@@ -139,6 +140,7 @@
   </template>
 
   <script src="audio.js"></script>
+  <script src="mapa.js"></script>
   <script src="admin.js"></script>
   <script src="script.js"></script>
 </body>

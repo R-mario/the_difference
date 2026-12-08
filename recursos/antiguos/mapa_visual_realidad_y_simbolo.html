@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Visual: Realidad, Compresión y Símbolo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #090C12;
+            --panel-bg: rgba(15, 20, 30, 0.82);
+            --border-subtle: rgba(148, 163, 184, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            color: #E2E8F0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* Estilo personalizado para el slider de compresión */
+        input[type="range"].tech-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(148, 163, 184, 0.2);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"].tech-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #FBBF24;
+            border: 2px solid #090C12;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].tech-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].tech-slider::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #FBBF24;
+            border: 2px solid #090C12;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .phase-tab {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .phase-tab-active {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.22);
+            color: #F8FAFC;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-[#090C12]">
+
+    <!-- Barra superior: Título, Leyenda Semántica y Slider de Compresión -->
+    <header class="glass-panel z-20 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <!-- Identidad -->
+        <div class="flex items-center gap-3">
+            <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22D3EE]"></div>
+            <div>
+                <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-slate-100 leading-tight">
+                    Mapa Ontológico: Realidad &rarr; Símbolo
+                </h1>
+                <p class="text-[10px] sm:text-[11px] font-mono-tech text-slate-400">
+                    Mueve el cursor sobre el lienzo para perturbar el territorio físico
+                </p>
+            </div>
+        </div>
+
+        <!-- Leyenda cromática semántica -->
+        <div class="hidden lg:flex items-center gap-4 text-[11px] font-mono-tech text-slate-300">
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#22D3EE] shadow-[0_0_6px_#22D3EE]"></span>
+                Realidad física
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#F59E0B] shadow-[0_0_6px_#F59E0B]"></span>
+                Puntero simbólico
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#A78BFA] shadow-[0_0_6px_#A78BFA]"></span>
+                Capa abstracta
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                Pérdida
+            </span>
+        </div>
+
+        <!-- Slider interactivo: Nivel de compresión -->
+        <div class="flex items-center gap-2.5 bg-slate-900/70 border border-slate-700/60 rounded-lg px-3 py-1.5">
+            <label for="compression-slider" class="text-[11px] font-mono-tech text-amber-300 whitespace-nowrap">
+                Compresión:
+            </label>
+            <input id="compression-slider" type="range" min="0.15" max="0.95" step="0.01" value="0.72" class="tech-slider w-24 sm:w-32">
+            <span id="compression-label" class="text-[11px] font-mono-tech text-slate-200 w-14 text-right">
+                Alta 72%
+            </span>
+        </div>
+    </header>
+
+    <!-- Lienzo principal 60fps -->
+    <main class="relative flex-1 w-full overflow-hidden">
+        <canvas id="scene-canvas"></canvas>
+
+        <!-- Subtítulo técnico cinematográfico superpuesto en la parte inferior del canvas -->
+        <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-3xl z-10">
+            <div class="glass-panel rounded-xl px-4 py-2.5 text-center shadow-2xl">
+                <div class="flex items-center justify-center gap-2 mb-0.5">
+                    <span id="subtitle-badge" class="text-[10px] font-mono-tech uppercase tracking-widest px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                        Fase 1 / 4
+                    </span>
+                    <span id="subtitle-title" class="text-xs sm:text-sm font-semibold text-slate-100">
+                        Territorio Continuo
+                    </span>
+                </div>
+                <p id="subtitle-desc" class="text-[11px] sm:text-xs text-slate-300 leading-snug">
+                    Realidad física: continua, dinámica y de entropía prácticamente infinita.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Barra inferior: Controles de reproducción y pestañas de fase -->
+    <footer class="glass-panel z-20 px-3 sm:px-5 py-2.5 flex flex-col md:flex-row items-center justify-between gap-2.5 shrink-0">
+        <!-- Controles de reproducción -->
+        <div class="flex items-center gap-2">
+            <button id="btn-play" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-xs font-medium text-slate-100 transition flex items-center gap-1.5" title="Espacio">
+                <span id="play-icon">⏸</span>
+                <span id="play-text">Pausar</span>
+            </button>
+            <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white transition" title="Tecla R">
+                ↻ Reiniciar
+            </button>
+            <button id="btn-speed" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-xs font-mono-tech text-amber-300 transition">
+                1.0x
+            </button>
+        </div>
+
+        <!-- 4 pestañas de fase con barra de progreso integrada -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full md:w-auto flex-1 max-w-2xl">
+            <button data-phase="0" class="phase-tab rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-1.5 text-left text-[11px] text-slate-400 hover:text-slate-200">
+                <div class="font-mono-tech text-[10px] text-cyan-400">01</div>
+                <div class="font-medium truncate">Territorio</div>
+                <div class="h-0.5 w-full bg-slate-800 mt-1 rounded-full overflow-hidden">
+                    <div class="phase-progress h-full bg-cyan-400 w-0"></div>
+                </div>
+            </button>
+            <button data-phase="1" class="phase-tab rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-1.5 text-left text-[11px] text-slate-400 hover:text-slate-200">
+                <div class="font-mono-tech text-[10px] text-amber-400">02</div>
+                <div class="font-medium truncate">Compresión</div>
+                <div class="h-0.5 w-full bg-slate-800 mt-1 rounded-full overflow-hidden">
+                    <div class="phase-progress h-full bg-amber-400 w-0"></div>
+                </div>
+            </button>
+            <button data-phase="2" class="phase-tab rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-1.5 text-left text-[11px] text-slate-400 hover:text-slate-200">
+                <div class="font-mono-tech text-[10px] text-amber-300">03</div>
+                <div class="font-medium truncate">Puntero</div>
+                <div class="h-0.5 w-full bg-slate-800 mt-1 rounded-full overflow-hidden">
+                    <div class="phase-progress h-full bg-amber-300 w-0"></div>
+                </div>
+            </button>
+            <button data-phase="3" class="phase-tab rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-1.5 text-left text-[11px] text-slate-400 hover:text-slate-200">
+                <div class="font-mono-tech text-[10px] text-violet-400">04</div>
+                <div class="font-medium truncate">Desanclaje</div>
+                <div class="h-0.5 w-full bg-slate-800 mt-1 rounded-full overflow-hidden">
+                    <div class="phase-progress h-full bg-violet-400 w-0"></div>
+                </div>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('scene-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Controles DOM
+            const btnPlay = document.getElementById('btn-play');
+            const playIcon = document.getElementById('play-icon');
+            const playText = document.getElementById('play-text');
+            const btnReset = document.getElementById('btn-reset');
+            const btnSpeed = document.getElementById('btn-speed');
+            const sliderComp = document.getElementById('compression-slider');
+            const labelComp = document.getElementById('compression-label');
+            const phaseTabs = Array.from(document.querySelectorAll('.phase-tab'));
+            const phaseBars = Array.from(document.querySelectorAll('.phase-progress'));
+
+            const subtitleBadge = document.getElementById('subtitle-badge');
+            const subtitleTitle = document.getElementById('subtitle-title');
+            const subtitleDesc = document.getElementById('subtitle-desc');
+
+            // Metadatos de las 4 fases (duración total = 26s a 1x)
+            const PHASE_DURATION = 6.5;
+            const TOTAL_DURATION = PHASE_DURATION * 4;
+
+            const PHASES = [
+                {
+                    badge: 'Fase 1 / 4 · Realidad Física',
+                    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+                    title: 'Territorio Continuo',
+                    desc: 'Realidad física: continua, dinámica y con entropía infinita. Cada instante es irrepetible.'
+                },
+                {
+                    badge: 'Fase 2 / 4 · Cuello de Botella',
+                    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                    title: 'Compresión con Pérdida',
+                    desc: 'El prisma cognitivo descarta el 99.9% del detalle microfísico y condensa la invariante en un símbolo.'
+                },
+                {
+                    badge: 'Fase 3 / 4 · Mapa ≠ Territorio',
+                    badgeClass: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
+                    title: 'El Puntero Simbólico',
+                    desc: 'La palabra "ÁRBOL" no contiene la materia: es un puntero que dispara una reconstrucción mental aproximada.'
+                },
+                {
+                    badge: 'Fase 4 / 4 · Capa Abstracta',
+                    badgeClass: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+                    title: 'Desanclaje: Matemáticas (1 → N) e Instituciones',
+                    desc: 'Las formas matemáticas mapean múltiples sistemas físicos; los acuerdos institucionales alteran la materia sin ser materia.'
+                }
+            ];
+
+            // Estado global de la simulación
+            let width = 0;
+            let height = 0;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            let isPlaying = true;
+            const speeds = [0.75, 1.0, 1.5];
+            let speedIdx = 1;
+            let elapsed = 0; // Tiempo en la línea de tiempo [0, TOTAL_DURATION]
+            let simTime = 0; // Tiempo continuo para animaciones orgánicas
+            let compression = parseFloat(sliderComp.value); // 0.15 a 0.95
+            let activePhaseIdx = -1;
+
+            // Puntero del ratón / táctil
+            const pointer = { x: -9999, y: -9999, active: false, vx: 0, vy: 0 };
+
+            // =================================================================
+            // GENERACIÓN DE PARTÍCULAS Y ESTRUCTURAS
+            // =================================================================
+
+            // 1. Partículas del árbol orgánico (Fase 1 y Fase 3)
+            const TREE_COUNT = 340;
+            const treeParticles = [];
+            for (let i = 0; i < TREE_COUNT; i++) {
+                const isTrunk = i < 65;
+                let nx, ny; // Coordenadas normalizadas relativas al centro del árbol
+                if (isTrunk) {
+                    const t = Math.random();
+                    nx = (Math.random() - 0.5) * (0.12 - t * 0.05);
+                    ny = 0.45 - t * 0.52;
+                } else {
+                    // Copa orgánica compuesta por varios lóbulos
+                    const lobe = i % 5;
+                    const centers = [
+                        { x: 0, y: -0.22, r: 0.34 },
+                        { x: -0.22, y: -0.10, r: 0.24 },
+                        { x: 0.23, y: -0.11, r: 0.24 },
+                        { x: -0.12, y: -0.34, r: 0.22 },
+                        { x: 0.14, y: -0.32, r: 0.21 }
+                    ];
+                    const c = centers[lobe];
+                    const ang = Math.random() * Math.PI * 2;
+                    const rad = Math.sqrt(Math.random()) * c.r;
+                    nx = c.x + Math.cos(ang) * rad;
+                    ny = c.y + Math.sin(ang) * rad;
+                }
+                treeParticles.push({
+                    nx,
+                    ny,
+                    ox: 0,
+                    oy: 0,
+                    size: isTrunk ? 1.6 + Math.random() * 1.4 : 1.5 + Math.random() * 2.2,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.8 + Math.random() * 1.4,
+                    hue: isTrunk ? 168 : (175 + Math.random() * 22), // Turquesa / Esmeralda
+                    alpha: 0.45 + Math.random() * 0.55
+                });
+            }
+
+            // 2. Partículas de flujo para el prisma de compresión (Fase 2)
+            const FLOW_COUNT = 220;
+            const flowParticles = [];
+            function resetFlowParticle(p, randomX = false) {
+                p.progress = randomX ? Math.random() : 0;
+                p.ySpread = (Math.random() - 0.5) * 2; // -1 a 1
+                p.speed = 0.16 + Math.random() * 0.14;
+                p.size = 1.4 + Math.random() * 1.8;
+                p.seed = Math.random(); // Determina si sobrevive según el nivel de compresión
+                p.fallVel = 0.4 + Math.random() * 0.9;
+                p.driftX = (Math.random() - 0.5) * 0.25;
+                p.phase = Math.random() * Math.PI * 2;
+            }
+            for (let i = 0; i < FLOW_COUNT; i++) {
+                const p = {};
+                resetFlowParticle(p, true);
+                flowParticles.push(p);
+            }
+
+            // 3. Partículas del plano material inferior para Fase 4 (Hechos institucionales)
+            const MAT_COUNT = 150;
+            const matParticles = [];
+            for (let i = 0; i < MAT_COUNT; i++) {
+                matParticles.push({
+                    x: Math.random(), // 0 a 1 dentro del área derecha inferior
+                    y: Math.random(),
+                    vx: 0.04 + Math.random() * 0.05,
+                    vy: (Math.random() - 0.5) * 0.02,
+                    size: 1.5 + Math.random() * 1.6,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // =================================================================
+            // UTILIDADES DE DIBUJO
+            // =================================================================
+            function resize() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                width = rect.width;
+                height = rect.height;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function drawRoundRect(x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, r);
+            }
+
+            function drawPillLabel(text, x, y, color = '#22D3EE', bg = 'rgba(9, 12, 18, 0.78)') {
+                ctx.save();
+                ctx.font = '500 11px "JetBrains Mono", monospace';
+                const metrics = ctx.measureText(text);
+                const padX = 10;
+                const h = 24;
+                const w = metrics.width + padX * 2;
+                const rx = Math.max(10, Math.min(width - w - 10, x - w / 2));
+                const ry = Math.max(10, Math.min(height - h - 75, y - h / 2));
+
+                drawRoundRect(rx, ry, w, h, 6);
+                ctx.fillStyle = bg;
+                ctx.fill();
+                ctx.strokeStyle = color + '55';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+                ctx.restore();
+            }
+
+            function drawBackgroundGrid() {
+                // Fondo profundo
+                ctx.fillStyle = '#090C12';
+                ctx.fillRect(0, 0, width, height);
+
+                // Viñeta radial sutil
+                const grad = ctx.createRadialGradient(
+                    width * 0.5, height * 0.45, Math.min(width, height) * 0.08,
+                    width * 0.5, height * 0.5, Math.max(width, height) * 0.72
+                );
+                grad.addColorStop(0, 'rgba(30, 41, 59, 0.22)');
+                grad.addColorStop(1, 'rgba(9, 12, 18, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Cuadrícula técnica fina
+                const step = 42;
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = (width % step) / 2; x < width; x += step) {
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                }
+                for (let y = (height % step) / 2; y < height; y += step) {
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                }
+                ctx.stroke();
+
+                // Indicador sutil del cursor sobre el territorio
+                if (pointer.active) {
+                    const pGrad = ctx.createRadialGradient(pointer.x, pointer.y, 2, pointer.x, pointer.y, 75);
+                    pGrad.addColorStop(0, 'rgba(34, 211, 238, 0.14)');
+                    pGrad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+                    ctx.fillStyle = pGrad;
+                    ctx.beginPath();
+                    ctx.arc(pointer.x, pointer.y, 75, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // =================================================================
+            // FASE 1: TERRITORIO CONTINUO (REALIDAD FÍSICA)
+            // =================================================================
+            function drawPhase1(localT, alpha) {
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                const cx = width * 0.5;
+                const cy = height * 0.44;
+                const scale = Math.min(width * 0.42, height * 0.54, 340);
+
+                // Ondas continuas de fondo (luz, viento, campo)
+                for (let w = 0; w < 4; w++) {
+                    ctx.beginPath();
+                    const baseY = cy - scale * 0.35 + w * (scale * 0.24);
+                    for (let x = cx - scale * 1.1; x <= cx + scale * 1.1; x += 8) {
+                        const dx = (x - cx) / scale;
+                        const env = Math.exp(-dx * dx * 1.4);
+                        const wave = Math.sin(x * 0.025 - simTime * (1.8 + w * 0.4) + w) * 14 * env;
+                        const py = baseY + wave;
+                        if (x === cx - scale * 1.1) ctx.moveTo(x, py);
+                        else ctx.lineTo(x, py);
+                    }
+                    ctx.strokeStyle = w % 2 === 0 ? 'rgba(34, 211, 238, 0.16)' : 'rgba(52, 211, 153, 0.14)';
+                    ctx.lineWidth = 1.25;
+                    ctx.stroke();
+                }
+
+                // Halo orgánico central
+                const glow = ctx.createRadialGradient(cx, cy - scale * 0.12, 10, cx, cy - scale * 0.12, scale * 0.65);
+                glow.addColorStop(0, 'rgba(34, 211, 238, 0.14)');
+                glow.addColorStop(0.6, 'rgba(52, 211, 153, 0.05)');
+                glow.addColorStop(1, 'rgba(9, 12, 18, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(cx, cy - scale * 0.12, scale * 0.65, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Partículas vivas del fenómeno físico
+                for (let i = 0; i < treeParticles.length; i++) {
+                    const p = treeParticles[i];
+                    const wind = Math.sin(simTime * p.speed + p.phase + p.ny * 4) * (6 + (1 - p.ny) * 5);
+                    const microY = Math.cos(simTime * (p.speed * 1.2) + p.phase) * 4;
+
+                    let px = cx + p.nx * scale + wind;
+                    let py = cy + p.ny * scale + microY;
+
+                    // Perturbación interactiva con el cursor
+                    if (pointer.active) {
+                        const dx = px - pointer.x;
+                        const dy = py - pointer.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < 110 && dist > 0.1) {
+                            const force = (1 - dist / 110) * 28;
+                            p.ox += (dx / dist) * force * 0.18;
+                            p.oy += (dy / dist) * force * 0.18;
+                        }
+                    }
+                    p.ox *= 0.88;
+                    p.oy *= 0.88;
+                    px += p.ox;
+                    py += p.oy;
+
+                    ctx.fillStyle = `hsla(${p.hue}, 86%, 62%, ${p.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Micro-etiquetas de variables continuas
+                const temp = (21.4 + Math.sin(simTime * 1.7) * 0.3).toFixed(2);
+                const lum = (532.4 + Math.cos(simTime * 2.3) * 1.8).toFixed(1);
+                drawPillLabel('Realidad física: continua, dinámica, entropía infinita', cx, Math.max(36, cy - scale * 0.68), '#22D3EE');
+                drawPillLabel(`λ = ${lum} nm  ·  T = ${temp}°C  ·  10²⁶ estados/s`, cx, Math.min(height - 96, cy + scale * 0.56), '#34D399');
+
+                ctx.restore();
+            }
+
+            // =================================================================
+            // FASE 2: COMPRESIÓN CON PÉRDIDA (CUELLO DE BOTELLA COGNITIVO)
+            // =================================================================
+            function drawPhase2(localT, alpha, dt) {
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                const midY = height * 0.43;
+                const leftX = width * 0.12;
+                const prismX = width * 0.47;
+                const rightX = width * 0.81;
+                const funnelH = Math.min(height * 0.44, 210);
+                const neckH = Math.max(16, funnelH * (1 - compression * 0.82));
+
+                // Dibujar embudo / prisma óptico (Information Bottleneck)
+                ctx.beginPath();
+                ctx.moveTo(prismX - 65, midY - funnelH * 0.5);
+                ctx.lineTo(prismX + 40, midY - neckH * 0.5);
+                ctx.lineTo(prismX + 40, midY + neckH * 0.5);
+                ctx.lineTo(prismX - 65, midY + funnelH * 0.5);
+                ctx.closePath();
+
+                const prismGrad = ctx.createLinearGradient(prismX - 65, midY, prismX + 40, midY);
+                prismGrad.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
+                prismGrad.addColorStop(0.5, 'rgba(245, 158, 11, 0.16)');
+                prismGrad.addColorStop(1, 'rgba(251, 191, 36, 0.24)');
+                ctx.fillStyle = prismGrad;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Etiqueta del prisma
+                drawPillLabel('Compresión con pérdida / Information Bottleneck', prismX - 10, midY - funnelH * 0.5 - 24, '#FBBF24');
+
+                // Actualizar y dibujar partículas del flujo
+                const survivalThreshold = 1 - compression; // Menos partículas sobreviven a mayor compresión
+                for (let i = 0; i < flowParticles.length; i++) {
+                    const p = flowParticles[i];
+                    p.progress += p.speed * dt;
+                    if (p.progress >= 1) {
+                        resetFlowParticle(p, false);
+                    }
+
+                    const survives = p.seed < survivalThreshold;
+                    let x, y, color, radius, pAlpha;
+
+                    if (p.progress < 0.45) {
+                        // Zona izquierda: flujo continuo rico
+                        const t = p.progress / 0.45;
+                        x = leftX + t * (prismX - 55 - leftX);
+                        const spread = funnelH * 0.52 * (1 - t * 0.15);
+                        y = midY + p.ySpread * spread + Math.sin(simTime * 3 + p.phase) * 6;
+
+                        // Perturbación del cursor en la zona física izquierda
+                        if (pointer.active) {
+                            const dx = x - pointer.x;
+                            const dy = y - pointer.y;
+                            const dist = Math.hypot(dx, dy);
+                            if (dist < 90 && dist > 0.1) {
+                                y += (dy / dist) * (1 - dist / 90) * 18;
+                            }
+                        }
+
+                        color = p.seed > 0.5 ? '#22D3EE' : '#34D399';
+                        radius = p.size;
+                        pAlpha = 0.85;
+                    } else if (survives) {
+                        // Sobrevive y se condensa hacia el nodo "ÁRBOL"
+                        const t = (p.progress - 0.45) / 0.55;
+                        x = (prismX - 55) + t * (rightX - (prismX - 55));
+                        const spread = (neckH * 0.42) * (1 - t);
+                        y = midY + p.ySpread * spread;
+                        color = '#FBBF24';
+                        radius = p.size * (1 - t * 0.25);
+                        pAlpha = 0.95;
+                    } else {
+                        // Información descartada: cae y se disipa como polvo gris
+                        const t = (p.progress - 0.45) / 0.55;
+                        x = (prismX - 25) + t * (width * 0.14) * p.driftX + t * 35;
+                        y = midY + p.ySpread * (funnelH * 0.35) + t * t * (height * 0.34) * p.fallVel;
+                        color = '#64748B';
+                        radius = p.size * (1 - t * 0.5);
+                        pAlpha = Math.max(0, 0.65 * (1 - t));
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha * pAlpha;
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.arc(x, y, Math.max(0.6, radius), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Etiqueta de pérdida irreversible abajo del prisma
+                const lossPct = Math.round(compression * 100);
+                drawPillLabel(`Pérdida irreversible (~${lossPct}% descartado)`, prismX + 10, Math.min(height - 98, midY + funnelH * 0.5 + 48), '#94A3B8');
+
+                // Nodo geométrico nítido a la derecha: "ÁRBOL"
+                const pulse = 1 + Math.sin(simTime * 3.2) * 0.04;
+                const nodeR = 38 * pulse;
+
+                const nodeGlow = ctx.createRadialGradient(rightX, midY, 5, rightX, midY, nodeR * 1.9);
+                nodeGlow.addColorStop(0, 'rgba(245, 158, 11, 0.35)');
+                nodeGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                ctx.fillStyle = nodeGlow;
+                ctx.beginPath();
+                ctx.arc(rightX, midY, nodeR * 1.9, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(rightX, midY, nodeR, 0, Math.PI * 2);
+                ctx.fillStyle = '#0F141E';
+                ctx.fill();
+                ctx.strokeStyle = '#FBBF24';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#FDE68A';
+                ctx.font = '600 13px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('"ÁRBOL"', rightX, midY);
+
+                drawPillLabel('Invariante estructural', rightX, midY + nodeR + 22, '#F59E0B');
+
+                ctx.restore();
+            }
+
+            // =================================================================
+            // FASE 3: EL PUNTERO SIMBÓLICO (EL MAPA NO ES EL TERRITORIO)
+            // =================================================================
+            function drawPhase3(localT, alpha) {
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                const cx = width * 0.5;
+                const symY = height * 0.19;
+                const terY = height * 0.57;
+                const scale = Math.min(width * 0.34, height * 0.36, 220);
+
+                // Línea divisoria entre Capa Simbólica y Territorio Físico
+                const divY = height * 0.33;
+                ctx.setLineDash([4, 6]);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(width * 0.08, divY);
+                ctx.lineTo(width * 0.92, divY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.font = '500 10px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#FBBF24';
+                ctx.textAlign = 'left';
+                ctx.fillText('CAPA SIMBÓLICA (ESTABLE)', width * 0.08, divY - 10);
+                ctx.fillStyle = '#22D3EE';
+                ctx.fillText('TERRITORIO FÍSICO (VIVO Y CAMBIANTE)', width * 0.08, divY + 16);
+
+                // Rayo puntero dorado desde el símbolo hacia el territorio
+                const beamGrad = ctx.createLinearGradient(cx, symY + 22, cx, terY - scale * 0.3);
+                beamGrad.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
+                beamGrad.addColorStop(1, 'rgba(251, 191, 36, 0.12)');
+                ctx.strokeStyle = beamGrad;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.lineDashOffset = -simTime * 28;
+                ctx.beginPath();
+                ctx.moveTo(cx, symY + 22);
+                ctx.lineTo(cx, terY - scale * 0.12);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Territorio físico vivo debajo (reacciona al cursor)
+                for (let i = 0; i < treeParticles.length; i++) {
+                    const p = treeParticles[i];
+                    const wind = Math.sin(simTime * p.speed + p.phase + p.ny * 4) * 5;
+                    let px = cx + p.nx * scale + wind;
+                    let py = terY + p.ny * scale;
+
+                    if (pointer.active) {
+                        const dx = px - pointer.x;
+                        const dy = py - pointer.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < 100 && dist > 0.1) {
+                            const force = (1 - dist / 100) * 26;
+                            p.ox += (dx / dist) * force * 0.18;
+                            p.oy += (dy / dist) * force * 0.18;
+                        }
+                    }
+                    p.ox *= 0.88;
+                    p.oy *= 0.88;
+                    px += p.ox;
+                    py += p.oy;
+
+                    ctx.fillStyle = `hsla(${p.hue}, 85%, 60%, ${p.alpha * 0.9})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, p.size * 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Reconstrucción mental aproximada (silueta geométrica simplificada que se superpone parcialmente)
+                // El nivel de compresión controla cuán simplificada (poligonal) es la reconstrucción
+                const sides = Math.max(5, Math.round(18 - compression * 13)); // Alta compresión = polígono muy simple
+                const reconOffsetX = Math.sin(simTime * 0.9) * 10; // Ligero desfase: nunca coincide al 100%
+
+                ctx.save();
+                ctx.translate(cx + reconOffsetX, terY - scale * 0.18);
+                ctx.beginPath();
+                for (let s = 0; s <= sides; s++) {
+                    const a = (s / sides) * Math.PI * 2 - Math.PI / 2;
+                    const r = scale * 0.37;
+                    const rx = Math.cos(a) * r;
+                    const ry = Math.sin(a) * r * 0.88;
+                    if (s === 0) ctx.moveTo(rx, ry);
+                    else ctx.lineTo(rx, ry);
+                }
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([5, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Tronco esquemático de la reconstrucción
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+                ctx.beginPath();
+                ctx.moveTo(0, scale * 0.32);
+                ctx.lineTo(0, scale * 0.60);
+                ctx.stroke();
+                ctx.restore();
+
+                // Token simbólico arriba (completamente estable)
+                drawRoundRect(cx - 56, symY - 22, 112, 44, 10);
+                ctx.fillStyle = '#0F141E';
+                ctx.fill();
+                ctx.strokeStyle = '#FBBF24';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#FDE68A';
+                ctx.font = '600 14px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('"ÁRBOL"', cx, symY);
+
+                drawPillLabel('Puntero simbólico → reconstrucción aproximada (Mapa ≠ Territorio)', cx, Math.min(height - 96, terY + scale * 0.56), '#FBBF24');
+
+                ctx.restore();
+            }
+
+            // =================================================================
+            // FASE 4: DESANCLAJE — MATEMÁTICAS (1 → N) E INSTITUCIONES
+            // =================================================================
+            function drawPhase4(localT, alpha, dt) {
+                ctx.save();
+                ctx.globalAlpha = alpha;
+
+                const midX = width * 0.5;
+                const topY = height * 0.19;
+                const botY = height * 0.59;
+
+                // Separador vertical central entre Matemáticas (Izq) e Instituciones (Der)
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(midX, 24);
+                ctx.lineTo(midX, height - 92);
+                ctx.stroke();
+
+                // -------------------------------------------------------------
+                // IZQUIERDA: MATEMÁTICAS (MAPEO 1 → N)
+                // -------------------------------------------------------------
+                const leftCx = width * 0.25;
+                const omega = 3.0;
+                const osc = Math.sin(simTime * omega);
+
+                // Etiqueta superior izquierda
+                drawPillLabel('Matemáticas · Isomorfismo 1 → N', leftCx, 34, '#A78BFA');
+
+                // Nodo de onda sinusoidal pura: f(t) = A·sin(ωt)
+                const eqW = Math.min(width * 0.36, 190);
+                drawRoundRect(leftCx - eqW / 2, topY - 22, eqW, 44, 10);
+                ctx.fillStyle = '#131124';
+                ctx.fill();
+                ctx.strokeStyle = '#A78BFA';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+
+                ctx.fillStyle = '#DDD6FE';
+                ctx.font = '600 13px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('f(t) = A·sin(ωt)', leftCx, topY);
+
+                // Tres sistemas físicos distintos abajo
+                const sysSpread = Math.min(width * 0.145, 115);
+                const targets = [
+                    { x: leftCx - sysSpread, y: botY, label: 'Péndulo' },
+                    { x: leftCx, y: botY, label: 'Onda' },
+                    { x: leftCx + sysSpread, y: botY, label: 'Circuito' }
+                ];
+
+                // Rayos violetas 1 → 3
+                targets.forEach(t => {
+                    ctx.beginPath();
+                    ctx.moveTo(leftCx, topY + 22);
+                    ctx.quadraticCurveTo(leftCx, (topY + botY) * 0.5, t.x, t.y - 44);
+                    ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([4, 4]);
+                    ctx.lineDashOffset = -simTime * 22;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                });
+
+                // 1) Péndulo oscilando
+                const pX = targets[0].x;
+                const pTopY = botY - 34;
+                const pendLen = 54;
+                const ang = osc * 0.55;
+                const bobX = pX + Math.sin(ang) * pendLen;
+                const bobY = pTopY + Math.cos(ang) * pendLen;
+                ctx.strokeStyle = '#94A3B8';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(pX, pTopY);
+                ctx.lineTo(bobX, bobY);
+                ctx.stroke();
+                ctx.fillStyle = '#22D3EE';
+                ctx.beginPath();
+                ctx.arc(bobX, bobY, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 2) Onda mecánica
+                const wX = targets[1].x;
+                ctx.beginPath();
+                for (let dx = -34; dx <= 34; dx += 3) {
+                    const wy = botY + Math.sin(dx * 0.14 - simTime * omega) * 16;
+                    if (dx === -34) ctx.moveTo(wX + dx, wy);
+                    else ctx.lineTo(wX + dx, wy);
+                }
+                ctx.strokeStyle = '#34D399';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // 3) Señal de circuito (osciloscopio)
+                const cX = targets[2].x;
+                drawRoundRect(cX - 32, botY - 24, 64, 48, 6);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.4)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.beginPath();
+                for (let dx = -26; dx <= 26; dx += 2) {
+                    const cy = botY + Math.sin(dx * 0.22 - simTime * omega) * 13;
+                    if (dx === -26) ctx.moveTo(cX + dx, cy);
+                    else ctx.lineTo(cX + dx, cy);
+                }
+                ctx.strokeStyle = '#22D3EE';
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                // Etiquetas de los 3 sistemas
+                ctx.font = '500 10px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#94A3B8';
+                ctx.textAlign = 'center';
+                targets.forEach(t => {
+                    ctx.fillText(t.label, t.x, botY + 42);
+                });
+
+                // -------------------------------------------------------------
+                // DERECHA: HECHOS INSTITUCIONALES (EFICACIA CAUSAL)
+                // -------------------------------------------------------------
+                const rightCx = width * 0.75;
+                drawPillLabel('Instituciones · Eficacia causal', rightCx, 34, '#818CF8');
+
+                const instSpread = Math.min(width * 0.135, 108);
+                const instNodes = [
+                    { x: rightCx - instSpread, y: topY, label: 'DEUDA' },
+                    { x: rightCx, y: topY, label: 'LEY' },
+                    { x: rightCx + instSpread, y: topY, label: 'VALOR' }
+                ];
+
+                // Ondas expansivas descendentes desde los nodos institucionales
+                instNodes.forEach((node, idx) => {
+                    const wavePhase = (simTime * 0.65 + idx * 0.33) % 1;
+                    const waveY = node.y + 18 + wavePhase * (botY - node.y + 45);
+                    const waveR = 14 + wavePhase * 55;
+                    const waveAlpha = (1 - wavePhase) * 0.5;
+
+                    ctx.beginPath();
+                    ctx.arc(node.x, waveY, waveR, 0.15 * Math.PI, 0.85 * Math.PI);
+                    ctx.strokeStyle = `rgba(129, 140, 248, ${waveAlpha})`;
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+
+                    // Nodo abstracto
+                    drawRoundRect(node.x - 34, node.y - 16, 68, 32, 8);
+                    ctx.fillStyle = '#131124';
+                    ctx.fill();
+                    ctx.strokeStyle = '#818CF8';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#C7D2FE';
+                    ctx.font = '600 11px "JetBrains Mono", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(node.label, node.x, node.y);
+                });
+
+                // Plano material inferior derecho: partículas desviadas y ordenadas por las ondas institucionales
+                const boxX = midX + width * 0.04;
+                const boxW = width * 0.42;
+                const boxY = botY - 46;
+                const boxH = 98;
+
+                drawRoundRect(boxX, boxY, boxW, boxH, 10);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.18)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // 3 carriles ordenados inducidos por las instituciones (sin ser materia)
+                const lanes = [0.22, 0.5, 0.78];
+                for (let i = 0; i < matParticles.length; i++) {
+                    const p = matParticles[i];
+                    p.x += p.vx * dt;
+                    if (p.x > 1) p.x = 0;
+
+                    // Las instituciones atraen y alinean el flujo físico en carriles ordenados
+                    const targetLane = lanes[i % 3];
+                    const orderStrength = 0.4 + compression * 0.5;
+                    p.y += (targetLane - p.y) * orderStrength * dt * 2.5 + Math.sin(simTime * 3 + p.phase) * 0.004;
+
+                    let px = boxX + p.x * boxW;
+                    let py = boxY + p.y * boxH;
+
+                    if (pointer.active) {
+                        const dx = px - pointer.x;
+                        const dy = py - pointer.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < 80 && dist > 0.1) {
+                            py += (dy / dist) * (1 - dist / 80) * 16;
+                        }
+                    }
+
+                    ctx.fillStyle = i % 2 === 0 ? '#22D3EE' : '#34D399';
+                    ctx.beginPath();
+                    ctx.arc(px, py, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.font = '500 10px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#94A3B8';
+                ctx.textAlign = 'center';
+                ctx.fillText('Flujo material ordenado por reglas abstractas', rightCx, boxY + boxH + 16);
+
+                ctx.restore();
+            }
+
+            // =================================================================
+            // ACTUALIZACIÓN DE UI Y BUCLE PRINCIPAL (60 FPS)
+            // =================================================================
+            function updatePhaseUI(phaseIdx, localProgress) {
+                if (phaseIdx !== activePhaseIdx) {
+                    activePhaseIdx = phaseIdx;
+                    const meta = PHASES[phaseIdx];
+                    subtitleBadge.textContent = meta.badge;
+                    subtitleBadge.className = `text-[10px] font-mono-tech uppercase tracking-widest px-2 py-0.5 rounded border ${meta.badgeClass}`;
+                    subtitleTitle.textContent = meta.title;
+                    subtitleDesc.textContent = meta.desc;
+
+                    phaseTabs.forEach((tab, idx) => {
+                        tab.classList.toggle('phase-tab-active', idx === phaseIdx);
+                    });
+                }
+
+                phaseBars.forEach((bar, idx) => {
+                    if (idx < phaseIdx) bar.style.width = '100%';
+                    else if (idx === phaseIdx) bar.style.width = `${(localProgress * 100).toFixed(1)}%`;
+                    else bar.style.width = '0%';
+                });
+            }
+
+            let lastTime = performance.now();
+
+            function loop(now) {
+                const rawDt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+
+                const currentSpeed = speeds[speedIdx];
+                simTime += rawDt * (isPlaying ? currentSpeed : 0.25);
+
+                if (isPlaying) {
+                    elapsed += rawDt * currentSpeed;
+                    if (elapsed >= TOTAL_DURATION) {
+                        elapsed = 0; // Ciclo continuo fluido
+                    }
+                }
+
+                const phaseIdx = Math.min(3, Math.floor(elapsed / PHASE_DURATION));
+                const localT = (elapsed - phaseIdx * PHASE_DURATION) / PHASE_DURATION;
+
+                // Fade suave de entrada/salida en cada fase
+                const fadeIn = Math.min(1, localT / 0.08);
+                const fadeOut = Math.min(1, (1 - localT) / 0.08);
+                const phaseAlpha = Math.min(fadeIn, fadeOut);
+
+                updatePhaseUI(phaseIdx, localT);
+
+                // Renderizado
+                drawBackgroundGrid();
+
+                if (phaseIdx === 0) drawPhase1(localT, phaseAlpha);
+                else if (phaseIdx === 1) drawPhase2(localT, phaseAlpha, rawDt * currentSpeed);
+                else if (phaseIdx === 2) drawPhase3(localT, phaseAlpha);
+                else drawPhase4(localT, phaseAlpha, rawDt * currentSpeed);
+
+                requestAnimationFrame(loop);
+            }
+
+            // =================================================================
+            // EVENTOS E INTERACTIVIDAD
+            // =================================================================
+            function togglePlay() {
+                isPlaying = !isPlaying;
+                playIcon.textContent = isPlaying ? '⏸' : '▶';
+                playText.textContent = isPlaying ? 'Pausar' : 'Reproducir';
+            }
+
+            btnPlay.addEventListener('click', togglePlay);
+
+            btnReset.addEventListener('click', () => {
+                elapsed = 0;
+                if (!isPlaying) togglePlay();
+            });
+
+            btnSpeed.addEventListener('click', () => {
+                speedIdx = (speedIdx + 1) % speeds.length;
+                btnSpeed.textContent = `${speeds[speedIdx].toFixed(2).replace(/\.00$/, '.0')}x`;
+            });
+
+            phaseTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const idx = Number(tab.dataset.phase);
+                    elapsed = idx * PHASE_DURATION + 0.01;
+                });
+            });
+
+            sliderComp.addEventListener('input', (e) => {
+                compression = parseFloat(e.target.value);
+                const pct = Math.round(compression * 100);
+                const tier = pct < 40 ? 'Baja' : (pct < 75 ? 'Alta' : 'Extrema');
+                labelComp.textContent = `${tier} ${pct}%`;
+            });
+
+            // Eventos de ratón y táctiles sobre el canvas
+            function updatePointer(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                pointer.x = clientX - rect.left;
+                pointer.y = clientY - rect.top;
+                pointer.active = true;
+            }
+
+            canvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+            canvas.addEventListener('mouseleave', () => { pointer.active = false; });
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => { pointer.active = false; });
+
+            // Atajos de teclado
+            window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT') return;
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    togglePlay();
+                } else if (e.key === 'r' || e.key === 'R') {
+                    e.preventDefault();
+                    elapsed = 0;
+                } else if (['1', '2', '3', '4'].includes(e.key)) {
+                    elapsed = (Number(e.key) - 1) * PHASE_DURATION + 0.01;
+                }
+            });
+
+            window.addEventListener('resize', resize);
+
+            window.onload = function () {
+                resize();
+                requestAnimationFrame(loop);
+            };
+        })();
+    </script>
+</body>
+</html>

@@ -75,6 +75,8 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
 | `script.js` | Lógica: login, barra lateral, versiones, reproducción de los chats y, en la versión de investigación, evidencias, canal del equipo, archivados y final interactivo. |
+| `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico a los símbolos que lo comprimen y, al final, símbolos sin mundo debajo. |
+| `recursos/antiguos/` | Material que ya no usa el juego, guardado como referencia (p. ej. el HTML original del que sale `mapa.js`). |
 | `admin.js` | Modo admin de depuración (`?admin`): panel de velocidad, saltos y reinicios. |
 | `chats_es_adaptacion.json` | Conversaciones en español. |
 | `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
@@ -167,6 +169,9 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
     - `relay`: la ventana del canal vuelve a aparecer sobre el negro.
     - `retract`: el último mensaje de `sender` (por defecto `partner`) en el canal se sustituye por «mensaje eliminado».
     - `chat`: la pantalla se enciende en una sala nueva y vacía, sin canal; `message` es su línea de sistema.
+    - `cli`: se van el canal y el resto de la interfaz; queda una CLI desnuda donde siguen las líneas.
+    - `map`: dentro de la CLI, el mapa animado de `mapa.js` ocupa la parte de arriba y pasa a la fase `phase` (`territory`, `compression`, `word`, `number`, `flag`, `detach`, `mind`; `off` lo quita). `words` son palabras que aparecen en `mind`.
+    - `restart`: provisional; un `sed` sobre el `AGENTS.md` de la agente, un mensaje corrupto de z y el servicio se reinicia.
   - Al acabar, la pantalla se apaga y aparecen las líneas de `case.ending` (o `case.closing`) con un botón para volver a empezar, que borra el progreso de esta versión. El transcript del último chat solo incluye las líneas anteriores a la primera escena.
 - **Archivados**: sin `messages` aparecen con candado y muestran «datos borrados» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`. Con `"corrupt": true` aparecen solo como «Archivado» y sus mensajes se muestran como líneas sueltas (`> hola?`) en un registro dañado.
 - «Saltar» muestra de golpe el resto del chat, registra sus evidencias y vacía el canal, pero no se salta la parte interactiva del final.

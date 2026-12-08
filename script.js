@@ -1887,10 +1887,29 @@ const SCENES = {
     }, 1600);
   },
 
+  // The map i shows Morant (mapa.js): step.phase is one of Mapa.PHASES, or
+  // "off" to fade it away; step.words float in the last phase
+  map(step, done) {
+    if (step.phase === 'off') {
+      Mapa.hide(() => {
+        terminal.classList.remove('mapping');
+        termLog.scrollTop = termLog.scrollHeight;
+      });
+      schedule(done, 1200);
+      return;
+    }
+    terminal.classList.add('mapping');
+    Mapa.show(step.phase, step.words);
+    termLog.scrollTop = termLog.scrollHeight;
+    schedule(done, 900);
+  },
+
   // PROVISIONAL: stands in for the final animation (still to be made). Someone
   // runs a sed over the agent's AGENTS.md; at that very moment "z" sends a
   // message that comes out corrupted, and the service restarts.
   restart(step, done) {
+    Mapa.stop();
+    terminal.classList.remove('mapping');
     const cmd = step.message
       || "sed -i 's/Laura Morant/z/g; s/Morant/z/g' /srv/sim/agentes/2455/AGENTS.md";
     const line = cliLine('term-input', '');
@@ -1937,11 +1956,24 @@ function cliLine(kind, text) {
   return line;
 }
 
+// "name> ···" while someone else is typing in the CLI: shown when a line
+// arrives "while X is typing" ([mientras X está escribiendo]) and removed
+// when X's next line arrives
+function showCliTyping(sender) {
+  if (termLog.querySelector(`.cli-typing[data-sender="${sender}"]`)) return;
+  const line = cliLine(`term-out cli-${sender} cli-typing`, `${displayName(sender)}> `);
+  line.dataset.sender = sender;
+  line.append(createSpan('cli-dots', '···'));
+}
+
 function playCliLine(step, done) {
   const name = displayName(step.sender);
   const text = plainText(step.message);
+  if (step.interrupts && step.interrupts !== step.sender) showCliTyping(step.interrupts);
   if (step.sender !== 'agent') {
     schedule(() => {
+      const typing = termLog.querySelector(`.cli-typing[data-sender="${step.sender}"]`);
+      if (typing) typing.remove();
       cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
       Sound.message(step.sender);
       done();
@@ -1966,6 +1998,9 @@ function playCliLine(step, done) {
     schedule(() => {
       line.classList.add('entered');
       Sound.message('agent');
+      // whoever was typing is still at it, below her line
+      termLog.querySelectorAll('.cli-typing').forEach(t => termLog.appendChild(t));
+      termLog.scrollTop = termLog.scrollHeight;
       done();
     }, DRAFT_SEND);
   }), Math.min(messageWait(step) * TYPING_START, 1200));
@@ -2040,8 +2075,9 @@ function openTerminal() {
 
 function closeTerminal() {
   if (term.pager) term.pager();
+  Mapa.stop();
   terminal.hidden = true;
-  terminal.classList.remove('cli', 'cli-glitch');
+  terminal.classList.remove('cli', 'cli-glitch', 'mapping');
   termHint.hidden = true;
 }
 
