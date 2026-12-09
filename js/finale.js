@@ -361,7 +361,7 @@ const SCENES = {
         updateDocumentTitle();
         cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined || 'ha abierto una sesión'} ***`);
         schedule(done, 1400);
-      }, 1600);
+      }, 150);
     });
   },
 
