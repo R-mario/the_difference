@@ -63,6 +63,12 @@ export function renderLogin({ draft = '', instant = false } = {}) {
   const [creditBefore, creditTitle, creditAfter] = t.credit;
   const credit = fragment.querySelector('.login-credit');
   credit.append(creditBefore, createEm(creditTitle), creditAfter);
+  if (t.author) {
+    const author = document.createElement('span');
+    author.className = 'login-author';
+    author.textContent = t.author;
+    credit.append(author);
+  }
   fragment.querySelector('.login-title').textContent = t.loginTitle;
 
   const storyGroup = fragment.querySelector('#story-select');

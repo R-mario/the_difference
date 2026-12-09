@@ -976,6 +976,11 @@ body.mode-agent.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   text-align: center;
 }
 
+.login-author {
+  display: block;
+  margin-top: 2px;
+}
+
 .login-toolbar {
   display: flex;
   flex: none;

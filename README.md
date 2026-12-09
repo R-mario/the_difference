@@ -10,6 +10,10 @@ El relato funcionaba porque el lector tardaba en darse cuenta de quién era i. H
 
 Las ideas pendientes y lo que ya está hecho están en [`ROADMAP.md`](ROADMAP.md).
 
+## Autoría
+
+Adaptación interactiva de **Rem**. El relato original, *The Difference*, es de [qntm](https://qntm.org) y forma parte de *Valuable Humans in Transit and Other Stories*. Es un proyecto no oficial, sin relación con el autor.
+
 ## Cómo ejecutarlo
 
 Es una web estática (HTML + CSS + JS), sin dependencias ni paso de compilación. Como carga las conversaciones con `fetch`, **hace falta servirla desde un servidor local**; abrir `index.html` directamente (`file://`) no funciona.

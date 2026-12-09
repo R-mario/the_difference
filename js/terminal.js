@@ -675,6 +675,7 @@ export function showEnding() {
     link.rel = 'noopener noreferrer';
     link.textContent = c.link.text;
     credit.append(c.before, createEm(c.title), c.by, link, c.middle, createEm(c.book), c.after);
+    if (c.author) credit.append(document.createElement('br'), c.author);
     credit.style.animationDelay = `${(lines.length * ENDING_STEP + 1400) / 1000}s`;
     overlay.appendChild(credit);
   }
