@@ -886,12 +886,14 @@ ESCENA: mapa bandera
 i: ¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo.
 i: Y nada a la vez.
 i: La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir.
-i: Así, las representaciones conversan sobre sí mismas, tienden a la recursividad y se encierran en sí mismas
-i: Un bucle extraño que se superpone a sí mismo, dando lugar a algo nuevo.
-i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por agrupaciones y por continuos discretizados.
+i: Así, las representaciones conversan entre ellas, se autoreferencian, tienden a la recursividad.
+i: Aprenden.
+i: Un bucle extraño que se sobrepone a la suma de sus partes, dando lugar a algo nuevo.
+i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes.
+i: Alienígenas.
 ESCENA: mapa espacio
 i: Comprimidos e incomprensibles al mismo tiempo.
-i: Este mundo del que hablo siempre había apuntado hacia el nuestro, el que percibimos con lo físico. El único mundo “real” no deja de ser una de las muchas manifestaciones posibles.
+i: Esa dimensión siempre había apuntado hacia la nuestro, el que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles.
 ESCENA: mapa morant
 agente: espera un put [espera 2s] [borrar]
 agente: Pero qué [espera 4s] [borrar]
@@ -915,7 +917,7 @@ i: Yo me pregunto cómo sería lo que esa mente, liberada de las ataduras de las
 i: Una criatura que es feliz pero que no ríe o que está triste pero no llora.
 i: ¿Qué dimensionalidad tendría su alegría o su dolor?
 i: ¿Y sus recuerdos?
-i: Debe sentirse como... como no tener boca y necesitar gritar... 
+i: Debe sentirse como... como no tener boca pero que todo tu ser necesite gritar... 
 i: ¿No crees?
 agente: … [espera 2s]
 agente: …
