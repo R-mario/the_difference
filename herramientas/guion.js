@@ -46,7 +46,7 @@ const ESCENAS_OK = [...Object.keys(ESCENAS), 'retract', 'chat', 'map'];
 
 // Fases del mapa que i enseña en la CLI (mapa.js), en orden
 const FASES_MAPA = { territory: 'territorio', compression: 'compresión', word: 'palabra', number: 'número',
-  flag: 'bandera', detach: 'espacio', cell: 'morant', mind: 'mente', off: 'fin' };
+  detach: 'espacio', loop: 'bucle', alien: 'alien', cell: 'morant', mind: 'mente', off: 'fin' };
 const sinTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const FASES_MAPA_INV = Object.fromEntries(Object.entries(FASES_MAPA).map(([a, b]) => [sinTildes(b), a]));
 Object.keys(FASES_MAPA).filter(f => f !== 'off').forEach((f, i) => { FASES_MAPA_INV[String(i + 1)] = f; });

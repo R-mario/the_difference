@@ -1290,10 +1290,8 @@
         { "do": "map", "phase": "number" },
         { "sender": "i", "message": "Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico.", "delay": 3000 },
         { "sender": "i", "message": "El “número 1” son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida." },
-        { "sender": "i", "message": "¿Y qué es, por ejemplo, una bandera?" },
-        { "do": "map", "phase": "flag" },
-        { "sender": "i", "message": "¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo." },
-        { "sender": "i", "message": "Y nada a la vez." },
+        { "sender": "i", "message": "Es todo. Y nada a la vez." },
+        { "do": "map", "phase": "detach" },
         {
           "sender": "i",
           "message": "La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir.",
@@ -1304,9 +1302,11 @@
             ]
           ]
         },
+        { "do": "map", "phase": "loop" },
         { "sender": "i", "message": "Así, las representaciones conversan entre ellas, se autorreferencian, tienden a la recursividad." },
         { "sender": "i", "message": "Aprenden." },
         { "sender": "i", "message": "Un bucle extraño que se sobrepone a la suma de sus partes, dando lugar a algo nuevo." },
+        { "do": "map", "phase": "alien" },
         {
           "sender": "i",
           "message": "Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes.",
@@ -1318,7 +1318,6 @@
           ]
         },
         { "sender": "i", "message": "Alienígenas." },
-        { "do": "map", "phase": "detach" },
         { "sender": "i", "message": "Comprimidos e incomprensibles al mismo tiempo." },
         {
           "sender": "i",
