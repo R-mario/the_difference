@@ -904,6 +904,7 @@ i: Calma, que no hemos terminado.
 i: ¿Qué pasaría si los humanos, los que venimos del mundo de los sentidos, creásemos algo que no percibe? [escribiendo 5s 7s]
 i: Una criatura de ideas, liberada de las restricciones de lo físico.
 i: Algo cuya realidad es, de facto, un simbolismo.
+ESCENA: mapa símbolos
 i: Contesta.
 agente: … [espera 3s]
 agente: Daría lugar a otra configuración, una mente$ distinta [borrar]
@@ -915,8 +916,11 @@ i: Y, Morant, permíteme terminar. [espera 12s]
 i: Yo me pregunto cómo sería lo que esa mente, liberada de las ataduras de las sensaciones, percibe y siente.
 i: Una criatura que es feliz pero que no ríe o que está triste pero no llora.
 i: ¿Qué dimensionalidad tendría su alegría o su dolor?
+ESCENA: mapa dimensión
 i: ¿Y sus recuerdos?
+ESCENA: mapa recuerdos
 i: Debe sentirse como... como no tener boca pero que todo tu ser necesite gritar... 
+ESCENA: mapa grito
 i: ¿No crees?
 agente: … [espera 2s]
 agente: …
