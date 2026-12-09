@@ -807,9 +807,9 @@ $ grep --color=always -n -A5 '.*Seguridad baja.*' AGENTS.md  [pager]
 === CANAL ===
 
 agente: ¿Crees? ¿Cómo de segura estás? [luz rojo 3s]
-compañera: vamos, Morant, ¿se puede saber a qué juegas?
+compañera: Vamos, Morant, ¿se puede saber a qué juegas?
 agente: como de segura [luz amarillo 0.2s]
-compañera: no sé… ¿un 30%?
+compañera: No sé… ¿un 30%?
 compañera: ¿Morant? [espera 7.8s]
 === fin canal ===
 
