@@ -15,8 +15,8 @@ hora de inicio: 02:04
 terminal usuario: morant
 terminal máquina: lab-03.diff.net
 terminal carpeta: /home/morant
-final: Instancia IRIS-7F3A · ejecución finalizada
-final: Iniciando instancia IRIS-8B21
+final: Ejecución finalizada
+final: Iniciando instancia [corrupto]
 
 # EVIDENCIAS
 nombre: Nombre

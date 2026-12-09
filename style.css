@@ -2885,6 +2885,14 @@ body.agent-session .scroll-bottom {
   content: "_";
 }
 
+.ending-corrupt {
+  display: inline-block;
+  min-width: 10ch;
+  color: var(--text-dim);
+  text-align: left;
+  animation: corrupt-flicker 1.3s steps(1) infinite;
+}
+
 .ending .closing-button {
   margin-top: 26px;
 }

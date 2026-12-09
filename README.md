@@ -123,7 +123,7 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
 {
   "case": { "file": "EXP-0417", "agent": "vidal", "chatName": "Admin", "partner": "montero",
             "terminal": { "user": "vidal", "host": "puesto-07", "home": "/home/vidal" },
-            "ending": ["Instancia IRIS-7F3A · ejecución finalizada", "Iniciando instancia IRIS-8B21"] },
+            "ending": ["Ejecución finalizada", "Iniciando instancia [corrupto]"] },
   "evidence": { "nombre": { "label": "Nombre" } },
   "chats": [
     { "user": null, "messages": [ { "sender": "z", "message": "???" } ] },

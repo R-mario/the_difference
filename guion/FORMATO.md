@@ -159,4 +159,4 @@ Opciones de un archivado: `[corrupto]`, `[inicio 04:12]` y `[nota "texto"]`.
 
 ### Caso
 
-`# CASO` usa líneas `clave: valor`: `expediente`, `agente`, `nombre en el chat`, `compañera`, `empieza bloqueado` (sí/no), `hora de inicio`, `terminal usuario`, `terminal máquina`, `terminal carpeta` y `final` (una línea por cada frase de la pantalla final).
+`# CASO` usa líneas `clave: valor`: `expediente`, `agente`, `nombre en el chat`, `compañera`, `empieza bloqueado` (sí/no), `hora de inicio`, `terminal usuario`, `terminal máquina`, `terminal carpeta` y `final` (una línea por cada frase de la pantalla final; un `[corrupto]` dentro de la frase se ve como datos corruptos que no paran de cambiar: `final: Iniciando instancia [corrupto]`).

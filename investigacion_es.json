@@ -9,7 +9,7 @@
     "startLocked": true,
     "introStart": "02:04",
     "terminal": { "user": "morant", "host": "lab-03.diff.net", "home": "/home/morant" },
-    "ending": ["Instancia IRIS-7F3A · ejecución finalizada", "Iniciando instancia IRIS-8B21"]
+    "ending": ["Ejecución finalizada", "Iniciando instancia [corrupto]"]
   },
   "evidence": {
     "nombre": { "label": "Nombre" },

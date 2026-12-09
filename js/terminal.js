@@ -644,6 +644,26 @@ export function corruptText(text) {
 
 // ---- Ending screen --------------------------------------------------------
 
+// A run of data that never settles: what the ending won't say is being started
+function corruptGlyphs() {
+  const span = createSpan('ending-corrupt', '');
+  span.setAttribute('aria-hidden', 'true');
+  const glyphs = '▒░▓█#%&?¿/\\<>_0123456789ABCDEF';
+  const pick = () => glyphs[Math.floor(Math.random() * glyphs.length)];
+  const scramble = () => {
+    const length = 7 + Math.floor(Math.random() * 4);
+    span.textContent = Array.from({ length }, pick).join('');
+  };
+  scramble();
+  if (!reducedMotion()) {
+    const timer = setInterval(() => {
+      if (!span.isConnected) clearInterval(timer);
+      else scramble();
+    }, 70);
+  }
+  return span;
+}
+
 export function showEnding() {
   document.body.classList.add('blackout', 'screen-dark');
   const overlay = document.createElement('div');
@@ -654,7 +674,10 @@ export function showEnding() {
   lines.forEach((text, i) => {
     const line = document.createElement('p');
     line.className = 'closing-text';
-    line.textContent = text;
+    text.split(/(\[corrupto\])/i).forEach(part => {
+      if (/^\[corrupto\]$/i.test(part)) line.appendChild(corruptGlyphs());
+      else if (part) line.append(part);
+    });
     line.style.animationDelay = `${(i * ENDING_STEP) / 1000}s`;
     overlay.appendChild(line);
   });
