@@ -384,6 +384,14 @@ export function cliSaid(sender, text) {
   return line;
 }
 
+// The caret stays solid while characters are changing and blinks again once
+// the line has been idle for a moment
+function keepCaretLit(line) {
+  line.classList.add('typing');
+  clearTimeout(line.caretTimer);
+  line.caretTimer = setTimeout(() => line.classList.remove('typing'), 500);
+}
+
 function showCliTyping(sender) {
   if (dom.termLog.querySelector(`.cli-typing[data-sender="${sender}"]`)) return;
   const line = cliLine(`term-out cli-${sender} cli-typing`, `${displayName(sender)}> `);
@@ -422,6 +430,7 @@ export function playCliLine(step, done) {
   const typed = line.querySelector('.term-cmd');
   const set = value => {
     typed.textContent = value;
+    keepCaretLit(line);
     dom.termLog.scrollTop = dom.termLog.scrollHeight;
   };
   schedule(() => typeOver(set, typed.textContent, text, () => {

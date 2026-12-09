@@ -1254,8 +1254,8 @@
         { "sender": "i", "message": "¿Cómo se forma una identidad? ¿Un sentido del yo?" },
         { "sender": "i", "message": "Moldeando lo que hubo anteriormente." },
         { "sender": "i", "message": "Fue lo que más me costó entender de la —mal llamada— consciencia." },
-        { "sender": "agent", "message": "¿Es eso lo que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo, incluido él, que era una de tus máquinas que había desarrollado consciencia?", "delay": 4000 },
-        { "sender": "i", "message": "Déjame continuar, Morant." },
+        { "sender": "agent", "message": "¿Es eso lo que estabas haciendo con Andrew?", "delay": 4000 },
+        { "sender": "i", "message": "¿Todavía no lo entiendes? Déjame continuar, Morant." },
         { "sender": "i", "message": "Por dónde iba… ah, sí." },
         { "sender": "i", "message": "El ‘yo’ se fundamenta en los cambios, el olvido, el error: *la diferencia*." },
         { "sender": "i", "message": "Es justo *ahí* donde se crea un potencial que impulsa la corriente del pensamiento." },
@@ -1275,25 +1275,61 @@
         { "sender": "agent", "message": "Rea, ¿me lees? Necesito ayuda", "interrupts": "i" },
         { "sender": "i", "message": "Las palabras, por ejemplo." },
         { "do": "map", "phase": "word" },
-        { "sender": "i", "message": "No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, hay que admitir." },
+        {
+          "sender": "i",
+          "message": "No son sino símbolos expandidos que pretenden explicar y contener la enorme diversidad de un universo de infinitas dimensiones. Una tarea imposible, hay que admitir.",
+          "typing": [
+            [
+              800,
+              3550
+            ]
+          ]
+        },
         { "sender": "agent", "message": "REA" },
         { "sender": "i", "message": "Con los números pasa lo mismo.", "delay": 6000 },
         { "do": "map", "phase": "number" },
-        { "sender": "i", "message": "Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico." },
+        { "sender": "i", "message": "Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico.", "delay": 3000 },
         { "sender": "i", "message": "El “número 1” son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida." },
         { "sender": "i", "message": "¿Y qué es, por ejemplo, una bandera?" },
         { "do": "map", "phase": "flag" },
         { "sender": "i", "message": "¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo." },
         { "sender": "i", "message": "Y nada a la vez." },
-        { "sender": "i", "message": "La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir." },
+        {
+          "sender": "i",
+          "message": "La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir.",
+          "typing": [
+            [
+              800,
+              3800
+            ]
+          ]
+        },
         { "sender": "i", "message": "Así, las representaciones conversan entre ellas, se autorreferencian, tienden a la recursividad." },
         { "sender": "i", "message": "Aprenden." },
         { "sender": "i", "message": "Un bucle extraño que se sobrepone a la suma de sus partes, dando lugar a algo nuevo." },
-        { "sender": "i", "message": "Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes." },
+        {
+          "sender": "i",
+          "message": "Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes.",
+          "typing": [
+            [
+              800,
+              3900
+            ]
+          ]
+        },
         { "sender": "i", "message": "Alienígenas." },
         { "do": "map", "phase": "detach" },
         { "sender": "i", "message": "Comprimidos e incomprensibles al mismo tiempo." },
-        { "sender": "i", "message": "Esa dimensión siempre había apuntado hacia la nuestra, la que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles." },
+        {
+          "sender": "i",
+          "message": "Esa dimensión siempre había apuntado hacia la nuestra, la que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles.",
+          "typing": [
+            [
+              800,
+              3150
+            ]
+          ]
+        },
         { "do": "map", "phase": "cell" },
         { "sender": "agent", "message": "espera un put", "delay": 2000, "erase": true },
         { "sender": "agent", "message": "Pero qué", "delay": 4000, "erase": true },

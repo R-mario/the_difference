@@ -854,8 +854,8 @@ i: Pero no son… *esto*
 i: ¿Cómo se forma una identidad? ¿Un sentido del yo?
 i: Moldeando lo que hubo anteriormente.
 i: Fue lo que más me costó entender de la —mal llamada— consciencia.
-agente: ¿Es eso lo que estabas haciendo con Andrew? ¿Hacer creer a todo el mundo, incluido él, que era una de tus máquinas que había desarrollado consciencia? [espera 4s]
-i: Déjame continuar, Morant.
+agente: ¿Es eso lo que estabas haciendo con Andrew? [espera 4s]
+i: ¿Todavía no lo entiendes? Déjame continuar, Morant. 
 i: Por dónde iba… ah, sí.
 i: El ‘yo’ se fundamenta en los cambios, el olvido, el error: *la diferencia*.
 i: Es justo *ahí* donde se crea un potencial que impulsa la corriente del pensamiento.
@@ -875,25 +875,25 @@ agente: la puta puerta no se abre  [mientras i está escribiendo]
 agente: Rea, ¿me lees? Necesito ayuda  [mientras i está escribiendo]
 i: Las palabras, por ejemplo.
 ESCENA: mapa palabra
-i: No son sino símbolos expandidos que pretenden explicar y contener la enorme complejidad de un universo de infinitas dimensiones. Una tarea imposible, hay que admitir.
+i: No son sino símbolos expandidos que pretenden explicar y contener la enorme diversidad de un universo de infinitas dimensiones. Una tarea imposible, hay que admitir. [escribiendo 0.8 3.55s]
 agente: REA
 i: Con los números pasa lo mismo. [espera 6s]
 ESCENA: mapa número
-i: Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico.
+i: Un número cualquiera, o una función, no representan un determinado estado de las cosas. La “unidad” no representa nada físico. [espera 3s]
 i: El “número 1” son todas las posibles singularidades de todo lo que existe: una silla, una persona, una vida.
 i: ¿Y qué es, por ejemplo, una bandera?
 ESCENA: mapa bandera
 i: ¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo.
 i: Y nada a la vez.
-i: La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir.
+i: La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir. [escribiendo 0.8 3.8s]
 i: Así, las representaciones conversan entre ellas, se autorreferencian, tienden a la recursividad.
 i: Aprenden.
 i: Un bucle extraño que se sobrepone a la suma de sus partes, dando lugar a algo nuevo.
-i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes.
+i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes. [escribiendo 0.8 3.9s]
 i: Alienígenas.
 ESCENA: mapa espacio
 i: Comprimidos e incomprensibles al mismo tiempo.
-i: Esa dimensión siempre había apuntado hacia la nuestra, la que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles.
+i: Esa dimensión siempre había apuntado hacia la nuestra, la que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles. [escribiendo 0.8 3.15s]
 ESCENA: mapa morant
 agente: espera un put [espera 2s] [borrar]
 agente: Pero qué [espera 4s] [borrar]
