@@ -2574,7 +2574,8 @@ const Mapa = (() => {
 
     // her AGENTS.md, coming out of her and into the brain, word by word
     if (ms > AGENTS_AT && ms < AGENTS_AT + AGENTS.length * AGENTS_EVERY + AGENTS_TRIP) {
-      const size = narrow ? 9 : 11;
+      // as large as fits the longest line (a monospace character is ~0.6 em)
+      const size = Math.max(8, Math.min(11, Math.floor((w - 24) / (AGENTS_WIDTH * 0.6))));
       ctx.font = `500 ${size}px ${MONO}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -2584,12 +2585,24 @@ const Mapa = (() => {
       const blockW = Math.min(maxChars, AGENTS_WIDTH) * cw;
       const x0 = Math.max(12, Math.min(w - blockW - 12, head.x - blockW / 2));
       const topY = B.cy + B.R * 0.15;
+      const lineH = size + 5;
+      // px a second: they scroll up like a terminal, never on top of each other
+      const rise = Math.max((head.y + 12 - topY) / (AGENTS_TRIP * 0.6), (lineH + 1) / AGENTS_EVERY);
       agentsLines.forEach((line, j) => {
-        const p = (ms - AGENTS_AT - j * AGENTS_EVERY) / AGENTS_TRIP;
+        const t = ms - AGENTS_AT - j * AGENTS_EVERY;
+        const p = t / AGENTS_TRIP;
         if (p <= 0 || p >= 1) return;
-        const y = lerp(head.y + 12, topY, Math.min(1, p / 0.6));
+        const y = head.y + 12 - rise * t;
         const r = clamp((p - 0.6) / 0.4);
         const al = Math.min(1, p * 6) * (1 - ease(r));
+        // a dark band behind it while it can be read, so the plane and the
+        // brain do not run through the words
+        if (r < 1 && line.words.length) {
+          const last = line.words[line.words.length - 1];
+          const width = Math.min(maxChars, last.i + last.text.length) * cw;
+          ctx.fillStyle = `rgba(0, 0, 0, ${0.62 * a * Math.min(1, p * 6) * (1 - ease(r / 0.5))})`;
+          ctx.fillRect(x0 - 5, y - lineH / 2, width + 10, lineH);
+        }
         ctx.fillStyle = rgba(line.color, al * a);
         line.words.forEach(word => {
           if (word.i >= maxChars) return;
