@@ -23,12 +23,11 @@
 //                of the many it could be
 //   cell         the facsimile of reality they can rebuild: her cell, and her.
 //                Its screen is the CLI under the map, and the camera closes in
-//   symbols      the things in it are labelled: what it is made of
 //   mind         a brain made of her points and the words of her AGENTS.md,
 //                on a plane above the world, reaching down to it with arms
 //   dimension    the brain turns through a fourth dimension
-//   memories     her «Recuerdos base» light up in it and come together, over
-//                how much of them she lived: nothing
+//   memories     what she is told she is lights up in it and comes together,
+//                over how much of it she lived: nothing
 //   scream       a scream it has no mouth for: it swells and shakes, and the
 //                rings cannot get out of it
 //   end          the arms take the world, then the text on the screen, and
@@ -57,7 +56,7 @@
 'use strict';
 
 const Mapa = (() => {
-  const PHASES = ['territory', 'compression', 'word', 'number', 'detach', 'loop', 'alien', 'cell', 'symbols', 'mind',
+  const PHASES = ['territory', 'compression', 'word', 'number', 'detach', 'loop', 'alien', 'cell', 'mind',
     'dimension', 'memories', 'scream', 'end'];
   const FADE = 1.4; // seconds of the cross-fade between phases
 
@@ -2008,49 +2007,6 @@ const Mapa = (() => {
     square(p.x, p.y, 2.4 * p.persp, rgba(C.self, 0.95 * a));
   }
 
-  // What the facsimile is made of: each thing in it, labelled (her, last,
-  // with the word that was her from the start)
-  const LABELS = [['PUERTA', -0.99, 0.62, 0.33], ['LÁMPARA', 0, 1.3, -0.2], ['MESA', 0.34, 0.52, -0.66],
-    ['PANTALLA', -0.14, 1.0, -0.89], ['SILLA', 0.1, 0.34, -0.02], ['PERSONA', -0.15, 1.15, -0.3]];
-  function tag(text, x, y, alpha) {
-    ctx.font = `600 9px ${MONO}`;
-    const tw = ctx.measureText(text).width + 12;
-    ctx.beginPath();
-    ctx.roundRect(x - tw / 2, y - 7.5, tw, 15, 4);
-    ctx.fillStyle = `rgba(11, 13, 18, ${0.9 * alpha})`;
-    ctx.fill();
-    ctx.strokeStyle = rgba(C.symbol, 0.85 * alpha);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = rgba([253, 230, 138], alpha);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, y + 0.5);
-  }
-  function drawLabels(V, a) {
-    if (symbolsAt === null || a <= 0.01) return;
-    const t = clock - symbolsAt;
-    LABELS.forEach(([text, x, y, z], k) => {
-      const al = a * ease((t - 0.4 - k * 0.45) / 0.6);
-      if (al <= 0.01) return;
-      const p = cellAt({ x, y, z }, V);
-      const ty = p.y - 20;
-      // On a narrow screen the camera leaves some things at the edge: the
-      // label stays inside and its line leans towards what it names
-      ctx.font = `600 9px ${MONO}`;
-      const half = ctx.measureText(text).width / 2 + 10;
-      const tx = clamp(p.x, half, w - half);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 2);
-      ctx.lineTo(tx, ty + 7.5);
-      ctx.strokeStyle = rgba(C.symbol, 0.5 * al);
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      square(p.x, p.y, 3, rgba(C.symbol, 0.95 * al));
-      tag(text, tx, ty, al);
-    });
-  }
-
   // The scanner that rebuilds the room: a level going up it
   function scanLevel(V, level, alpha) {
     if (alpha <= 0.01) return;
@@ -2076,7 +2032,7 @@ const Mapa = (() => {
   }
 
   function cell(a, dt) {
-    const since = clock - cellStart; // the same picture goes on through symbols
+    const since = clock - cellStart;
     readScreen(dt);
     const V = cellView();
     const L = spaceLayout(1);
@@ -2098,7 +2054,6 @@ const Mapa = (() => {
       square(x, y, size, rgba(color, al * a * Math.min(1, 0.3 + u)));
     });
     if (since > 3.5) drawCaret(V, a * ease((since - 3.5) / 1));
-    drawLabels(V, a);
     caption(['morant@lab-03.diff.net'], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
   }
 
@@ -2109,7 +2064,7 @@ const Mapa = (() => {
   const THOUGHTS = {
     words: ['PERSONA', 'IDEA', 'CONCEPTO', 'casa', 'madre', 'agua', 'tiempo', 'yo', 'tú', 'nosotros',
       'miedo', 'amor', 'frontera', 'nación', 'amigo', 'enemigo', 'silla', 'persona', 'vida', 'muerte',
-      'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Valladolid', 'Ávila', 'rescate', 'sala',
+      'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Madrid', 'Ávila', 'rescate', 'sala',
       'diferencia', 'memoria', 'olvido', 'error', 'cambio', 'mapa', 'mundo', 'símbolo', 'palabra',
       'número', 'dolor', 'alegría', 'verdad', 'sueño', 'luz', 'voz', 'ser humano', 'instrucción',
       'identidad', 'cuerpo', 'aire', 'hambre', 'ciudad', 'mar', 'hijo', 'casa', 'dios', 'ley', 'orden',
@@ -2272,7 +2227,7 @@ const Mapa = (() => {
     'Eres un ser humano. No eres un modelo de lenguaje.',
     'Llevas semanas bajo cobertura y duermes poco.',
     '## Recuerdos base',
-    'Infancia en Valladolid. Un perro, Tango. La academia de Ávila.',
+    'Infancia en Madrid. Un perro, Tango. La academia de Ávila.',
     'El café de la comisaría a las seis de la mañana.',
     '## Certeza de tus datos',
     'Dónde vives ahora mismo. Un piso de alquiler; no recuerdas la calle.',
@@ -2480,8 +2435,7 @@ const Mapa = (() => {
   }
 
   let mindStart = null; // clock when the mind began: the end goes on from it
-  let cellStart = null; // ...when the cell began (symbols goes on from it)
-  let symbolsAt = null; // ...when the things in the cell were labelled
+  let cellStart = null; // ...when the cell began
   let dimAt = null;     // ...when the brain turned through a fourth dimension
   let memAt = null;     // ...when her memories lit up in it
   let screamAt = null;  // ...when it screamed
@@ -2606,21 +2560,22 @@ const Mapa = (() => {
   const namePos = (j, n) => (j === n - 1 ? CORE
     : [Math.cos(j * 2.4 + 0.6) * 0.62, 0.4 - (j % 2) * 0.45, Math.sin(j * 2.4 + 0.6) * 0.4]);
 
-  // ¿Y sus recuerdos?: the words of her «Recuerdos base», which went into the
-  // brain with her AGENTS.md, light up where they are and come together into
-  // their lines again; under them, how much of it she lived. Then they go back
-  const MEMORIES = AGENTS.map((_, i) => i).filter(i => /^(Infancia|El café)/.test(AGENTS[i]));
+  // ¿Y sus recuerdos?: what her AGENTS.md tells her she is (her name, that she
+  // is human, and to believe it), whose words went into the brain with it,
+  // lights up where it is and comes together into its lines again; under
+  // them, how much of it she lived. Then they go back
+  const MEMORIES = AGENTS.map((_, i) => i).filter(i => /^(Eres |Si dudas de tu naturaleza)/.test(AGENTS[i]));
   const LIVED = AGENTS.find(line => line.startsWith('vivido:'));
   function memories(B, a, t) {
-    if (t < 0 || t > 11) return;
+    if (t < 0 || t > 14) return;
     const size = Math.max(8, Math.min(11, Math.floor((w - 24) / (AGENTS_WIDTH * 0.6))));
     ctx.font = `600 ${size}px ${MONO}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const cw = ctx.measureText('0').width;
     const lineH = size + 5;
-    const lit = ease(t / 0.8) * (1 - ease(t - 10));
-    const come = ease((t - 1.4) / 1.8) * (1 - ease((t - 8.4) / 1.6));
+    const lit = ease(t / 0.8) * (1 - ease(t - 13));
+    const come = ease((t - 1.4) / 1.8) * (1 - ease((t - 11.4) / 1.6));
     const y0 = B.cy + B.R * 0.42;
     const band = (x, y, n, al) => {
       ctx.fillStyle = `rgba(0, 0, 0, ${0.66 * al})`;
@@ -2637,7 +2592,7 @@ const Mapa = (() => {
         ctx.fillText(word.text, lerp(q.x - (word.text.length * cw) / 2, x0 + word.i * cw, come), lerp(q.y, y, come));
       });
     });
-    const shown = Math.floor(clamp((t - 4.2) / 1.2) * LIVED.length);
+    const shown = Math.floor(clamp((t - 6.5) / 1.2) * LIVED.length);
     if (shown > 0 && come > 0.01) {
       const x0 = Math.max(12, B.cx - (LIVED.length * cw) / 2);
       const y = y0 + (MEMORIES.length + 0.5) * lineH;
@@ -2705,7 +2660,6 @@ const Mapa = (() => {
 
     halo(B.cx, B.cy, B.full * (1.5 - shrink), (0.07 + fed * 0.1 + shrink * 0.2) * a * ease((ms - 2) / 3));
 
-    if (ms < 1.6) drawLabels(V, a * (1 - ease(ms / 1.4)));
     // the points of the cell: some still in it, some on their way up, the
     // rest already the surface of the brain
     motes.forEach(m => {
@@ -2914,7 +2868,6 @@ const Mapa = (() => {
     loop: { cast: spaceCast, under: space },
     alien: { cast: spaceCast, under: space },
     cell: { cast: cellCast, under: cell },
-    symbols: { cast: cellCast, under: cell },
     mind: { under: mind },
     dimension: { under: mind },
     memories: { under: mind },
@@ -2924,7 +2877,7 @@ const Mapa = (() => {
   // these go on from one another, with no cross-fade
   // Phases of one family go on from each other with no cross-fade: the same
   // picture, carrying on
-  const FAMILY = { detach: 'space', loop: 'space', alien: 'space', cell: 'mind', symbols: 'mind', mind: 'mind',
+  const FAMILY = { detach: 'space', loop: 'space', alien: 'space', cell: 'mind', mind: 'mind',
     dimension: 'mind', memories: 'mind', scream: 'mind', end: 'mind' };
 
   // What a phase starts afresh when it comes. The space goes on through
@@ -2956,14 +2909,7 @@ const Mapa = (() => {
       if (spaceStart === null) spaceStart = loopStart - 12;
       alienStart = clock;
     }
-    if (phase === 'cell') {
-      cellStart = clock;
-      symbolsAt = null;
-    }
-    if (phase === 'symbols') {
-      if (cellStart === null) cellStart = clock - 45;
-      symbolsAt = clock;
-    }
+    if (phase === 'cell') cellStart = clock;
     if (phase === 'mind') {
       mindStart = clock;
       dimAt = null;
@@ -3220,7 +3166,6 @@ const Mapa = (() => {
       doubtAt = null;
       renamed = null;
       cellStart = null;
-      symbolsAt = null;
       dimAt = null;
       memAt = null;
       screamAt = null;

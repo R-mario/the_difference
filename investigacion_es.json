@@ -1349,7 +1349,6 @@
         },
         { "sender": "i", "message": "Una criatura de ideas, liberada de las restricciones de lo físico." },
         { "sender": "i", "message": "Algo cuya realidad es, de facto, un simbolismo." },
-        { "do": "map", "phase": "symbols" },
         { "sender": "i", "message": "Contesta." },
         { "sender": "agent", "message": "…", "delay": 3000 },
         { "sender": "agent", "message": "Daría lugar a otra configuración, una mente distinta", "erase": true, "keep": "Daría lugar a otra configuración, una mente" },

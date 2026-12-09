@@ -904,7 +904,6 @@ i: Calma, que no hemos terminado.
 i: ¿Qué pasaría si los humanos, los que venimos del mundo de los sentidos, creásemos algo que no percibe? [escribiendo 5s 7s]
 i: Una criatura de ideas, liberada de las restricciones de lo físico.
 i: Algo cuya realidad es, de facto, un simbolismo.
-ESCENA: mapa símbolos
 i: Contesta.
 agente: … [espera 3s]
 agente: Daría lugar a otra configuración, una mente$ distinta [borrar]
