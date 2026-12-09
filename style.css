@@ -3080,6 +3080,12 @@ body.isolated #team-window {
   color: #e8e1c4;
 }
 
+.cli-em {
+  color: #ffd27a;
+  font-weight: 700;
+  text-shadow: 0 0 8px rgba(255, 210, 122, 0.45);
+}
+
 .cli-z,
 .cli-corrupt {
   color: #d58a8a;
@@ -3087,6 +3093,35 @@ body.isolated #team-window {
 
 .cli-corrupt {
   animation: corrupt-flicker 0.6s steps(2) infinite;
+}
+
+/* a command's output in the CLI (the diff i runs before the singularity):
+   left-aligned columns, unified-diff colors */
+.terminal.cli .term-line.term-diff {
+  max-width: 76ch;            /* its own (smaller) ch: the longest line is ~72 */
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.86em;
+  line-height: 1.5;
+  color: #aab0b5;
+}
+
+.term-diff .diff-file {
+  color: #f1f3f4;
+  font-weight: 700;
+}
+
+.term-diff .diff-hunk {
+  color: #56b6c2;
+}
+
+.term-diff .diff-add {
+  color: #7fdc9b;
+}
+
+.term-diff .diff-del {
+  color: #ff5f56;
 }
 
 /* someone typing in the CLI ("i> ···") */

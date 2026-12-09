@@ -40,11 +40,13 @@ import {
   later,
   leadTime,
   messageWait,
+  readingTime,
   schedule,
   typeText,
 } from './timers.js';
 
 const term = { cwd: '', pager: null };
+const CLI_OUTPUT_LINE = 90; // ms between lines of a command's output in the bare CLI
 const ABSORB_CHAR_LIMIT = 200;
 
 // ---- TV effects -----------------------------------------------------------
@@ -334,6 +336,17 @@ export function cliLine(kind, text) {
   return line;
 }
 
+// A line said by someone else in the CLI: *word* is highlighted (the stars
+// are not shown). A lone * (a typo correction like "ordenador*") stays as is.
+export function cliSaid(sender, text) {
+  const line = cliLine(`term-out cli-${sender}`, `${displayName(sender)}> `);
+  text.split(/\*([^*\n]+)\*/).forEach((part, i) => {
+    if (i % 2) line.append(createSpan('cli-em', part));
+    else if (part) line.append(part);
+  });
+  return line;
+}
+
 function showCliTyping(sender) {
   if (dom.termLog.querySelector(`.cli-typing[data-sender="${sender}"]`)) return;
   const line = cliLine(`term-out cli-${sender} cli-typing`, `${displayName(sender)}> `);
@@ -351,7 +364,7 @@ export function playCliLine(step, done) {
     schedule(() => {
       const typing = dom.termLog.querySelector(`.cli-typing[data-sender="${step.sender}"]`);
       if (typing) typing.remove();
-      cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
+      cliSaid(step.sender, text);
       window.Sound.cli(step.sender);
       done();
     }, wait);
@@ -380,6 +393,67 @@ export function playCliLine(step, done) {
       done();
     }, DRAFT_SEND);
   }), leadTime(step));
+}
+
+// A command typed by i in the bare CLI. The output is one block so it keeps
+// its columns; lines that look like a unified diff are colored.
+function cliOutputClass(text) {
+  if (/^(---|\+\+\+)(\s|$)/.test(text)) return 'diff-file';
+  if (/^@@/.test(text)) return 'diff-hunk';
+  if (/^\+/.test(text)) return 'diff-add';
+  if (/^-/.test(text)) return 'diff-del';
+  return 'diff-ctx';
+}
+
+function cliPromptLine(text, entered) {
+  const line = cliLine('term-input', '');
+  const typed = createSpan('term-cmd', text);
+  line.append(createSpan('term-prompt', `${displayName('i')}$`), ' ', typed);
+  if (entered) line.classList.add('entered');
+  else line.append(createSpan('term-caret', ''));
+  return { line, typed };
+}
+
+function cliOutputBlock(lines, paced, done) {
+  const block = cliLine('term-out term-diff', '');
+  const add = i => {
+    if (i) block.append('\n');
+    block.append(createSpan(cliOutputClass(lines[i]), lines[i] || ' '));
+    dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  };
+  if (!paced) {
+    lines.forEach((_, i) => add(i));
+    return;
+  }
+  const next = i => {
+    if (i === lines.length) {
+      done();
+      return;
+    }
+    add(i);
+    schedule(() => next(i + 1), CLI_OUTPUT_LINE);
+  };
+  next(0);
+}
+
+export function cliCommandInstant(step) {
+  cliPromptLine(step.message || '', true);
+  if (step.output && step.output.length) cliOutputBlock(step.output, false);
+}
+
+export function runCliCommand(step, done) {
+  const { line, typed } = cliPromptLine('', false);
+  const lines = step.output || [];
+  const read = () => schedule(done, step.read || readingTime(lines.join(' ')));
+  schedule(() => typeText(value => {
+    typed.textContent = value;
+    dom.termLog.scrollTop = dom.termLog.scrollHeight;
+  }, step.message || '', () => schedule(() => {
+    line.classList.add('entered');
+    window.Sound.cli('i');
+    if (lines.length) cliOutputBlock(lines, true, read);
+    else read();
+  }, 400)), 1200);
 }
 
 // ---- Singularity absorption (character or word-grouped for smooth 60fps) ---

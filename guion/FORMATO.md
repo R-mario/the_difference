@@ -9,7 +9,7 @@ node herramientas/guion.js a-guion   # JSON → guion (solo para empezar de cero
 
 Si hay errores, el conversor dice la línea y no toca el JSON.
 
-## Flujo con Google Docs
+## Flujo con Google Docs (ABANDONADO)
 
 1. Se escribe en el Google Doc «La diferencia · guion» (<https://docs.google.com/document/d/1c4dBVhYFhZjmEPXU51mZaiRf94sYMKWTJmb6L6GCM4k/edit>).
 2. Para traer los cambios, pide a Claude que descargue el Doc como texto e importe. A mano: *Archivo → Descargar → Texto sin formato (.txt)* y luego `node herramientas/guion.js importar ~/Descargas/archivo.txt`. Eso limpia el texto (Docs añade líneas en blanco), lo guarda en `guion/investigacion_es.txt` y regenera el JSON. Si hay errores, el texto se guarda igualmente pero el JSON no se toca.
@@ -95,8 +95,12 @@ ESCENA: cli                                  ← se va el canal y luego todo: qu
 i: Hola.                                     ← se escribe «i> Hola.»; la agente teclea las suyas
 agente: Déjame salir  [mientras i está escribiendo]   ← aparece «i> ···» mientras ella escribe, hasta que i habla
 agente: Qué está pasando?
-ESCENA: reinicio                             ← sed sobre su AGENTS.md, mensaje corrupto de z; la singularidad se traga el texto y reinicio
+$ cd /srv/sim/agentes/2455 && diff -U1 AGENTS.md{,.0042}  [lectura 8s]   ← dentro de la CLI, un `$` lo teclea i; la salida (`|`) sale de golpe, en columnas, con colores de diff (+ verde, − rojo, @@ cian)
+| @@ -3,3 +3,3 @@
+ESCENA: reinicio                             ← mv de AGENTS.md.0042 + sed sobre su AGENTS.md, mensaje corrupto de z; la singularidad se traga el texto y reinicio
 ```
+
+El `reinicio` da por hecho que el `diff` anterior hizo `cd` a la carpeta de la agente y que existe `AGENTS.md.0042`; sin ese `$`, el comando por defecto (en `js/finale.js`) no tendría sentido.
 
 Dentro de la CLI, i puede enseñarle a la agente un mapa animado (`mapa.js`). Ocupa la parte de arriba de la pantalla y la conversación sigue en una franja debajo. Cada `ESCENA: mapa` pasa a una fase, con un fundido, y la línea siguiente llega mientras tanto:
 

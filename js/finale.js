@@ -42,13 +42,16 @@ import {
   teamClock,
 } from './team.js';
 import {
+  cliCommandInstant,
   cliLine,
+  cliSaid,
   closeTerminal,
   collapseCli,
   corruptText,
   openTerminal,
   pinCliScroll,
   playCliLine,
+  runCliCommand,
   runCommand,
   runCommandInstant,
   showEnding,
@@ -115,6 +118,8 @@ function prepareFinaleAt(steps, from) {
       document.body.classList.remove('relay');
       if (!isDocked()) setMinimized(true);
       openTerminal();
+    } else if (step.do === 'cmd' && state.run.cli) {
+      cliCommandInstant(step);
     } else if (step.do === 'cmd') {
       if (document.body.classList.contains('relay')) {
         document.body.classList.remove('relay');
@@ -158,7 +163,7 @@ function prepareFinaleAt(steps, from) {
         const name = displayName(step.sender);
         const text = plainText(step.message);
         if (step.sender !== 'agent') {
-          cliLine(`term-out cli-${step.sender}`, `${name}> ${text}`);
+          cliSaid(step.sender, text);
         } else {
           const line = cliLine('term-input entered', '');
           line.append(createSpan('term-prompt', `${name}>`), ' ', createSpan('term-cmd', text));
@@ -301,6 +306,10 @@ const SCENES = {
   },
 
   cmd(step, done) {
+    if (state.run.cli) {
+      runCliCommand(step, done);
+      return;
+    }
     if (document.body.classList.contains('relay')) {
       document.body.classList.remove('relay');
       if (!isDocked()) setMinimized(true);
@@ -364,7 +373,7 @@ const SCENES = {
     if (!dom.terminal.classList.contains('mapping')) pinCliScroll(MAP_OPEN_MS);
     dom.terminal.classList.add('mapping');
     const cmd = step.message
-      || "sed -i 's/Laura Morant/z/g; s/Morant/z/g' /srv/sim/agentes/2455/AGENTS.md";
+      || "mv AGENTS.md{.0042,} && sed -i 's/Laura Morant/z/g; s/Morant/z/g' AGENTS.md";
     const line = cliLine('term-input', '');
     line.append(createSpan('term-prompt', `${displayName('i')}$`), ' ');
     const text = createSpan('term-cmd', '');
