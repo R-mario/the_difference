@@ -886,14 +886,14 @@ ESCENA: mapa bandera
 i: ¿Es una tela o un dibujo en papel? ¿Son las personas o el territorio que habitan? ¿Es amistad o enemistad? Es todo.
 i: Y nada a la vez.
 i: La multiplicidad de estas realidades físicas obliga a reducir la complejidad y crea un espacio propio, más allá de ellas y de lo que pretenden describir.
-i: Así, las representaciones conversan entre ellas, se autoreferencian, tienden a la recursividad.
+i: Así, las representaciones conversan entre ellas, se autorreferencian, tienden a la recursividad.
 i: Aprenden.
 i: Un bucle extraño que se sobrepone a la suma de sus partes, dando lugar a algo nuevo.
 i: Es ahí donde las mentes habitan: en un mundo que no es nuestro mundo. Uno formado por ideas y conceptos, por amalgamas brillantes y fascinantes.
 i: Alienígenas.
 ESCENA: mapa espacio
 i: Comprimidos e incomprensibles al mismo tiempo.
-i: Esa dimensión siempre había apuntado hacia la nuestro, el que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles.
+i: Esa dimensión siempre había apuntado hacia la nuestra, la que percibimos con lo físico. Nuestro mundo “real” no deja de ser una de las muchas manifestaciones posibles.
 ESCENA: mapa morant
 agente: espera un put [espera 2s] [borrar]
 agente: Pero qué [espera 4s] [borrar]
