@@ -1,15 +1,39 @@
-// The map i shows Morant in the final CLI (investigation version): a world of
-// particles, the symbols that compress it, the space those symbols make of
-// their own, the facsimile of reality they can rebuild (her cell, and her in
-// it), and the mind that comes out of it: a brain made of her points and the
-// words of her AGENTS.md, on a plane above the world, reaching down to it
-// with its arms. At the end the arms take the world, then the text on the
-// screen, and the brain folds into a singularity. Drawn on #term-map, above
-// the CLI text (the arms that go lower are drawn on a second canvas over the
-// whole terminal); finale.js moves it from phase to phase as i speaks
-// (scene "map" of the finale).
+// The map i shows Morant in the final CLI (investigation version). It plays
+// as one film, phase after phase, while i speaks (scene "map" of the finale):
 //
-//   Mapa.show('territory')   fade into a phase (see PHASES)
+//   territory    a person made of points, alive: she breathes, her heart
+//                beats, and her matter is never the same (points leave her
+//                for the air and others come out of it to take their place).
+//                A lens shows that every point is made of points
+//   compression  her matter runs through a chain of reductions (a body, a
+//                silhouette, a skeleton, five points) into a word, PERSONA.
+//                Most of it is lost; threads join the parts that correspond
+//   word         PERSONA, as a rough facsimile of squares, tries to fit each
+//                person of an endless crowd, and never quite does; then it
+//                tries to hold them all at once, and breaks
+//   number       "1" in a ring of things (a chair, the person, a life, a
+//                house, a star...): each, in turn, gives a single point to
+//                the 1, and the 1 is still 1. The things stay where they are
+//   detach       the symbols rise from their things to a plane of their own
+//   loop         there they talk to each other, point at themselves, hold
+//                smaller copies of their plane, learn, and twist into a
+//                strange loop
+//   alien        a mind lights up in the middle and reaches for them; they
+//                turn unreadable, then point down at our world again, one
+//                of the many it could be
+//   cell         the facsimile of reality they can rebuild: her cell, and her
+//   mind         a brain made of her points and the words of her AGENTS.md,
+//                on a plane above the world, reaching down to it with arms
+//   end          the arms take the world, then the text on the screen, and
+//                the brain folds into a singularity
+//
+// The person and the symbols are actors: they go on from one phase to the
+// next (each phase says where they should be and they move there), while
+// the rest of each phase cross-fades. Drawn on #term-map, above the CLI text
+// (the arms that go lower are drawn on a second canvas over the whole
+// terminal); finale.js moves it from phase to phase.
+//
+//   Mapa.show('territory')   go to a phase (see PHASES)
 //   Mapa.show('mind', ['Andrew', 'Rea', 'Morant'])   names that appear in the
 //                            brain, one by one; the last one is the agent's
 //   Mapa.center()            where the singularity will be, in client coordinates
@@ -23,7 +47,7 @@
 'use strict';
 
 const Mapa = (() => {
-  const PHASES = ['territory', 'compression', 'word', 'number', 'flag', 'detach', 'cell', 'mind', 'end'];
+  const PHASES = ['territory', 'compression', 'word', 'number', 'detach', 'loop', 'alien', 'cell', 'mind', 'end'];
   const FADE = 1.4; // seconds of the cross-fade between phases
 
   const C = {
@@ -34,7 +58,6 @@ const Mapa = (() => {
     abstract: [167, 139, 250], // the abstract layer: violet
     abstractText: '#ddd6fe',
     lost: [100, 116, 139],    // what compression throws away
-    enemy: [251, 113, 133],   // the other camp: rose
     self: [241, 243, 244],    // the agent's own name: white, like her CLI lines
     selfText: '#f8fafc',
     selfGlow: [255, 247, 222],
@@ -42,6 +65,7 @@ const Mapa = (() => {
   };
   const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
   const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+  const TAU = Math.PI * 2;
 
   let canvas = null;
   let ctx = null;
@@ -64,37 +88,22 @@ const Mapa = (() => {
   let absorbing = null;    // { start (ms), feed (s), done }: the last collapse
   const IMPLODE = 1.2;     // seconds from the end of the feeding to black
   const pointer = { x: -9999, y: -9999, active: false };
+  let spaceStart = null;   // clock when the symbols began to rise (detach)...
+  let loopStart = null;    // ...when they began to talk (loop)...
+  let alienStart = null;   // ...and when the mind lit up among them (alien)
 
-  // ---- particles ----------------------------------------------------------
+  // ---- helpers ------------------------------------------------------------
 
-  // A tree: trunk and a crown of five lobes (normalized coordinates)
-  const tree = [];
-  for (let i = 0; i < 340; i++) {
-    const trunk = i < 65;
-    let nx;
-    let ny;
-    if (trunk) {
-      const t = Math.random();
-      nx = (Math.random() - 0.5) * (0.12 - t * 0.05);
-      ny = 0.45 - t * 0.52;
-    } else {
-      const lobes = [[0, -0.22, 0.34], [-0.22, -0.1, 0.24], [0.23, -0.11, 0.24],
-        [-0.12, -0.34, 0.22], [0.14, -0.32, 0.21]];
-      const [lx, ly, lr] = lobes[i % 5];
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * lr;
-      nx = lx + Math.cos(a) * r;
-      ny = ly + Math.sin(a) * r;
-    }
-    tree.push({
-      nx, ny, ox: 0, oy: 0,
-      size: trunk ? 1.6 + Math.random() * 1.4 : 1.5 + Math.random() * 2.2,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.8 + Math.random() * 1.4,
-      hue: trunk ? 168 : 175 + Math.random() * 22,
-      alpha: 0.45 + Math.random() * 0.55,
-    });
-  }
+  const clamp = (t, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, t));
+  const ease = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const approach = (from, to, rate, dt) => from + (to - from) * Math.min(1, rate * dt);
+  const wrap = (u, lo, hi) => lo + ((((u - lo) % (hi - lo)) + (hi - lo)) % (hi - lo));
+  // a steady pseudo-random number in [0, 1) for a pair of numbers
+  const hash = (a, b = 0) => {
+    const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
 
   // Points scattered along line segments: a rough figure made of matter
   function figure(segments, count, noise = 0.06) {
@@ -110,88 +119,51 @@ const Mapa = (() => {
         ny: s[1] + (s[3] - s[1]) * t + (Math.random() - 0.5) * noise,
         ox: 0, oy: 0,
         size: 1.2 + Math.random() * 1.4,
-        phase: Math.random() * Math.PI * 2,
+        phase: Math.random() * TAU,
         green: Math.random() < 0.5,
       });
     }
     return points;
   }
-  const circle = (cx, cy, r, n) => Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2;
-    const b = ((i + 1) / n) * Math.PI * 2;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r];
+  const oval = (cx, cy, rx, ry, n) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * TAU;
+    const b = ((i + 1) / n) * TAU;
+    return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, cx + Math.cos(b) * rx, cy + Math.sin(b) * ry];
   });
-  // "one" is any one thing: a chair, a person, a mind
-  const chair = figure([[-0.28, -0.6, -0.28, 0], [-0.28, 0, 0.3, 0], [-0.28, 0, -0.28, 0.45],
-    [0.3, 0, 0.3, 0.45], [-0.28, -0.6, -0.18, -0.62]], 80);
+  const circle = (cx, cy, r, n) => oval(cx, cy, r, r, n);
+  const poly = pts => pts.slice(1).map((q, i) => [...pts[i], ...q]);
+
+  // A tree and a person: some of the things of the world under the mind
+  // (phases 9 and 10)
+  const tree = [];
+  for (let i = 0; i < 340; i++) {
+    const trunk = i < 65;
+    let nx;
+    let ny;
+    if (trunk) {
+      const t = Math.random();
+      nx = (Math.random() - 0.5) * (0.12 - t * 0.05);
+      ny = 0.45 - t * 0.52;
+    } else {
+      const lobes = [[0, -0.22, 0.34], [-0.22, -0.1, 0.24], [0.23, -0.11, 0.24],
+        [-0.12, -0.34, 0.22], [0.14, -0.32, 0.21]];
+      const [lx, ly, lr] = lobes[i % 5];
+      const a = Math.random() * TAU;
+      const r = Math.sqrt(Math.random()) * lr;
+      nx = lx + Math.cos(a) * r;
+      ny = ly + Math.sin(a) * r;
+    }
+    tree.push({
+      nx, ny, ox: 0, oy: 0,
+      size: trunk ? 1.6 + Math.random() * 1.4 : 1.5 + Math.random() * 2.2,
+      phase: Math.random() * TAU,
+      speed: 0.8 + Math.random() * 1.4,
+      hue: trunk ? 168 : 175 + Math.random() * 22,
+      alpha: 0.45 + Math.random() * 0.55,
+    });
+  }
   const PERSON = [[0, -0.4, 0, 0.08], [-0.3, -0.26, 0.3, -0.26], [0, 0.08, -0.2, 0.5],
     [0, 0.08, 0.2, 0.5], ...circle(0, -0.55, 0.14, 8)];
-  const person = figure(PERSON, 80);
-  // A brain seen from the side: a bumpy outline, the cerebellum at the back,
-  // the brainstem below and a few folds inside
-  const ring = (cx, cy, rx, ry, n, bumps = 0, from = 0, to = Math.PI * 2) => Array.from({ length: n }, (_, i) => {
-    const at = t => {
-      const r = 1 + bumps * Math.abs(Math.sin(t * 5));
-      return [cx + Math.cos(t) * rx * r, cy + Math.sin(t) * ry * r];
-    };
-    return [...at(from + ((to - from) * i) / n), ...at(from + ((to - from) * (i + 1)) / n)];
-  });
-  const fold = (pts) => pts.slice(1).map((q, i) => [...pts[i], ...q]);
-  const brain = figure([
-    ...ring(0, -0.08, 0.4, 0.27, 36, 0.07),
-    ...ring(0.24, 0.17, 0.13, 0.08, 14),
-    [0.06, 0.18, 0.1, 0.44], [0.14, 0.2, 0.17, 0.44],
-    ...fold([[-0.28, -0.12], [-0.2, -0.2], [-0.12, -0.1], [-0.04, -0.2], [0.04, -0.1]]),
-    ...fold([[-0.08, 0.04], [0, -0.04], [0.08, 0.04], [0.16, -0.04], [0.26, 0.02]]),
-    ...fold([[0.02, -0.26], [0.1, -0.18], [0.2, -0.24], [0.28, -0.12]]),
-    ...fold([[-0.3, 0.06], [-0.22, 0.1], [-0.16, 0.04]]),
-  ], 210, 0.018);
-
-  // Matter flowing through a funnel (compression)
-  const flow = Array.from({ length: 220 }, () => resetFlow({}, true));
-  function resetFlow(p, anywhere) {
-    p.progress = anywhere ? Math.random() : 0;
-    p.spread = (Math.random() - 0.5) * 2;
-    p.speed = 0.16 + Math.random() * 0.14;
-    p.size = 1.4 + Math.random() * 1.8;
-    p.keep = Math.random() < 0.22; // most of it is lost
-    p.fall = 0.4 + Math.random() * 0.9;
-    p.drift = (Math.random() - 0.5) * 0.25;
-    p.phase = Math.random() * Math.PI * 2;
-    return p;
-  }
-
-  // What a flag stands for, all of it matter: a cloth in three stripes (or a
-  // drawing of one on paper), a land and the people who live on it, and
-  // people bound by friendship that the flag turns into enmity
-  const cloth = [];
-  for (let r = 0; r < 7; r++) {
-    for (let c = 0; c < 12; c++) {
-      cloth.push({ c: c / 11, r: r / 6, ox: 0, oy: 0, size: 1.3 + Math.random() * 1.3,
-        phase: Math.random() * Math.PI * 2 });
-    }
-  }
-  const land = Array.from({ length: 120 }, () => {
-    const a = Math.random() * Math.PI * 2;
-    const edge = 0.44 * (1 + 0.16 * Math.sin(3 * a + 1) + 0.1 * Math.sin(5 * a + 2));
-    const r = Math.sqrt(Math.random()) * edge;
-    return { nx: Math.cos(a) * r, ny: Math.sin(a) * r * 0.62, ox: 0, oy: 0, green: Math.random() < 0.5,
-      size: 1.2 + Math.random() * 1.5, phase: Math.random() * Math.PI * 2 };
-  });
-  // the people who live on that land, walking about it
-  const dwellers = [[-0.26, -0.06], [-0.1, 0.12], [0.06, -0.12], [0.2, 0.08], [0.3, -0.04], [-0.02, 0.2]]
-    .map(([nx, ny]) => ({ nx, ny, speed: 0.6 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2 }));
-  const camps = Array.from({ length: 70 }, (_, i) => {
-    const side = i % 2 ? 1 : -1;
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * 0.19;
-    return { side, hx: side * 0.27 + Math.cos(a) * r, hy: Math.sin(a) * r * 1.2,
-      mx: (Math.random() - 0.5) * 0.85, my: (Math.random() - 0.5) * 0.5, ox: 0, oy: 0,
-      size: 1.4 + Math.random() * 1.5, phase: Math.random() * Math.PI * 2 };
-  });
-  // who is tied to whom: friends, until the flag splits them
-  const ties = Array.from({ length: 46 }, (_, i) => [i % camps.length, (i * 7 + 3 + Math.floor(Math.random() * 20)) % camps.length])
-    .filter(([i, j]) => i !== j);
 
   // ---- drawing helpers ----------------------------------------------------
 
@@ -215,14 +187,15 @@ const Mapa = (() => {
   function dot(x, y, r, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(x, y, Math.max(0.6, r), 0, Math.PI * 2);
+    ctx.arc(x, y, Math.max(0.6, r), 0, TAU);
     ctx.fill();
   }
 
-  // A symbol: a dark box with a word, outlined
-  function token(text, x, y, color, textColor, size = 14) {
+  // A symbol: a dark box with a word, outlined. fit: the text the box is
+  // sized for (so a word that changes keeps its box)
+  function token(text, x, y, color, textColor, size = 14, fit = text) {
     ctx.font = `600 ${size}px ${MONO}`;
-    const bw = Math.max(48, ctx.measureText(text).width + 32);
+    const bw = Math.max(48, ctx.measureText(fit).width + 32);
     const bh = size * 3;
     ctx.beginPath();
     ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 10);
@@ -239,6 +212,7 @@ const Mapa = (() => {
   }
 
   function beam(x1, y1, x2, y2, color, alpha = 0.8) {
+    if (alpha <= 0.01) return;
     const g = ctx.createLinearGradient(x1, y1, x2, y2);
     g.addColorStop(0, rgba(color, alpha));
     g.addColorStop(1, rgba(color, alpha * 0.12));
@@ -253,221 +227,9 @@ const Mapa = (() => {
     ctx.setLineDash([]);
   }
 
-  function drawTree(cx, cy, scale, alpha, wind = 1) {
-    tree.forEach(p => {
-      const sway = Math.sin(time * p.speed + p.phase + p.ny * 4) * (6 + (1 - p.ny) * 5) * wind;
-      const micro = Math.cos(time * p.speed * 1.2 + p.phase) * 4 * wind;
-      const [x, y] = nudge(p, cx + p.nx * scale + sway, cy + p.ny * scale + micro, 110, 28);
-      dot(x, y, p.size * Math.min(1, scale / 240 + 0.35), `hsla(${p.hue}, 86%, 62%, ${p.alpha * alpha})`);
-    });
-  }
-
-  // The approximate tree a word rebuilds: a dashed polygon and a stick
-  function rebuilt(cx, cy, scale, alpha) {
-    const sides = 7;
-    ctx.save();
-    ctx.translate(cx + Math.sin(time * 0.9) * 10, cy);
-    ctx.beginPath();
-    for (let s = 0; s <= sides; s++) {
-      const a = (s / sides) * Math.PI * 2 - Math.PI / 2;
-      const x = Math.cos(a) * scale * 0.37;
-      const y = Math.sin(a) * scale * 0.37 * 0.88;
-      if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = rgba(C.symbol, 0.07 * alpha);
-    ctx.fill();
-    ctx.strokeStyle = rgba(C.symbol, 0.75 * alpha);
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([5, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(0, scale * 0.32);
-    ctx.lineTo(0, scale * 0.6);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // fill: opacity of the cloth (a hollow flag has almost none)
-  function flagShape(x, y, size, color, alpha, fill = 0.12) {
-    ctx.strokeStyle = rgba(color, 0.9 * alpha);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x - size * 0.6, y - size * 0.55);
-    ctx.lineTo(x - size * 0.6, y + size * 0.65);
-    ctx.stroke();
-    const fw = size * 1.2;
-    const fh = size * 0.7;
-    const top = y - size * 0.55;
-    ctx.beginPath();
-    for (let i = 0; i <= 20; i++) {
-      const t = i / 20;
-      const px = x - size * 0.6 + t * fw;
-      const py = top + Math.sin(t * 5 - time * 3) * size * 0.07 * t;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    for (let i = 20; i >= 0; i--) {
-      const t = i / 20;
-      const px = x - size * 0.6 + t * fw;
-      const py = top + fh + Math.sin(t * 5 - time * 3) * size * 0.07 * t;
-      ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = rgba(color, fill * alpha);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // ---- phases -------------------------------------------------------------
-
-  // 1. The world: continuous, alive, never the same twice
-  function territory(a) {
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const scale = Math.min(w * 0.42, h * 0.62, 340);
-    for (let k = 0; k < 4; k++) {
-      ctx.beginPath();
-      const base = cy - scale * 0.35 + k * scale * 0.24;
-      for (let x = cx - scale * 1.1; x <= cx + scale * 1.1; x += 8) {
-        const dx = (x - cx) / scale;
-        const y = base + Math.sin(x * 0.025 - time * (1.8 + k * 0.4) + k) * 14 * Math.exp(-dx * dx * 1.4);
-        if (x === cx - scale * 1.1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = rgba(k % 2 ? C.land2 : C.land, 0.15 * a);
-      ctx.lineWidth = 1.25;
-      ctx.stroke();
-    }
-    const glow = ctx.createRadialGradient(cx, cy - scale * 0.12, 10, cx, cy - scale * 0.12, scale * 0.65);
-    glow.addColorStop(0, rgba(C.land, 0.13 * a));
-    glow.addColorStop(1, rgba(C.land, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-    drawTree(cx, cy, scale, a);
-  }
-
-  // 2. A map of reduced dimension: most of it is thrown away
-  function compression(a, dt) {
-    const mid = h * 0.45;
-    const left = w * 0.08;
-    const prism = w * 0.47;
-    const right = w * 0.82;
-    const funnel = Math.min(h * 0.5, 220);
-    const neck = Math.max(16, funnel * 0.4);
-    ctx.beginPath();
-    ctx.moveTo(prism - 65, mid - funnel / 2);
-    ctx.lineTo(prism + 40, mid - neck / 2);
-    ctx.lineTo(prism + 40, mid + neck / 2);
-    ctx.lineTo(prism - 65, mid + funnel / 2);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(prism - 65, mid, prism + 40, mid);
-    g.addColorStop(0, rgba(C.land, 0.06 * a));
-    g.addColorStop(1, rgba(C.symbol, 0.2 * a));
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = rgba(C.symbol, 0.5 * a);
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    flow.forEach(p => {
-      p.progress += p.speed * dt;
-      if (p.progress >= 1) resetFlow(p, false);
-      let x;
-      let y;
-      let color;
-      let r = p.size;
-      if (p.progress < 0.45) {
-        const t = p.progress / 0.45;
-        x = left + t * (prism - 55 - left);
-        y = mid + p.spread * funnel * 0.52 * (1 - t * 0.15) + Math.sin(time * 3 + p.phase) * 6;
-        if (pointer.active) {
-          const dx = x - pointer.x;
-          const dy = y - pointer.y;
-          const d = Math.hypot(dx, dy);
-          if (d < 90 && d > 0.1) y += (dy / d) * (1 - d / 90) * 18;
-        }
-        color = rgba(p.phase > Math.PI ? C.land : C.land2, 0.85 * a);
-      } else if (p.keep) {
-        const t = (p.progress - 0.45) / 0.55;
-        x = prism - 55 + t * (right - prism + 55);
-        y = mid + p.spread * neck * 0.42 * (1 - t);
-        color = rgba(C.symbol, 0.95 * a);
-        r *= 1 - t * 0.25;
-      } else {
-        const t = (p.progress - 0.45) / 0.55;
-        x = prism - 25 + t * w * 0.14 * p.drift + t * 35;
-        y = mid + p.spread * funnel * 0.35 + t * t * h * 0.4 * p.fall;
-        color = rgba(C.lost, Math.max(0, 0.65 * (1 - t)) * a);
-        r *= 1 - t * 0.5;
-      }
-      dot(x, y, r, color);
-    });
-
-    const pulse = 1 + Math.sin(time * 3.2) * 0.04;
-    const nodeGlow = ctx.createRadialGradient(right, mid, 5, right, mid, 72 * pulse);
-    nodeGlow.addColorStop(0, rgba(C.symbol, 0.3 * a));
-    nodeGlow.addColorStop(1, rgba(C.symbol, 0));
-    ctx.fillStyle = nodeGlow;
-    ctx.fillRect(right - 80, mid - 80, 160, 160);
-    token('ÁRBOL', right, mid, C.symbol, C.symbolText, 13);
-  }
-
-  // 3. A word does not hold the tree: it points to it, and the mind rebuilds
-  // an approximate one that never quite matches
-  function word(a) {
-    const cx = w * 0.5;
-    const symY = h * 0.16;
-    const terY = h * 0.62;
-    const scale = Math.min(w * 0.34, h * 0.42, 220);
-    const divY = h * 0.3;
-    ctx.setLineDash([4, 6]);
-    ctx.strokeStyle = `rgba(148, 163, 184, ${0.2 * a})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.08, divY);
-    ctx.lineTo(w * 0.92, divY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    beam(cx, symY + 22, cx, terY - scale * 0.12, C.symbol, 0.85 * a);
-    drawTree(cx, terY, scale, a * 0.9, 0.8);
-    rebuilt(cx, terY - scale * 0.18, scale, a);
-    token('ÁRBOL', cx, symY, C.symbol, C.symbolText);
-  }
-
-  // 4. "One" is not one thing: it is every one thing there is
-  function number(a) {
-    const cx = w * 0.5;
-    const topY = h * 0.16;
-    const botY = h * 0.66;
-    const spread = Math.min(w * 0.3, 190);
-    const scale = Math.min(spread * 0.7, h * 0.3, 130);
-    const things = [[chair, cx - spread], [person, cx], [brain, cx + spread]];
-    things.forEach(([points, x]) => {
-      ctx.beginPath();
-      ctx.moveTo(cx, topY + 22);
-      ctx.quadraticCurveTo(cx, (topY + botY) / 2, x, botY - scale * 0.75);
-      ctx.strokeStyle = rgba(C.abstract, 0.5 * a);
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      ctx.lineDashOffset = -time * 22;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      points.forEach(p => {
-        const jx = Math.sin(time * 1.3 + p.phase) * 1.6;
-        const jy = Math.cos(time * 1.1 + p.phase) * 1.6;
-        const [px, py] = nudge(p, x + p.nx * scale + jx, botY + p.ny * scale + jy, 90, 24);
-        dot(px, py, p.size, rgba(p.green ? C.land2 : C.land, 0.8 * a));
-      });
-    });
-    token('1', cx, topY, C.abstract, C.abstractText, 15);
-  }
-
-  const clamp = t => Math.max(0, Math.min(1, t));
-  const ease = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
-  const lerp = (a, b, t) => a + (b - a) * t;
-
   // A caption under a drawing, on two lines when there is little room
   function caption(parts, x, y, alpha, narrow) {
+    if (alpha <= 0.01) return;
     ctx.font = `500 ${narrow ? 10 : 11}px ${MONO}`;
     ctx.fillStyle = `rgba(148, 163, 184, ${0.85 * alpha})`;
     ctx.textAlign = 'center';
@@ -476,180 +238,1139 @@ const Mapa = (() => {
     else ctx.fillText(parts.join(' · '), x, y);
   }
 
-  // A dashed curve from a symbol down to what it points at
-  function link(x1, y1, x2, y2, color, alpha) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.quadraticCurveTo(x1, (y1 + y2) / 2, x2, y2);
-    ctx.strokeStyle = rgba(color, alpha);
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 4]);
-    ctx.lineDashOffset = -time * 22;
-    ctx.stroke();
-    ctx.setLineDash([]);
+  // A thing of the world, made of points (a figure of figure())
+  function drawThing(pts, x, foot, size, a, lit = 0, tint = null) {
+    if (a <= 0.01) return;
+    const ds = clamp(size / 110 + 0.2, 0.5, 1);
+    pts.forEach(p => {
+      let px = x + p.nx * size + Math.sin(time * 1.3 + p.phase) * 1.1;
+      let py = foot + p.ny * size + Math.cos(time * 1.1 + p.phase) * 1.1;
+      if (!tint) [px, py] = nudge(p, px, py, 80, 20);
+      const color = tint || mixRgb(p.green ? C.land2 : C.land, C.selfGlow, lit * 0.45);
+      dot(px, py, p.size * 0.8 * ds, rgba(color, (0.8 + 0.2 * lit) * a));
+    });
   }
 
-  // The flag as cloth or as a drawing on paper: the woven stripes wave on
-  // their pole, then go flat and grey, pencil on a sheet, and back again
-  function drawCloth(x, y, sc, a) {
-    const cw = sc * 0.82;
-    const ch = sc * 0.5;
-    const x0 = x - cw / 2 + sc * 0.04;
-    const y0 = y - ch / 2 - sc * 0.06;
-    const u = ease(0.5 + 0.7 * Math.sin(time * 0.6)); // 1 cloth, 0 paper
-    const pad = sc * 0.1;
-    if (u < 0.99) {
-      ctx.save();
-      ctx.translate(x0 + cw / 2, y0 + ch / 2);
-      ctx.rotate(-0.04 * (1 - u));
-      ctx.beginPath();
-      ctx.rect(-cw / 2 - pad, -ch / 2 - pad, cw + pad * 2, ch + pad * 2.6);
-      ctx.fillStyle = `rgba(226, 232, 240, ${0.06 * (1 - u) * a})`;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(226, 232, 240, ${0.45 * (1 - u) * a})`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.strokeStyle = `rgba(148, 163, 184, ${0.7 * (1 - u) * a})`;
-      ctx.strokeRect(-cw / 2, -ch / 2, cw, ch);
-      ctx.restore();
+  // A life: a heartbeat traced across a monitor, beat after beat, until it
+  // stops; then another one. steps: how much of it shows as a function sees
+  // it, a few samples held between them
+  const pqrst = u => 0.1 * Math.exp(-(((u - 0.16) / 0.035) ** 2))
+    - 0.14 * Math.exp(-(((u - 0.34) / 0.012) ** 2))
+    + Math.exp(-(((u - 0.37) / 0.014) ** 2))
+    - 0.28 * Math.exp(-(((u - 0.4) / 0.012) ** 2))
+    + 0.22 * Math.exp(-(((u - 0.62) / 0.05) ** 2));
+  const LIFE = { sweep: 6, span: 7.6, beats: 5.5, alive: 4.3 };
+  function drawLife(x, y, width, amp, a, seed = 0, steps = 0, tint = null) {
+    if (a <= 0.01) return;
+    const tc = (time + seed * 2.9) % LIFE.span;
+    const pen = Math.min(1, tc / LIFE.sweep);
+    const fade = 1 - ease((tc - LIFE.sweep) / (LIFE.span - LIFE.sweep));
+    const x0 = x - width / 2;
+    const yAt = u => {
+      const b = u * LIFE.beats;
+      return y - (b < LIFE.alive ? pqrst(b % 1) : 0) * amp;
+    };
+    const n = 110;
+    ctx.beginPath();
+    for (let k = 0; k <= Math.floor(n * pen); k++) {
+      const u = k / n;
+      if (k) ctx.lineTo(x0 + u * width, yAt(u));
+      else ctx.moveTo(x0, yAt(0));
     }
-    ctx.strokeStyle = `rgba(148, 163, 184, ${0.55 * u * a})`;
+    ctx.strokeStyle = rgba(tint || C.land2, 0.85 * a * fade);
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x0 - 4, y0 - 4);
-    ctx.lineTo(x0 - 4, y + sc * 0.4);
     ctx.stroke();
-    const pencil = [148, 163, 184];
-    cloth.forEach(p => {
-      const wave = Math.sin(p.c * 5 - time * 2.6) * sc * 0.05 * p.c * u;
-      const jx = Math.sin(time * 1.3 + p.phase) * 0.8 * u;
-      const [px, py] = nudge(p, x0 + p.c * cw + jx, y0 + p.r * ch + wave, 80, 22);
-      const stripe = p.r < 0.3 || p.r > 0.7 ? C.land : C.land2;
-      const color = [0, 1, 2].map(k => lerp(pencil[k], stripe[k], u));
-      dot(px, py, p.size * (0.6 + 0.4 * u), rgba(color, 0.85 * a));
+    if (tint) return;
+    const alive = pen * LIFE.beats < LIFE.alive;
+    const hx = x0 + pen * width;
+    const hy = yAt(pen);
+    if (alive) {
+      const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 12);
+      g.addColorStop(0, rgba(C.land2, 0.4 * a * fade));
+      g.addColorStop(1, rgba(C.land2, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(hx - 12, hy - 12, 24, 24);
+    }
+    dot(hx, hy, 2.3, rgba(alive ? C.selfGlow : C.lost, a * fade));
+    if (steps <= 0.01) return;
+    const m = 14;
+    const samples = [];
+    for (let k = 0; k <= m && k / m <= pen; k++) samples.push([x0 + (k / m) * width, yAt(k / m)]);
+    ctx.beginPath();
+    samples.forEach(([sx, sy], k) => {
+      if (k) ctx.lineTo(sx, samples[k - 1][1]);
+      if (k) ctx.lineTo(sx, sy);
+      else ctx.moveTo(sx, sy);
     });
+    ctx.strokeStyle = rgba(C.symbol, 0.55 * steps * a * fade);
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    samples.forEach(([sx, sy]) => dot(sx, sy, 2, rgba(C.symbol, 0.9 * steps * a * fade)));
   }
 
-  // The flag as the people or the land they live on: the land, and people
-  // walking about it; the eye goes from one to the other
-  function drawLand(x, y, sc, a) {
-    const e = 0.5 + 0.5 * Math.sin(time * 0.75); // 1: the people stand out
-    land.forEach(p => {
-      const jx = Math.sin(time * 0.9 + p.phase) * 1.4;
-      const jy = Math.cos(time * 1.1 + p.phase) * 1.4;
-      const [px, py] = nudge(p, x + p.nx * sc + jx, y + p.ny * sc + jy, 80, 22);
-      dot(px, py, p.size * 0.85, rgba(p.green ? C.land2 : C.land, (0.3 + 0.55 * (1 - e)) * a));
+  // ---- the person ---------------------------------------------------------
+
+  // One person, in 3D, made of points: the same one goes through the first
+  // phases. In metres: feet at y = 0, the top of her head at 1.72, facing us
+  // (+z; her left is +x). Her matter is never the same: now and then a point
+  // leaves her for the air and another comes out of the air to take its place
+  const BODY = [];
+  const HEART = [0.05, 1.3, 0.07];
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function bodyPoint(x, y, z, part) {
+    const away = 0.25 + Math.random() * 0.35;
+    const from = 0.3 + Math.random() * 0.3;
+    const cycle = 14 + Math.random() * 14;
+    BODY.push({
+      x, y, z, part, ox: 0, oy: 0, sx: 0, sy: 0,
+      size: 1.3 + Math.random() * 1.1,
+      phase: Math.random() * TAU,
+      hue: /^(leg|foot)/.test(part) ? 160 + Math.random() * 14 : 174 + Math.random() * 20,
+      alpha: 0.5 + Math.random() * 0.5,
+      cycle, off: Math.random() * cycle, pick: Math.random(),
+      // where it goes when it leaves her (out and up), and where its
+      // replacement comes from
+      out: unit([x * 2.6 + Math.random() - 0.5, 0.5 + Math.random() * 0.8, z * 2.6 + Math.random() - 0.5])
+        .map(c => c * away),
+      src: unit([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]).map(c => c * from),
+      // what it is made of, under the lens
+      sub: Array.from({ length: 7 }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * TAU]),
     });
-    const ps = sc * 0.17;
-    dwellers.forEach(d => {
-      const fx = x + (d.nx + Math.sin(time * 0.25 * d.speed + d.phase) * 0.07) * sc;
-      const fy = y + d.ny * sc * 0.62;
-      PERSON_LITE.forEach(p => {
-        dot(fx + p.nx * ps, fy + (p.ny - 0.5) * ps, 1.1, `rgba(226, 232, 240, ${(0.35 + 0.6 * e) * a})`);
+  }
+  // points on the skin of a limb, from a to b (a few inside it)
+  function limb(a, b, r0, r1, n, part) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const u = unit(d);
+    const n1 = unit(cross(u, Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+    const n2 = cross(u, n1);
+    for (let i = 0; i < n; i++) {
+      const t = Math.random();
+      const an = Math.random() * TAU;
+      const r = lerp(r0, r1, t) * (Math.random() < 0.2 ? Math.sqrt(Math.random()) : 1);
+      const c = Math.cos(an) * r;
+      const s = Math.sin(an) * r;
+      bodyPoint(a[0] + d[0] * t + n1[0] * c + n2[0] * s, a[1] + d[1] * t + n1[1] * c + n2[1] * s,
+        a[2] + d[2] * t + n1[2] * c + n2[2] * s, part);
+    }
+  }
+  function lump(c, r, n, part) {
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1;
+      const a = Math.random() * TAU;
+      const q = Math.sqrt(1 - u * u);
+      const k = Math.random() < 0.2 ? Math.cbrt(Math.random()) : 1;
+      bodyPoint(c[0] + q * Math.cos(a) * r[0] * k, c[1] + u * r[1] * k, c[2] + q * Math.sin(a) * r[2] * k, part);
+    }
+  }
+  lump([0, 1.6, 0.01], [0.088, 0.112, 0.1], 80, 'head');
+  limb([0, 1.44, 0], [0, 1.52, 0], 0.045, 0.042, 12, 'torso');
+  lump([0, 1.28, 0], [0.165, 0.17, 0.1], 110, 'torso');
+  lump([0, 1.06, 0], [0.135, 0.12, 0.085], 60, 'torso');
+  lump([0, 0.92, 0], [0.155, 0.1, 0.095], 55, 'hips');
+  [['L', 1], ['R', -1]].forEach(([side, s]) => {
+    lump([s * 0.165, 1.39, 0], [0.06, 0.05, 0.06], 10, 'torso');
+    limb([s * 0.19, 1.38, 0], [s * 0.235, 1.1, 0], 0.048, 0.04, 34, 'arm' + side);
+    limb([s * 0.235, 1.1, 0], [s * 0.255, 0.86, 0.05], 0.04, 0.032, 28, 'arm' + side);
+    lump([s * 0.262, 0.79, 0.06], [0.03, 0.06, 0.03], 12, 'hand' + side);
+    limb([s * 0.085, 0.9, 0], [s * 0.095, 0.5, 0.01], 0.072, 0.052, 50, 'leg' + side);
+    limb([s * 0.095, 0.5, 0.01], [s * 0.1, 0.08, -0.01], 0.05, 0.036, 40, 'leg' + side);
+    lump([s * 0.1, 0.035, 0.05], [0.042, 0.032, 0.1], 12, 'foot' + side);
+  });
+  // where each end of her is, in metres (the middle of its points)
+  const ENDS = {};
+  BODY.forEach(p => {
+    const e = ENDS[p.part] || (ENDS[p.part] = { x: 0, y: 0, n: 0 });
+    e.x += p.x;
+    e.y += p.y;
+    e.n++;
+  });
+  Object.values(ENDS).forEach(e => { e.x /= e.n; e.y /= e.n; });
+
+  const persona = { x: 0, y: 0, hgt: 0, yaw: 0, alpha: 0, exch: 0, lens: 0, beat: 0, turn: 0 };
+  const personaParts = {}; // the middle of each part of her, on screen
+  const XW = 1.8;          // seconds a point takes to leave her, or to come
+  const MAG = 2.4;         // how much the lens magnifies
+
+  function lensAt(S) {
+    return {
+      x: S.x + Math.sin(time * 0.31) * S.hgt * 0.09,
+      y: S.y - S.hgt * (0.62 + 0.2 * Math.sin(time * 0.23 + 1.2)),
+      r: Math.max(24, S.hgt * 0.12),
+    };
+  }
+
+  // Her, as S says (persona, or a copy of it). tint: a flat colour, for
+  // the other ways she could be (no breath, no exchange, no lens)
+  function drawPersona(S, a = 1, tint = null) {
+    const al = S.alpha * a;
+    if (al < 0.01 || S.hgt < 4) return;
+    const k = S.hgt / 1.72;
+    const yaw = S.yaw + Math.sin(time * 0.21) * S.turn;
+    const cw = Math.cos(yaw);
+    const sw = Math.sin(yaw);
+    const breath = 1 + 0.028 * Math.sin(time * 1.25);
+    const beat = (time * 1.1) % 1;
+    const ds = clamp(S.hgt / 320 + 0.15, 0.45, 1);
+    const stride = S.hgt < 80 ? 3 : S.hgt < 170 ? 2 : 1;
+    const project = (x, y, z) => {
+      const x1 = x * cw + z * sw;
+      const z1 = -x * sw + z * cw;
+      const persp = 3.4 / (3.4 - z1);
+      return [S.x + x1 * k * persp, S.y - (0.86 + (y - 0.86) * persp) * k, clamp((z1 + 0.22) / 0.44)];
+    };
+    const lens = !tint && S.lens > 0.01 ? lensAt(S) : null;
+    const sums = {};
+    for (let i = 0; i < BODY.length; i += stride) {
+      const p = BODY[i];
+      let { x, z } = p;
+      const { y } = p;
+      if (p.part === 'torso' && y > 1) { // she breathes
+        x *= breath;
+        z *= breath;
+      }
+      const [px, py, depth] = project(x, y, z);
+      const base = p.alpha * (0.35 + 0.65 * depth) * al;
+      const size = p.size * ds;
+      if (tint) {
+        dot(px, py, size * 0.8, rgba(tint, base));
+        continue;
+      }
+      const [sx, sy] = nudge(p, px + Math.sin(time * 1.3 + p.phase) * 0.6, py, 90, 22);
+      p.sx = sx;
+      p.sy = sy;
+      const sum = sums[p.part] || (sums[p.part] = [0, 0, 0]);
+      sum[0] += sx;
+      sum[1] += sy;
+      sum[2]++;
+      const c = (time + p.off) % p.cycle;
+      if (p.pick < S.exch && c < XW * 1.5) {
+        // the exchange: the old point leaves for the air, a new one comes from it
+        if (c < XW) {
+          const u = c / XW;
+          const [ox, oy] = project(x + p.out[0] * u, y + p.out[1] * u, z + p.out[2] * u);
+          dot(ox, oy, size * (1 - 0.4 * u), rgba(mixRgb(C.land, C.lost, u), base * (1 - u) * 0.9));
+        }
+        const v = (c - XW * 0.5) / XW;
+        if (v > 0) {
+          const e = 1 - ease(v);
+          const [ix, iy] = project(x + p.src[0] * e, y + p.src[1] * e, z + p.src[2] * e);
+          dot(ix, iy, size * (0.5 + 0.5 * ease(v)), `hsla(${p.hue}, 86%, 72%, ${base * ease(v)})`);
+        }
+        continue;
+      }
+      const hide = lens && Math.hypot(sx - lens.x, sy - lens.y) < lens.r ? S.lens : 0;
+      const d = Math.hypot(x - HEART[0], y - HEART[1], z - HEART[2]);
+      const glow = S.beat * Math.exp(-(((d - beat * 0.95) / 0.07) ** 2)) * (1 - beat) ** 1.5;
+      dot(sx, sy, size * (1 + 0.7 * glow), `hsla(${p.hue}, 86%, ${62 + 26 * glow}%, ${base * (1 - hide)})`);
+    }
+    if (tint) return;
+    Object.entries(sums).forEach(([part, [x, y, n]]) => { personaParts[part] = [x / n, y / n]; });
+    if (lens) drawLens(lens, S.lens * al, ds);
+  }
+
+  // A lens over her: every point of her, magnified, is made of points that
+  // never stand still
+  function drawLens(L, on, ds) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(L.x, L.y, L.r, 0, TAU);
+    const glass = ctx.createRadialGradient(L.x, L.y - L.r * 0.3, L.r * 0.1, L.x, L.y, L.r);
+    glass.addColorStop(0, rgba(C.land, 0.1 * on));
+    glass.addColorStop(1, rgba(C.land, 0.03 * on));
+    ctx.fillStyle = `rgba(1, 6, 8, ${0.78 * on})`;
+    ctx.fill();
+    ctx.fillStyle = glass;
+    ctx.fill();
+    ctx.clip();
+    const reach = L.r / MAG + 3;
+    BODY.forEach(p => {
+      const dx = p.sx - L.x;
+      const dy = p.sy - L.y;
+      if (Math.abs(dx) > reach || Math.abs(dy) > reach) return;
+      const R = p.size * ds * MAG * 1.1;
+      const x = L.x + dx * MAG;
+      const y = L.y + dy * MAG;
+      // what was one point: a haze, and in it, points that never stand still
+      dot(x, y, R * 0.9, `hsla(${p.hue}, 86%, 60%, ${0.07 * on})`);
+      p.sub.forEach(([u, v, ph]) => {
+        dot(x + u * R + Math.sin(time * 8 + ph) * R * 0.18, y + v * R + Math.cos(time * 7 + ph * 2) * R * 0.18,
+          Math.max(0.8, R * 0.16), `hsla(${p.hue}, 90%, 74%, ${0.9 * on})`);
       });
     });
+    ctx.restore();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = rgba(C.land, 0.55 * on);
+    ctx.beginPath();
+    ctx.arc(L.x, L.y, L.r, 0, TAU);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = rgba(C.land, 0.15 * on);
+    ctx.beginPath();
+    ctx.arc(L.x, L.y, L.r + 4, 0, TAU);
+    ctx.stroke();
+    // a glint, so it reads as glass
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = rgba(C.land, 0.3 * on);
+    ctx.beginPath();
+    ctx.arc(L.x, L.y, L.r - 4, Math.PI * 1.08, Math.PI * 1.38);
+    ctx.stroke();
+    ctx.font = `500 ${Math.round(clamp(L.r * 0.22, 9, 11))}px ${MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = rgba(C.land, 0.55 * on);
+    ctx.fillText('×10⁹', L.x + L.r * 0.78 + 5, L.y + L.r * 0.78);
   }
 
-  // The flag as friendship or enmity: people tied to each other, all mixed;
-  // the flag sorts them into two camps and every tie across them turns to
-  // enmity. sort: 0 mixed, 1 split
-  function drawCamps(x, y, sc, a, sort, bonds = false) {
-    if (sort > 0.05) {
-      ctx.beginPath();
-      ctx.moveTo(x, y - sc * 0.3);
-      ctx.lineTo(x, y + sc * 0.3);
-      ctx.strokeStyle = rgba(C.abstract, 0.45 * sort * a);
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([3, 5]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    const at = camps.map(p => {
-      const jx = Math.sin(time * 1.4 + p.phase) * 1.6;
-      const jy = Math.cos(time * 1.2 + p.phase) * 1.6;
-      const nx = lerp(p.mx, p.hx, sort);
-      const ny = lerp(p.my, p.hy, sort);
-      return nudge(p, x + nx * sc + jx, y + ny * sc * 0.85 + jy, 80, 22);
+  // ---- the symbols ----------------------------------------------------------
+
+  const TOKENS = {
+    PERSONA: ['PERSONA', C.symbol, C.symbolText],
+    ONE: ['1', C.abstract, C.abstractText],
+    CASA: ['CASA', C.symbol, C.symbolText],
+    FT: ['f(t)', C.abstract, C.abstractText],
+    IDEA: ['IDEA', C.abstract, C.abstractText],
+    SET: ['{ … }', C.abstract, C.abstractText],
+    CONCEPTO: ['CONCEPTO', C.abstract, C.abstractText],
+  };
+  const RING = Object.keys(TOKENS); // also their places around the plane of symbols
+  const ALIEN = 'ΞΨЖЯΩλ∂∇⊕⊗∴≋ϟҖӜΔΣ∮≠∞';
+  const tokens = Object.fromEntries(RING.map(name => [name,
+    { x: 0, y: 0, size: 12, alpha: 0, scramble: 0, glow: 0 }]));
+
+  // A symbol that has stopped meaning anything we can read
+  function scrambled(name, text, amount) {
+    if (amount < 0.02) return text;
+    const k = RING.indexOf(name);
+    return [...text].map((ch, i) => {
+      if (ch === ' ') return ch;
+      const tick = Math.floor(time * 7 + hash(k, i) * 10);
+      return hash(k * 31 + i, tick) < amount ? ALIEN[Math.floor(hash(i, tick + k) * ALIEN.length)] : ch;
+    }).join('');
+  }
+
+  function drawTokens() {
+    RING.forEach(name => {
+      const o = tokens[name];
+      if (o.alpha < 0.01) return;
+      const [text, color, textColor] = TOKENS[name];
+      ctx.save();
+      ctx.globalAlpha *= o.alpha;
+      if (o.glow > 0.01) {
+        const r = o.size * 4.5;
+        const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+        g.addColorStop(0, rgba(color, 0.4 * o.glow));
+        g.addColorStop(1, rgba(color, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(o.x - r, o.y - r, r * 2, r * 2);
+      }
+      token(scrambled(name, text, o.scramble), o.x, o.y, color, textColor, o.size, text);
+      ctx.restore();
     });
-    if (bonds) {
-      ctx.lineWidth = 1;
-      ties.forEach(([i, j]) => {
-        const across = camps[i].side !== camps[j].side;
-        const k = across ? sort : 0;
-        ctx.strokeStyle = rgba([0, 1, 2].map(c => lerp(C.land2[c], C.enemy[c], k)), (0.28 + 0.12 * k) * a);
-        ctx.setLineDash(k > 0.5 ? [3, 4] : []);
+  }
+
+  // ---- the actors -----------------------------------------------------------
+
+  // Each phase says where the person and the symbols should be (its cast);
+  // they move there on springs, so they carry on from one phase to the next.
+  // A symbol that is not on screen yet appears where its cast says it comes
+  // from (from), and flies to its place
+  let fresh = true; // the next frame puts everything in place, without moving
+
+  function spring(o, target, keys, rate, dt) {
+    keys.forEach(key => {
+      const v = o['v' + key] || 0;
+      const acc = rate * rate * (target[key] - o[key]) - 2 * rate * v;
+      o['v' + key] = v + acc * dt;
+      o[key] += o['v' + key] * dt;
+    });
+  }
+  function place(o, at, keys) {
+    keys.forEach(key => {
+      o[key] = at[key];
+      o['v' + key] = 0;
+    });
+  }
+
+  function moveActors(cast, dt) {
+    const P = cast && cast.persona;
+    const where = ['x', 'y', 'hgt', 'yaw'];
+    if (P) {
+      if (fresh || persona.alpha < 0.02) place(persona, P, where);
+      else spring(persona, P, where, 3.2, dt);
+      ['exch', 'lens', 'beat', 'turn'].forEach(key => {
+        persona[key] = fresh ? P[key] || 0 : approach(persona[key], P[key] || 0, 1.5, dt);
+      });
+    }
+    const seen = P ? P.alpha ?? 1 : 0;
+    persona.alpha = fresh ? seen : approach(persona.alpha, seen, 2.2, dt);
+    RING.forEach(name => {
+      const o = tokens[name];
+      const T = cast && cast.tokens && cast.tokens[name];
+      const want = T ? T.alpha ?? 1 : 0;
+      if (T) {
+        if (fresh) place(o, T, ['x', 'y', 'size']);
+        else if (o.alpha < 0.02) place(o, T.from ? { ...T, ...T.from } : T, ['x', 'y', 'size']);
+        else spring(o, T, ['x', 'y', 'size'], T.rate || 3.4, dt);
+      }
+      o.alpha = fresh ? want : approach(o.alpha, want, 3, dt);
+      const scramble = (T && T.scramble) || 0;
+      o.scramble = fresh ? scramble : approach(o.scramble, scramble, 3, dt);
+      o.glow = Math.max(0, o.glow - dt * 1.6);
+    });
+    fresh = false;
+  }
+
+  // ---- 1. the world ---------------------------------------------------------
+
+  // A person, alive; the air flows round her and through her
+  const air = [];
+  function seedAir() {
+    air.length = 0;
+    const n = w < 520 ? 110 : 190;
+    for (let i = 0; i < n; i++) {
+      air.push({ x: Math.random() * w, y: Math.random() * h, speed: 9 + Math.random() * 12,
+        ph: Math.random() * TAU, a: 0.4 + Math.random() * 0.6, green: Math.random() < 0.4 });
+    }
+  }
+
+  function territoryCast(since) {
+    const hgt = Math.min(h * 0.8, w * 0.62, 430);
+    return {
+      persona: { x: w * 0.5, y: h * 0.5 + hgt * 0.46, hgt, yaw: 0, alpha: 1,
+        exch: ease((since - 0.6) / 3), lens: ease((since - 4) / 1.6), beat: 1, turn: 0.55 },
+    };
+  }
+
+  function territory(a, dt) {
+    const P = persona;
+    const bx = P.x;
+    const by = P.y - P.hgt * 0.5;
+    const glow = ctx.createRadialGradient(bx, by - P.hgt * 0.1, 8, bx, by, P.hgt * 0.8);
+    glow.addColorStop(0, rgba(C.land, 0.12 * a));
+    glow.addColorStop(1, rgba(C.land, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+    ctx.beginPath();
+    ctx.ellipse(bx, P.y + 2, P.hgt * 0.17, P.hgt * 0.025, 0, 0, TAU);
+    ctx.fillStyle = rgba(C.land, 0.08 * a);
+    ctx.fill();
+    // the air: motes drifting by, that part round her (round an ellipse as
+    // tall as she is); a few go through her, faint: she breathes it
+    if (!air.length) seedAir();
+    const ax = Math.max(16, P.hgt * 0.2);
+    const ay = Math.max(30, P.hgt * 0.56);
+    ctx.lineWidth = 1;
+    air.forEach(p => {
+      const X = (p.x - bx) / ax;
+      const Y = (p.y - by) / ay;
+      const r2 = X * X + Y * Y;
+      let vx = 1;
+      let vy = 0;
+      let seen = 1;
+      if (r2 > 1) { // half the bend of a flow round a cylinder: it parts, gently
+        const r4 = r2 * r2;
+        vx = 1 - 0.55 * ((X * X - Y * Y) / r4);
+        vy = clamp(0.55 * ((-2 * X * Y) / r4) * (ay / ax), -0.8, 0.8);
+      } else {
+        vx = 0.7;
+        seen = 0.3;
+      }
+      vx *= p.speed;
+      vy = vy * p.speed + Math.sin(time * 0.5 + p.ph + p.x * 0.012) * 4;
+      p.x += vx * dt;
+      p.y += vy * dt;
+      if (p.x > w + 12 || p.y < -12 || p.y > h + 12) {
+        p.x = -12;
+        p.y = Math.random() * h;
+      }
+      const color = p.green ? C.land2 : C.land;
+      ctx.strokeStyle = rgba(color, 0.08 * p.a * seen * a);
+      ctx.beginPath();
+      ctx.moveTo(p.x - vx * 0.9, p.y - vy * 0.9);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      dot(p.x, p.y, 0.6 + p.a * 0.6, rgba(color, 0.5 * p.a * seen * a));
+    });
+  }
+
+  // ---- 2. a map of reduced dimension ------------------------------------------
+
+  // Her matter goes through a chain: her body, a flat silhouette, a skeleton
+  // of 15 joints, five points, and a word. Each step keeps less; the rest
+  // falls away, grey. Threads join what corresponds from step to step (the
+  // head to the head, a hand to a hand): the structure is kept, but bent
+  const JOINTS = {
+    head: [0.03, 1.6], neck: [0.01, 1.46], shL: [0.2, 1.38], shR: [-0.18, 1.4],
+    elL: [0.27, 1.08], elR: [-0.23, 1.12], handL: [0.31, 0.76], handR: [-0.25, 0.84],
+    hip: [0, 0.94], hipL: [0.1, 0.92], hipR: [-0.08, 0.93], kneeL: [0.12, 0.5], kneeR: [-0.1, 0.52],
+    footL: [0.15, 0.03], footR: [-0.1, 0.05],
+  };
+  const BONES = [['head', 'neck'], ['neck', 'shL'], ['neck', 'shR'], ['shL', 'elL'], ['elL', 'handL'],
+    ['shR', 'elR'], ['elR', 'handR'], ['neck', 'hip'], ['hip', 'hipL'], ['hip', 'hipR'], ['hipL', 'kneeL'],
+    ['kneeL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'footR']];
+  const FIVE = { head: [0.05, 1.52], handL: [0.36, 0.86], handR: [-0.2, 0.74], footL: [0.18, 0.06], footR: [-0.04, 0.1] };
+  const HOMO = ['head', 'handL', 'handR', 'footL', 'footR'];
+  // which of the five each part of her goes to (the trunk goes to none)
+  const ROUTE = { head: 'head', torso: 'torso', hips: 'torso', armL: 'handL', handL: 'handL', armR: 'handR',
+    handR: 'handR', legL: 'footL', footL: 'footL', legR: 'footR', footR: 'footR' };
+  const CHAIN = { head: ['head'], handL: ['shL', 'elL', 'handL'], handR: ['shR', 'elR', 'handR'],
+    footL: ['hipL', 'kneeL', 'footL'], footR: ['hipR', 'kneeR', 'footR'], torso: ['neck', 'hip'] };
+  const STAGE_AT = [0, 1.2, 2.6, 4, 5.2];     // when each step is there
+  const STAGE_LABEL = ['7·10²⁷', '10³', '15', '5', '1']; // how many things each step holds
+  const SURVIVE = [0.4, 0.55, 0.6, 1];         // how much of it gets through to the next one
+  const streams = [];
+  let spawnDebt = 0;
+
+  function chainLayout() {
+    const narrow = w < 520;
+    const H = Math.min(h * 0.6, w * (narrow ? 0.4 : 0.28), 320);
+    const foot = h * 0.5 + H * 0.5;
+    return { narrow, H, foot, mid: foot - H * 0.5, k: H / 1.72, ds: clamp(H / 320 + 0.2, 0.5, 1),
+      xs: [0.13, 0.35, 0.54, 0.7, 0.86].map(f => w * f) };
+  }
+  const flat = (p, L) => [L.xs[1] + (p.x * 1.06 + (p.y - 0.86) * 0.06) * L.k, L.foot - p.y * L.k * 0.98];
+  function jointAt(name, L) {
+    const [x, y] = JOINTS[name];
+    const s = name.length * 1.7 + x * 10;
+    return [L.xs[2] + x * L.k + Math.sin(time * 0.9 + s) * 1.2, L.foot - y * L.k + Math.cos(time * 0.7 + s) * 1.2];
+  }
+  function chainPoint(route, t, L) {
+    const names = CHAIN[route];
+    if (names.length === 1) return jointAt(names[0], L);
+    const f = t * (names.length - 1);
+    const i = Math.min(names.length - 2, Math.floor(f));
+    const A = jointAt(names[i], L);
+    const B = jointAt(names[i + 1], L);
+    return [lerp(A[0], B[0], f - i), lerp(A[1], B[1], f - i)];
+  }
+  const fiveAt = (route, L) => [L.xs[3] + FIVE[route][0] * L.k, L.foot - FIVE[route][1] * L.k];
+
+  // Where a stream of her matter is at step k of the chain
+  function stageAt(s, k, L) {
+    const p = BODY[s.bi];
+    if (k === 0) return [p.sx, p.sy];
+    if (k === 1) return flat(p, L);
+    if (k === 2) {
+      const [x, y] = chainPoint(s.route, s.along, L);
+      return [x + s.jx, y + s.jy];
+    }
+    if (k === 3 && FIVE[s.route]) return fiveAt(s.route, L);
+    return [tokens.PERSONA.x, tokens.PERSONA.y];
+  }
+
+  function spawnStream() {
+    const bi = Math.floor(Math.random() * BODY.length);
+    const route = ROUTE[BODY[bi].part];
+    let fate = 4; // the hop it is lost on (4: it gets to the word)
+    for (let k = 0; k < 4; k++) {
+      if (Math.random() > (k === 2 && route === 'torso' ? 0 : SURVIVE[k])) {
+        fate = k;
+        break;
+      }
+    }
+    streams.push({ bi, route, fate, st: 0, t: 0, dur: 0.9 + Math.random() * 0.5,
+      bump: (Math.random() - 0.5) * 30, along: Math.random(),
+      jx: (Math.random() - 0.5) * 4, jy: (Math.random() - 0.5) * 4, lost: null });
+  }
+
+  function compressionCast(since) {
+    const L = chainLayout();
+    return {
+      persona: { x: L.xs[0], y: L.foot, hgt: L.H, yaw: 0, alpha: 1, exch: 1, lens: 0, beat: 1, turn: 0.45 },
+      tokens: { PERSONA: { x: L.xs[4], y: L.mid, size: L.narrow ? 10 : 13, alpha: since > STAGE_AT[4] ? 1 : 0,
+        from: { x: L.xs[3], y: L.mid } } },
+    };
+  }
+
+  function compression(a, dt, since) {
+    const L = chainLayout();
+    const show = k => ease((since - STAGE_AT[k]) / 1.2);
+    // the band the matter goes through, narrower and narrower
+    const band = a * ease((since - 0.6) / 1.5);
+    const x0 = L.xs[0] + L.H * 0.2;
+    const x1 = L.xs[4];
+    const mx = (x0 + x1) / 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, L.foot - L.H * 1.04);
+    ctx.bezierCurveTo(mx, L.foot - L.H * 1.04, mx, L.mid - 14, x1, L.mid - 14);
+    ctx.lineTo(x1, L.mid + 14);
+    ctx.bezierCurveTo(mx, L.mid + 14, mx, L.foot + 6, x0, L.foot + 6);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, rgba(C.land, 0));
+    g.addColorStop(0.12, rgba(C.land, 0.045 * band));
+    g.addColorStop(1, rgba(C.symbol, 0.11 * band));
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // the threads: what corresponds, from step to step
+    HOMO.forEach((route, i) => {
+      const pts = [personaParts[route], flat(ENDS[route], L), jointAt(route, L), fiveAt(route, L),
+        [tokens.PERSONA.x, tokens.PERSONA.y]];
+      for (let j = 0; j < 4; j++) {
+        const al = 0.34 * a * show(j + 1);
+        if (al < 0.01 || !pts[j]) continue;
+        const [xa, ya] = pts[j];
+        const [xb, yb] = pts[j + 1];
         ctx.beginPath();
-        ctx.moveTo(at[i][0], at[i][1]);
-        ctx.lineTo(at[j][0], at[j][1]);
+        ctx.moveTo(xa, ya);
+        ctx.quadraticCurveTo((xa + xb) / 2 + Math.sin(time * 0.6 + i * 1.3 + j) * 10,
+          (ya + yb) / 2 + Math.cos(time * 0.5 + i * 0.7 + j) * 12, xb, yb);
+        ctx.strokeStyle = rgba(mixRgb(C.land, C.symbol, (j + 1) / 4), al);
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.lineDashOffset = -time * 14;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    });
+
+    // 1: a silhouette, flat
+    if (show(1) > 0.01) {
+      const reveal = ease((since - STAGE_AT[1]) / 2);
+      const color = rgba(mixRgb(C.land, C.symbol, 0.45), 0.8 * a);
+      for (let i = 0; i < BODY.length; i += 3) {
+        if (hash(i, 3) > reveal) continue;
+        const [x, y] = flat(BODY[i], L);
+        dot(x + Math.sin(time * 1.1 + i) * 0.5, y, 1.3 * L.ds, color);
+      }
+    }
+    // 2: a skeleton
+    BONES.forEach(([p, q], j) => {
+      const r = ease((since - STAGE_AT[2] - j * 0.07) / 0.6);
+      if (r <= 0.01) return;
+      const A = jointAt(p, L);
+      const B = jointAt(q, L);
+      ctx.beginPath();
+      ctx.moveTo(A[0], A[1]);
+      ctx.lineTo(lerp(A[0], B[0], r), lerp(A[1], B[1], r));
+      ctx.strokeStyle = rgba(C.symbol, 0.75 * a);
+      ctx.lineWidth = 1.4 * L.ds + 0.2;
+      ctx.stroke();
+    });
+    const s2 = show(2);
+    if (s2 > 0.01) {
+      const [hx, hy] = jointAt('head', L);
+      ctx.beginPath();
+      ctx.arc(hx, hy, 0.075 * L.k, 0, TAU);
+      ctx.strokeStyle = rgba(C.symbol, 0.7 * s2 * a);
+      ctx.stroke();
+      Object.keys(JOINTS).forEach(name => {
+        const [x, y] = jointAt(name, L);
+        dot(x, y, 2 * L.ds, rgba(C.symbol, 0.9 * s2 * a));
+      });
+    }
+    // 3: five points
+    const s3 = show(3);
+    if (s3 > 0.01) {
+      ctx.beginPath();
+      ['head', 'handL', 'footL', 'footR', 'handR'].forEach((route, i) => {
+        const [x, y] = fiveAt(route, L);
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = rgba(C.symbol, 0.22 * s3 * a);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      HOMO.forEach(route => {
+        const [x, y] = fiveAt(route, L);
+        const r = 10 * L.ds;
+        const gl = ctx.createRadialGradient(x, y, 0, x, y, r);
+        gl.addColorStop(0, rgba(C.symbol, 0.35 * s3 * a));
+        gl.addColorStop(1, rgba(C.symbol, 0));
+        ctx.fillStyle = gl;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        dot(x, y, 3 * L.ds + 0.5, rgba(C.symbol, 0.95 * s3 * a));
+      });
+    }
+    STAGE_LABEL.forEach((label, k) => caption([label], L.xs[k], L.foot + 16,
+      a * ease((since - STAGE_AT[k] - 0.4) / 1), false));
+  }
+
+  // the matter itself, running down the chain (over her)
+  function compressionOver(a, dt, since) {
+    const L = chainLayout();
+    if (since > 1) {
+      spawnDebt += dt * 36 * ease((since - 1) / 2);
+      while (spawnDebt >= 1) {
+        spawnDebt--;
+        spawnStream();
+      }
+    }
+    for (let i = streams.length - 1; i >= 0; i--) {
+      const s = streams[i];
+      if (s.lost) {
+        const l = s.lost;
+        l.age += dt;
+        l.vy += 240 * dt;
+        l.x += l.vx * dt;
+        l.y += l.vy * dt;
+        if (l.age > 1.5) streams.splice(i, 1);
+        else dot(l.x, l.y, 1.3 * (1 - l.age / 2) * L.ds, rgba(C.lost, 0.7 * (1 - l.age / 1.5) * a));
+        continue;
+      }
+      if (since >= STAGE_AT[s.st + 1]) s.t += dt / s.dur;
+      const A = stageAt(s, s.st, L);
+      const B = stageAt(s, s.st + 1, L);
+      const e = ease(s.t);
+      const dx = B[0] - A[0];
+      const dy = B[1] - A[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const bump = Math.sin(Math.min(1, s.t) * Math.PI) * s.bump;
+      const x = A[0] + dx * e - (dy / len) * bump;
+      const y = A[1] + dy * e + (dx / len) * bump;
+      if (s.fate === s.st && s.t >= 0.55) {
+        s.lost = { x, y, vx: (dx / s.dur) * 0.35, vy: -10, age: 0 };
+        continue;
+      }
+      if (s.t >= 1) {
+        s.st++;
+        s.t = 0;
+        if (s.st === 4) {
+          tokens.PERSONA.glow = Math.min(1, tokens.PERSONA.glow + 0.12);
+          streams.splice(i, 1);
+          continue;
+        }
+      }
+      const color = s.st === 0 ? mixRgb(C.land, C.symbol, e) : C.symbol;
+      dot(x, y, [1.9, 1.6, 1.4, 1.3][s.st] * L.ds, rgba(color, 0.9 * a));
+    }
+  }
+
+  // ---- 3. the word ------------------------------------------------------------
+
+  // An endless crowd, every person different, walking past her. The word
+  // brings its idea of a person (a facsimile of squares) and tries to fit
+  // each one: it bends towards them, never quite; what it leaves out lights
+  // up. Then it tries to hold them all at once, and breaks
+  const skull = (x, y, r = 0.075) => circle(x, y, r, 9);
+  const legsFrom = y => [[0, y, 0.06, -0.26], [0.06, -0.26, 0.07, 0], [0, y, -0.06, -0.26], [-0.06, -0.26, -0.07, 0]];
+  const TRUNK = [...skull(0, -0.92), [0, -0.845, 0, -0.5], [-0.07, -0.8, -0.06, -0.52], [0.07, -0.8, 0.06, -0.52],
+    [-0.11, -0.8, 0.11, -0.8]];
+  const ARMS = [[0.11, -0.8, 0.14, -0.64], [0.14, -0.64, 0.15, -0.48], [-0.11, -0.8, -0.14, -0.64],
+    [-0.14, -0.64, -0.15, -0.48]];
+  const LEGS = legsFrom(-0.5);
+  // Feet on y = 0, an adult's head at y = -1; they face right
+  const WALKERS = {
+    child: { segs: [...skull(0, -0.86, 0.1), [0, -0.76, 0, -0.46], [-0.1, -0.72, 0.1, -0.72],
+      [0.1, -0.72, 0.19, -0.84], [0.19, -0.84, 0.22, -0.98], [-0.1, -0.72, -0.13, -0.58],
+      [-0.13, -0.58, -0.14, -0.44], ...legsFrom(-0.46)], n: 46, sc: 0.6, speed: 0.8 },
+    elder: { segs: [...skull(0.13, -0.84), [0.1, -0.77, 0.04, -0.62], [0.04, -0.62, -0.01, -0.46],
+      [0.08, -0.74, 0.18, -0.58], [0.18, -0.58, 0.25, -0.48], [0.25, -0.48, 0.3, 0], [0.06, -0.72, 0.02, -0.56],
+      [0.02, -0.56, 0.06, -0.44], [-0.01, -0.46, 0.04, -0.24], [0.04, -0.24, 0.05, 0], [-0.01, -0.46, -0.07, -0.24],
+      [-0.07, -0.24, -0.09, 0]], n: 60, sc: 0.92, speed: 0.35 },
+    runner: { segs: [...skull(0.07, -0.92), [0.05, -0.84, 0, -0.5], [0.04, -0.79, 0.15, -0.67],
+      [0.15, -0.67, 0.23, -0.77], [0.04, -0.79, -0.08, -0.65], [-0.08, -0.65, -0.17, -0.71], [0, -0.5, 0.16, -0.33],
+      [0.16, -0.33, 0.15, -0.06], [0, -0.5, -0.1, -0.27], [-0.1, -0.27, -0.27, -0.32]], n: 62, sc: 1, speed: 2.4, bob: 3 },
+    wheel: { segs: [...skull(0.01, -0.74), [-0.01, -0.665, -0.05, -0.4], [-0.05, -0.4, 0.16, -0.4],
+      [0.16, -0.4, 0.19, -0.1], [0.19, -0.1, 0.25, -0.1], [-0.01, -0.62, 0.06, -0.47], [0.06, -0.47, 0.03, -0.32],
+      [-0.12, -0.38, 0.15, -0.38], [-0.12, -0.38, -0.14, -0.66], [-0.14, -0.66, -0.2, -0.68],
+      ...circle(-0.02, -0.2, 0.2, 14), ...circle(0.21, -0.04, 0.04, 6)], n: 80, sc: 1, speed: 1.1, bob: 0 },
+    carrier: { segs: [...TRUNK, [0.11, -0.8, 0.14, -0.66], [0.14, -0.66, 0.03, -0.6], [-0.11, -0.8, -0.12, -0.66],
+      [-0.12, -0.66, 0.05, -0.64], ...oval(0.07, -0.64, 0.1, 0.05, 10), ...skull(0.17, -0.69, 0.035), ...LEGS],
+    n: 72, sc: 1, speed: 0.8 },
+    dancer: { segs: [...TRUNK, [0.11, -0.8, 0.18, -0.95], [0.18, -0.95, 0.12, -1.08], [-0.11, -0.8, -0.18, -0.94],
+      [-0.18, -0.94, -0.12, -1.07], [0, -0.5, 0.05, -0.25], [0.05, -0.25, 0.06, 0], [0, -0.5, -0.15, -0.37],
+      [-0.15, -0.37, 0.03, -0.27]], n: 66, sc: 1, speed: 0.55 },
+    tall: { segs: [...TRUNK, ...ARMS, ...LEGS, ...poly([[-0.12, -0.8], [-0.21, -0.79], [-0.22, -0.56], [-0.12, -0.56]])],
+      n: 70, sc: 1.1, speed: 1.05 },
+    pregnant: { segs: [...TRUNK, ...ARMS, ...LEGS, ...poly([[0.06, -0.7], [0.13, -0.62], [0.14, -0.54], [0.06, -0.47]])],
+      n: 70, sc: 0.96, speed: 0.7 },
+  };
+  const WALKER_PTS = Object.fromEntries(Object.entries(WALKERS).map(([k, W]) => [k, figure(W.segs, W.n, 0.025)]));
+  // the word's idea of a person
+  const PROTO = figure([...TRUNK, ...ARMS, ...LEGS], 64, 0.012);
+  const CROWD = ['child', 'elder', 'runner', 'wheel', 'carrier', 'dancer', 'tall', 'pregnant', 'child', 'runner'];
+  let crowd = null;
+  const fits = []; // who each attempt goes to (-1: her), chosen when it starts
+  const grid = v => Math.round(v / 3) * 3;
+
+  function crowdList() {
+    const narrow = w < 520;
+    if (crowd && crowd.narrow === narrow) return crowd.list;
+    const n = narrow ? 6 : 10;
+    crowd = { narrow, list: CROWD.slice(0, n).map((type, i) => ({
+      type, W: WALKERS[type], dir: i % 2 ? -1 : 1, back: i % 3 === 2, u0: (i + 0.5) / n,
+      ph: Math.random() * TAU, pts: WALKER_PTS[type].map(p => ({ ...p, ox: 0, oy: 0 })),
+      scr: [], x: 0, foot: 0, hh: 0,
+    })) };
+    return crowd.list;
+  }
+
+  function wordLayout() {
+    const narrow = w < 520;
+    const th = Math.min(h * 0.44, w * 0.24, 200);
+    return { narrow, th, gy: h * 0.94, ty: Math.max(28, h * 0.12), ds: clamp(th / 200 + 0.2, 0.55, 1) };
+  }
+
+  function wordCast() {
+    const L = wordLayout();
+    return {
+      persona: { x: w * 0.5, y: L.gy, hgt: L.th, yaw: 0, alpha: 1, exch: 0.35, lens: 0, beat: 0.6, turn: 0.3 },
+      tokens: { PERSONA: { x: w * 0.5, y: L.ty, size: L.narrow ? 11 : 14, alpha: 1 } },
+    };
+  }
+
+  function word(a, dt, since) {
+    const L = wordLayout();
+    const list = crowdList();
+    ctx.strokeStyle = rgba(C.land, 0.15 * a);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.03, L.gy + 3);
+    ctx.lineTo(w * 0.97, L.gy + 3);
+    ctx.stroke();
+    [true, false].forEach(backRow => list.forEach(f => {
+      if (f.back !== backRow) return;
+      const hh = L.th * f.W.sc * (f.back ? 0.8 : 1);
+      const x = wrap(f.u0 + f.dir * f.W.speed * 0.028 * since, -0.12, 1.12) * w;
+      const foot = L.gy - (f.back ? L.th * 0.06 : 0);
+      const bob = -Math.abs(Math.sin(time * (2 + f.W.speed * 2) + f.ph)) * hh * 0.012 * (f.W.bob ?? 1);
+      const al = (f.back ? 0.42 : 0.85) * a;
+      f.x = x;
+      f.foot = foot;
+      f.hh = hh;
+      f.scr.length = 0;
+      f.pts.forEach(p => {
+        const [px, py] = nudge(p, x + p.nx * hh * f.dir + Math.sin(time * 1.3 + p.phase) * 0.8, foot + p.ny * hh + bob, 70, 18);
+        f.scr.push([px, py]);
+        dot(px, py, p.size * 0.8 * L.ds, rgba(p.green ? C.land2 : C.land, al));
+      });
+    }));
+  }
+
+  function fitTarget(n, list) {
+    if (fits[n] !== undefined) return fits[n];
+    if (n === 0) return (fits[n] = -1);
+    const prev = fitTarget(n - 1, list);
+    let best = -1;
+    let bestD = Infinity;
+    list.forEach((f, i) => {
+      if (f.back || i === prev || f.x < w * 0.12 || f.x > w * 0.88) return;
+      const d = Math.abs(f.x - w * 0.5);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return (fits[n] = best);
+  }
+  function fitGeom(t, list) {
+    if (t < 0) {
+      const pts = [];
+      for (let i = 0; i < BODY.length; i += 3) pts.push([BODY[i].sx, BODY[i].sy]);
+      return { x: persona.x, foot: persona.y, hh: persona.hgt, pts };
+    }
+    const f = list[t];
+    return { x: f.x, foot: f.foot, hh: f.hh, pts: f.scr };
+  }
+  function nearest(pts, x, y) {
+    let best = null;
+    let bd = Infinity;
+    pts.forEach(q => {
+      const d = (q[0] - x) ** 2 + (q[1] - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = q;
+      }
+    });
+    return best || [x, y];
+  }
+
+  // the word's attempts, over the crowd and her
+  function wordOver(a, dt, since) {
+    const L = wordLayout();
+    const list = crowdList();
+    const tok = tokens.PERSONA;
+    const u = since - 1.6;
+    if (u < 0) return;
+    const CYCLE = 14;
+    const cyc = Math.floor(u / CYCLE);
+    const c = u - cyc * CYCLE;
+    if (c >= 13.6) return;
+    const T = j => fitGeom(fitTarget(cyc * 3 + j, list), list);
+    const base = (G, p) => [G.x + p.nx * G.hh, G.foot + p.ny * G.hh];
+    const hullC = [w * 0.5, L.gy - L.th * 0.5];
+    const hull = i => {
+      const an = (i / PROTO.length) * TAU - Math.PI / 2 + time * 0.06;
+      return [hullC[0] + Math.cos(an) * w * 0.45, hullC[1] + Math.sin(an) * L.th * 0.72];
+    };
+    const stage = c < 1.2 ? 'unfold' : c < 9.3 ? 'fit' : c < 11 ? 'stretch' : c < 12.2 ? 'tear' : 'fold';
+    let G = null;
+    let from = null;
+    let morph = 0;
+    let q = 0;
+    if (stage === 'unfold') G = T(0);
+    if (stage === 'fit') {
+      const j = Math.min(2, Math.floor((c - 1.2) / 2.7));
+      q = c - 1.2 - j * 2.7;
+      G = T(j);
+      from = j > 0 ? T(j - 1) : null;
+      morph = 0.6 * ease((q - 0.6) / 0.8) * (1 - ease((q - 2.2) / 0.45));
+    }
+    const G2 = stage === 'stretch' || stage === 'tear' || stage === 'fold' ? T(2) : null;
+    let alpha = 1;
+    const pos = PROTO.map((p, i) => {
+      if (stage === 'unfold') {
+        const e = ease((c - (i / PROTO.length) * 0.3) / 0.9);
+        const [bx, by] = base(G, p);
+        return [lerp(tok.x, bx, e), lerp(tok.y, by, e)];
+      }
+      if (stage === 'fit') {
+        let [bx, by] = base(G, p);
+        if (from) {
+          const [fx, fy] = base(from, p);
+          const e = ease(q / 0.7);
+          bx = lerp(fx, bx, e);
+          by = lerp(fy, by, e);
+        }
+        if (morph > 0.01) {
+          const [nx, ny] = nearest(G.pts, bx, by);
+          bx = lerp(bx, nx, morph);
+          by = lerp(by, ny, morph);
+        }
+        return [bx, by];
+      }
+      const [bx, by] = base(G2, p);
+      const [hx, hy] = hull(i);
+      if (stage === 'stretch') {
+        const e = ease((c - 9.3) / 1.3);
+        return [lerp(bx, hx, e), lerp(by, hy, e)];
+      }
+      const t = Math.min(c, 12.2) - 11;
+      const ox = hx - hullC[0];
+      const oy = hy - hullC[1];
+      const ol = Math.hypot(ox, oy) || 1;
+      let x = hx + (ox / ol) * 70 * t;
+      let y = hy + (oy / ol) * 40 * t + 150 * t * t;
+      alpha = 1 - 0.65 * ease(t / 1.2);
+      if (stage === 'fold') {
+        const e = ease((c - 12.2) / 1.3);
+        x = lerp(x, tok.x, e);
+        y = lerp(y, tok.y, e);
+        alpha *= 1 - ease((c - 12.9) / 0.7);
+      }
+      return [x, y];
+    });
+    if (stage === 'fold' && c > 13.2) tok.glow = Math.max(tok.glow, 0.8);
+
+    // the word points at what it is trying to hold
+    if (G) beam(tok.x, tok.y + tok.size * 1.5, G.x, G.foot - G.hh * 1.08, C.symbol, 0.45 * a);
+    if (stage === 'stretch') {
+      const e = ease((c - 9.3) / 1.3);
+      beam(tok.x, tok.y + tok.size * 1.5, hullC[0], hullC[1] - L.th * 0.72, C.symbol, 0.45 * a * e);
+      ctx.beginPath();
+      pos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.strokeStyle = rgba(C.symbol, 0.3 * e * a);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // what the word leaves out
+    if (stage === 'fit' && morph > 0.05) {
+      const thr = G.hh * 0.05;
+      G.pts.forEach(([x, y]) => {
+        let bd = Infinity;
+        pos.forEach(([sx, sy]) => {
+          const d = (sx - x) ** 2 + (sy - y) ** 2;
+          if (d < bd) bd = d;
+        });
+        const k = clamp((Math.sqrt(bd) - thr) / (G.hh * 0.07)) * (morph / 0.6);
+        if (k > 0.05) dot(x, y, 2.2 * L.ds, rgba(C.selfGlow, 0.8 * k * a));
+      });
+    }
+    const size = 2.6 * L.ds + 0.4;
+    pos.forEach(([x, y]) => square(grid(x), grid(y), size, rgba(C.symbol, 0.9 * alpha * a)));
+  }
+
+  // ---- 4. the number ------------------------------------------------------------
+
+  // "1" in the middle of a ring of things. Each one, in turn, is framed and
+  // gives up a single point, which flies to the 1: and the 1 is still 1.
+  // The things stay as they were. In the end all of them at once
+  const THING_SEGS = {
+    chair: [[-0.22, -1, -0.22, -0.45], [-0.22, -0.45, 0.26, -0.45], [-0.22, -0.45, -0.22, 0], [0.26, -0.45, 0.26, 0],
+      [-0.22, -0.74, -0.15, -0.74], [-0.22, -1, -0.15, -1.01]],
+    house: [[-0.4, 0, -0.4, -0.55], [0.4, 0, 0.4, -0.55], [-0.4, 0, 0.4, 0], [-0.5, -0.5, 0, -0.95], [0, -0.95, 0.5, -0.5],
+      [-0.1, 0, -0.1, -0.3], [0.1, 0, 0.1, -0.3], [-0.1, -0.3, 0.1, -0.3],
+      ...poly([[0.18, -0.4], [0.32, -0.4], [0.32, -0.26], [0.18, -0.26], [0.18, -0.4]])],
+    star: poly(Array.from({ length: 11 }, (_, i) => {
+      const an = (i / 10) * TAU - Math.PI / 2;
+      const r = i % 2 ? 0.2 : 0.48;
+      return [Math.cos(an) * r, -0.5 + Math.sin(an) * r];
+    })),
+    dog: [[-0.32, -0.4, 0.22, -0.4], [-0.26, -0.4, -0.29, 0], [-0.16, -0.4, -0.13, 0], [0.12, -0.4, 0.1, 0],
+      [0.2, -0.4, 0.23, 0], [0.22, -0.4, 0.34, -0.62], [0.34, -0.62, 0.48, -0.56], [0.34, -0.62, 0.3, -0.7],
+      [-0.32, -0.4, -0.44, -0.6]],
+    drop: poly(Array.from({ length: 25 }, (_, i) => {
+      const t = (i / 24) * TAU;
+      return [0.32 * Math.sin(t) * Math.sin(t / 2), -0.5 - 0.48 * Math.cos(t)];
+    })),
+    planet: [...circle(0, -0.5, 0.3, 14), ...oval(0, -0.5, 0.52, 0.1, 18)],
+    flower: [[0, 0, 0, -0.6], [0, -0.3, 0.16, -0.42], [0, -0.42, -0.14, -0.5], ...circle(0, -0.76, 0.16, 12),
+      ...circle(0, -0.76, 0.05, 5)],
+  };
+  const THING_PTS = Object.fromEntries(Object.entries(THING_SEGS)
+    .map(([k, segs]) => [k, figure(segs, k === 'planet' || k === 'house' ? 70 : 56, 0.02)]));
+  THING_PTS.stone = Array.from({ length: 46 }, () => {
+    const an = Math.random() * TAU;
+    const r = Math.sqrt(Math.random()) * (1 + 0.12 * Math.sin(3 * an + 1));
+    return { nx: Math.cos(an) * r * 0.34, ny: -0.2 + Math.sin(an) * r * 0.18, ox: 0, oy: 0,
+      size: 1.2 + Math.random() * 1.4, phase: Math.random() * TAU, green: Math.random() < 0.5 };
+  });
+  // the box round each thing: half its width, and its top (a fraction of its size)
+  const FRAME = { chair: [0.3, 1.02], persona: [0.2, 1], life: [0.55, 0.85], house: [0.52, 0.96], star: [0.5, 0.98],
+    dog: [0.5, 0.72], drop: [0.32, 0.98], stone: [0.38, 0.4], planet: [0.55, 0.82], flower: [0.2, 0.94] };
+  const THINGS = ['chair', 'persona', 'life', 'house', 'star', 'dog', 'drop', 'stone', 'planet', 'flower'];
+  let counts = null;  // when each thing gives its point: [[thing, time]]
+  let countsSeen = 0; // up to when the arrivals have lit the 1
+
+  function ringLayout() {
+    const narrow = w < 520;
+    const rx = Math.min(w * 0.41, 450);
+    return { narrow, cx: w * 0.5, cy: h * 0.5, rx, ry: Math.min(h * 0.3, rx * 0.42),
+      S: Math.min(h * 0.22, rx * 0.36, 100), n: narrow ? 7 : 10 };
+  }
+  // the ring turns slowly; the person is at the front when i names her
+  function ringSlot(i, R, since) {
+    const th = Math.PI / 2 + (TAU / R.n) * (i - 1) + 0.045 * (since - 19);
+    const depth = (Math.sin(th) + 1) / 2;
+    const size = R.S * lerp(0.68, 1.12, depth);
+    return { x: R.cx + Math.cos(th) * R.rx, foot: R.cy + Math.sin(th) * R.ry + size * 0.45, size, depth };
+  }
+  const appearAt = i => (i === 1 ? 0 : i === 0 ? 1 : i === 2 ? 2 : 2.4 + (i - 3) * 0.45);
+  function countList(n) {
+    if (counts && counts.n === n) return counts.list;
+    const list = [];
+    let t = 5;
+    for (let i = 0; i < n; i++) {
+      list.push([i, t]);
+      t += i < 3 ? 1.5 : 1.05;
+    }
+    [0, 1, 2].forEach((i, k) => list.push([i, 17.8 + k * 0.8])); // una silla, una persona, una vida
+    for (let b = 21.6; b < 400; b += 4.5) for (let i = 0; i < n; i++) list.push([i, b + i * 0.05]);
+    counts = { n, list };
+    return list;
+  }
+  function frameOf(i, s) {
+    const kind = THINGS[i];
+    if (kind === 'persona') {
+      return { x: persona.x, cy: persona.y - persona.hgt * 0.5, hw: persona.hgt * 0.2, hh: persona.hgt * 0.5,
+        top: persona.y - persona.hgt };
+    }
+    const [hw, top] = FRAME[kind];
+    const y0 = s.foot - s.size * top;
+    const y1 = kind === 'life' ? s.foot - s.size * 0.2 : s.foot;
+    return { x: s.x, cy: (y0 + y1) / 2, hw: s.size * hw, hh: (y1 - y0) / 2, top: y0 };
+  }
+
+  function numberCast(since) {
+    const R = ringLayout();
+    const s = ringSlot(1, R, since);
+    return {
+      persona: { x: s.x, y: s.foot, hgt: s.size * 1.02, yaw: 0, alpha: 0.4 + 0.6 * s.depth, exch: 0.3, lens: 0,
+        beat: 0.6, turn: 0.4 },
+      tokens: { ONE: { x: R.cx, y: R.cy, size: R.narrow ? 13 : 17, alpha: since > 0.2 ? 1 : 0 } },
+    };
+  }
+
+  function number(a, dt, since) {
+    const R = ringLayout();
+    const one = tokens.ONE;
+    const lit = new Array(R.n).fill(0);
+    countList(R.n).forEach(([i, tc]) => {
+      const q = since - tc;
+      if (q >= 0 && q < 2.4) lit[i] = Math.max(lit[i], ease(q / 0.3) * (1 - ease((q - 1.6) / 0.8)));
+    });
+    ctx.beginPath();
+    ctx.ellipse(R.cx, R.cy, R.rx, R.ry, 0, 0, TAU);
+    ctx.strokeStyle = rgba(C.abstract, 0.1 * a);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    [...Array(R.n).keys()].map(i => ({ i, s: ringSlot(i, R, since) }))
+      .sort((p, q) => p.s.depth - q.s.depth)
+      .forEach(({ i, s }) => {
+        const kind = THINGS[i];
+        const show = ease((since - appearAt(i)) / 1.2);
+        if (show <= 0.01) return;
+        // every one of them is a 1
+        ctx.beginPath();
+        ctx.moveTo(one.x, one.y);
+        ctx.lineTo(s.x, s.foot - s.size * 0.5);
+        ctx.strokeStyle = rgba(C.abstract, (0.06 + 0.2 * lit[i]) * show * a);
+        ctx.setLineDash([3, 6]);
+        ctx.lineDashOffset = -time * 12;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const al = (0.35 + 0.55 * s.depth) * show * a;
+        if (kind === 'life') drawLife(s.x, s.foot - s.size * 0.45, s.size * 1.05, s.size * 0.42, al, i);
+        else if (kind !== 'persona') drawThing(THING_PTS[kind], s.x, s.foot, s.size, al, lit[i]);
+      });
+  }
+
+  // the frames, the points that fly to the 1, and the 1 taking them
+  function numberOver(a, dt, since) {
+    const R = ringLayout();
+    const one = tokens.ONE;
+    countList(R.n).forEach(([i, tc]) => {
+      const q = since - tc;
+      const arrive = tc + 1.35;
+      if (arrive > countsSeen && arrive <= since) one.glow = 1;
+      if (q >= 1.35 && q < 2.45) {
+        const v = (q - 1.35) / 1.1;
+        ctx.beginPath();
+        ctx.arc(one.x, one.y, one.size * 1.6 + v * 60, 0, TAU);
+        ctx.strokeStyle = rgba(C.abstract, (1 - v) * 0.35 * a);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      if (q < 0 || q > 2.4) return;
+      const F = frameOf(i, ringSlot(i, R, since));
+      const f = 1 + 0.6 * (1 - ease(q / 0.45));
+      const al = ease(q / 0.2) * (1 - ease((q - 1.6) / 0.8)) * a;
+      const bx = F.hw * f + 5;
+      const by = F.hh * f + 5;
+      ctx.strokeStyle = rgba(C.abstract, 0.85 * al);
+      ctx.lineWidth = 1.4;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+        const x = F.x + sx * bx;
+        const y = F.cy + sy * by;
+        ctx.beginPath();
+        ctx.moveTo(x, y - sy * 7);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x - sx * 7, y);
         ctx.stroke();
       });
-      ctx.setLineDash([]);
-    }
-    camps.forEach((p, i) => {
-      const color = bonds ? [0, 1, 2].map(c => lerp(C.land[c], (p.side < 0 ? C.land : C.enemy)[c], sort))
-        : (p.side < 0 ? C.land : C.enemy);
-      dot(at[i][0], at[i][1], p.size, rgba(color, 0.85 * a));
+      if (q > 0.45) {
+        // and it is 1
+        ctx.font = `600 11px ${MONO}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = rgba(C.abstract, ease((q - 0.45) / 0.3) * (1 - ease((q - 1.9) / 0.5)) * a);
+        ctx.fillText('1', F.x, F.cy - by - 4);
+      }
+      if (q > 0.45 && q < 1.35) {
+        const mx = (F.x + one.x) / 2 + (F.cy - one.y) * 0.25;
+        const my = (F.cy + one.y) / 2 - Math.abs(F.x - one.x) * 0.12;
+        [0, 0.05, 0.1].forEach((lag, k) => {
+          const t = ease((q - 0.45 - lag) / 0.9);
+          if (t <= 0) return;
+          const x = (1 - t) * (1 - t) * F.x + 2 * (1 - t) * t * mx + t * t * one.x;
+          const y = (1 - t) * (1 - t) * F.cy + 2 * (1 - t) * t * my + t * t * one.y;
+          dot(x, y, 2.6 - k * 0.6, rgba(k ? C.abstract : C.selfGlow, (1 - k * 0.35) * a));
+        });
+      }
     });
+    countsSeen = since;
   }
 
-  // 5. A flag: a cloth or a drawing on paper, the people or the land they
-  // live on, friendship or enmity. All of it and none of it: the flag itself
-  // is hollow, and yet it turns friends into enemies
-  function flag(a, dt, since) {
-    const cx = w * 0.5;
-    const size = Math.min(52, h * 0.11);
-    const flagY = Math.max(size * 0.6 + 12, h * 0.15);
-    const spread = Math.min(w * 0.3, 210);
-    const narrow = spread < 150;
-    const sc = Math.min(spread * 0.82, h * 0.3, 150);
-    const rowY = h * 0.62;
-    const top = rowY - sc * 0.4;
-    const from = flagY + size * 0.75;
-    const xs = [cx - spread, cx, cx + spread];
-    const show = i => ease((since - 0.4 - i * 0.9) / 1.4);
-    for (let k = 0; k < 3; k++) {
-      const t = (time * 0.4 + k / 3) % 1;
-      ctx.beginPath();
-      ctx.ellipse(cx, from + t * (top - from), 14 + t * spread * 1.15, 5 + t * 12, 0, 0.08 * Math.PI, 0.92 * Math.PI);
-      ctx.strokeStyle = rgba(C.abstract, (1 - t) * 0.3 * a);
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    }
-    xs.forEach((x, i) => link(cx, from, x, top - 10, C.abstract, 0.5 * a * show(i)));
-    drawCloth(xs[0], rowY, sc, a * show(0));
-    drawLand(xs[1], rowY, sc, a * show(1));
-    drawCamps(xs[2], rowY, sc, a * show(2), ease((since - 4) / 4), true);
-    const labels = [['tela', 'papel'], ['personas', 'territorio'], ['amistad', 'enemistad']];
-    labels.forEach((parts, i) => caption(parts, xs[i], rowY + sc * 0.42 + 12, a * show(i), narrow));
-    // everything and nothing: the cloth of the flag holds nothing at all
-    flagShape(cx, flagY, size, C.abstract, a, 0.04 + 0.06 * (0.5 + 0.5 * Math.sin(time * 1.4)));
-  }
+  // ---- 5-7. the space of symbols ---------------------------------------------
 
-  // ---- the layer of symbols (phase 6) --------------------------------------
-
-  // The symbols of the earlier phases, then the ideas and concepts that
-  // grow among them
-  const SYMBOLS = [
-    { text: 'ÁRBOL', color: C.symbol, textColor: C.symbolText },
-    { text: '1', color: C.abstract, textColor: C.abstractText },
-    { flag: true, color: C.abstract },
-    { text: 'f(t)', color: C.abstract, textColor: C.abstractText },
-    { text: 'IDEA', color: C.abstract, textColor: C.abstractText, concept: 0 },
-    { text: '{ … }', color: C.abstract, textColor: C.abstractText, concept: 1 },
-    { text: 'CONCEPTO', color: C.abstract, textColor: C.abstractText, concept: 2 },
-  ];
-
-  function drawNode(node, x, y, size) {
-    if (node.flag) flagShape(x, y, size * 1.8, node.color, 1);
-    else token(node.text, x, y, node.color, node.textColor, size);
-  }
-
-  // Where things are in the "space" phase. Above, the plane of concepts: a
-  // mind in its centre and the symbols in a ring around it (the four that
-  // point at the world in front, the ideas behind). Below, the world, each
-  // thing right under the symbol that points at it. rise: 0 → 1 as the
-  // plane lifts off
-  const RING = [155, 115, 65, 25, 215, 270, 325].map(d => (d * Math.PI) / 180);
+  // Above, the plane of symbols: the four that point at the world in front,
+  // the ideas behind. Below, the world, each thing under its symbol: her,
+  // a chair, a house, a life. rise: 0 → 1 as the plane lifts off
+  const RING_AT = [155, 115, 65, 25, 215, 270, 325].map(d => (d * Math.PI) / 180);
   function spaceLayout(rise) {
     const cx = w * 0.5;
     const gap = Math.min(w * 0.22, 170);
@@ -659,10 +1380,10 @@ const Mapa = (() => {
     const size = w < 520 ? 10 : 12;
     const rx = Math.min(w * 0.46, 440);
     const ry = Math.max(rx * 0.22, size * 5);
-    const nodes = SYMBOLS.map((node, i) => ({
-      x: cx + Math.cos(RING[i]) * rx * 0.82,
-      y: planeY + Math.sin(RING[i]) * ry * 0.82,
-      size: node.concept === undefined ? size : size - 1,
+    const nodes = RING_AT.map((an, i) => ({
+      x: cx + Math.cos(an) * rx * 0.82,
+      y: planeY + Math.sin(an) * ry * 0.82,
+      size: i < 4 ? size : size - 1,
     }));
     const xs = nodes.slice(0, 4).map(n => n.x);
     nodes.forEach((n, i) => {
@@ -671,55 +1392,22 @@ const Mapa = (() => {
     });
     return { cx, gap, scale, groundY, planeY, rx, ry, xs, nodes, core: { x: cx, y: planeY } };
   }
+  const worldTops = L => [1.2, 0.95, 1, 0.6].map((k, i) => [L.xs[i], L.groundY - L.scale * k]);
 
-  // The world the symbols point at: a tree, a person, two camps and a wave.
-  // fall: 0 → 1 as it drops away (phase 7). Returns the top of each thing.
-  function drawWorld(L, a, fall = 0) {
+  function drawWorld(L, a, steps = 0, tint = null, dx = 0, dy = 0) {
     const s = L.scale;
-    const dy = fall * fall * h * 0.6;
     const g = L.groundY + dy;
-    const grey = fall > 0;
-    ctx.strokeStyle = rgba(C.land, 0.18 * a);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.06, g + 4);
-    ctx.lineTo(w * 0.94, g + 4);
-    ctx.stroke();
-    drawTree(L.xs[0], g - s * 0.45, s, a, 0.7);
-    const ps = s * 0.72;
-    person.forEach(p => {
-      const jx = Math.sin(time * 1.3 + p.phase) * 1.2;
-      const [px, py] = nudge(p, L.xs[1] + p.nx * ps + jx, g - ps * 0.5 + p.ny * ps, 70, 20);
-      dot(px, py, p.size * 0.9, rgba(grey ? C.lost : (p.green ? C.land2 : C.land), 0.8 * a));
-    });
-    drawCamps(L.xs[2], g - s * 0.25, s * 1.1, a, 1);
-    ctx.beginPath();
-    for (let k = 0; k <= 40; k++) {
-      const x = L.xs[3] - s * 0.45 + (k / 40) * s * 0.9;
-      const y = g - s * 0.25 + Math.sin(k * 0.45 - time * 2.4) * s * 0.13;
-      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    if (!tint) {
+      ctx.strokeStyle = rgba(C.land, 0.18 * a);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.06, g + 4);
+      ctx.lineTo(w * 0.94, g + 4);
+      ctx.stroke();
     }
-    ctx.strokeStyle = rgba(C.land2, 0.85 * a);
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    return [g - s, g - ps * 1.2, g - s * 0.5, g - s * 0.45].map((y, i) => ({ x: L.xs[i], y }));
-  }
-
-  // The wave, as the symbols see it: a few samples and steps
-  function drawSampled(L, a) {
-    const s = L.scale;
-    const g = L.groundY;
-    ctx.beginPath();
-    for (let k = 0; k <= 8; k++) {
-      const x = L.xs[3] - s * 0.45 + (k / 8) * s * 0.9;
-      const y = g - s * 0.25 + Math.sin(k * 5 * 0.45 - time * 2.4) * s * 0.13;
-      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      if (k < 8) ctx.lineTo(x + s * 0.9 / 8, y);
-      dot(x, y, 2.4, rgba(C.symbol, 0.9 * a));
-    }
-    ctx.strokeStyle = rgba(C.symbol, 0.6 * a);
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    drawThing(THING_PTS.chair, L.xs[1] + dx, g, s * 0.92, a, 0, tint);
+    drawThing(THING_PTS.house, L.xs[2] + dx, g, s * 0.98, a, 0, tint);
+    drawLife(L.xs[3] + dx, g - s * 0.3, s * 0.95, s * 0.3, a, 3, steps, tint);
   }
 
   function drawPlane(L, a) {
@@ -736,35 +1424,6 @@ const Mapa = (() => {
       ctx.strokeStyle = rgba(C.abstract, (i ? 0.12 : 0.35) * a);
       ctx.lineWidth = 1;
       ctx.stroke();
-    });
-  }
-
-  // When each symbol shows up in the "space" phase (the ideas come later)
-  const spaceStart = node => (node.concept === undefined ? 0.6 : 3.5 + node.concept * 1.3);
-  function spaceAlpha(node, since) {
-    return ease((since - spaceStart(node)) / 1.5);
-  }
-
-  // The symbols point at each other in a closed loop, round and round: they
-  // close in on themselves
-  function loopLinks(L, alphaOf, a) {
-    const order = [0, 1, 2, 3, 6, 5, 4]; // around the ring
-    order.forEach((i, k) => {
-      const j = order[(k + 1) % order.length];
-      const p = L.nodes[i];
-      const q = L.nodes[j];
-      const al = alphaOf(i) * alphaOf(j);
-      if (al <= 0.01) return;
-      ctx.strokeStyle = rgba(C.abstract, 0.32 * al * a);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(q.x, q.y);
-      ctx.stroke();
-      for (let m = 0; m < 2; m++) {
-        const u = (time * 0.35 + m * 0.5) % 1;
-        dot(lerp(p.x, q.x, u), lerp(p.y, q.y, u), 1.8, rgba(C.symbol, 0.8 * al * a * Math.sin(u * Math.PI)));
-      }
     });
   }
 
@@ -817,41 +1476,282 @@ const Mapa = (() => {
     dot(x, y, r * 0.18 + Math.sin(time * 2.2) * 0.6, rgba(C.selfGlow, 0.95 * alpha));
   }
 
-  // 6. The representations make a space of their own, above the world: ideas
-  // and concepts, groups, continuous things cut into steps, all of them
-  // pointing at one another in a loop. A mind lives there, in the middle,
-  // and only there: it reaches the symbols with its arms, and only the
-  // symbols reach down to the world. The mind never touches it
-  function detach(a, dt, since) {
-    const L = spaceLayout(ease(since / 3));
-    const tops = drawWorld(L, a);
-    drawPlane(L, a * ease(since / 1.5));
-    drawSampled(L, a * ease((since - 8) / 2));
-    const alphaOf = i => spaceAlpha(SYMBOLS[i], since);
-    const grow = i => ease((since - spaceStart(SYMBOLS[i]) - 1.2) / 1.6);
-    for (let i = 0; i < 4; i++) {
+  // When the ideas are born (seconds into the loop) and between which two
+  // symbols: they come out of their talk
+  const BIRTH = { IDEA: [3, 'PERSONA', 'ONE'], SET: [5.5, 'ONE', 'FT'], CONCEPTO: [8, 'CASA', 'IDEA'] };
+  const PACKET_EVERY = 0.22; // a message between two symbols every...
+  const PACKET_TRIP = 1.1;   // ...and how long it takes to arrive
+  const GLYPHS = '·1x∂{}→≈aλ0f=';
+  const AMALGAMS = [['PERSONA', 'ONE'], ['CASA', 'FT'], ['IDEA', 'CONCEPTO']];
+  let packetsSeen = -1;
+
+  function spaceTimes() {
+    return {
+      st: spaceStart === null ? 0 : clock - spaceStart,
+      lt: loopStart === null ? -1 : clock - loopStart,
+      at: alienStart === null ? -1 : clock - alienStart,
+    };
+  }
+  const scrambleAt = at => (at < 0 ? 0 : ease((at - 6.8) / 1.5) * (1 - ease((at - 15.5) / 1.5)));
+
+  function spaceCast() {
+    const { st, lt, at } = spaceTimes();
+    const L = spaceLayout(ease(st / 3));
+    const tops = worldTops(L);
+    const scr = scrambleAt(at);
+    const cast = {};
+    RING.forEach((name, i) => {
       const n = L.nodes[i];
-      const down = ease((since - 3.2 - i * 0.35) / 1.4);
-      beam(n.x, n.y + n.size * 1.5, tops[i].x, tops[i].y - 6, SYMBOLS[i].color, 0.65 * a * alphaOf(i) * down);
-    }
-    loopLinks(L, i => alphaOf(i) * ease((since - 6) / 2), a);
-    SYMBOLS.forEach((_, i) => arm(L.core.x, L.core.y, L.nodes[i].x, L.nodes[i].y, grow(i), a, i));
-    drawCore(L.core.x, L.core.y, w < 520 ? 18 : 26, a * ease((since - 1) / 1.2));
-    SYMBOLS.forEach((node, i) => {
-      ctx.save();
-      ctx.globalAlpha *= alphaOf(i);
-      drawNode(node, L.nodes[i].x, L.nodes[i].y, L.nodes[i].size);
-      ctx.restore();
+      const t = { x: n.x, y: n.y, size: n.size * (1 - 0.15 * scr), scramble: scr };
+      if (i < 4) {
+        // they rise from their things (the 1 is there already, and flies)
+        t.alpha = st > 0.6 + i * 0.45 || tokens[name].alpha > 0.5 ? 1 : 0;
+        t.from = { x: tops[i][0], y: tops[i][1] };
+        t.rate = 2.6;
+      } else {
+        const [born, p, q] = BIRTH[name];
+        t.alpha = lt >= born ? 1 : 0;
+        t.from = { x: (tokens[p].x + tokens[q].x) / 2, y: (tokens[p].y + tokens[q].y) / 2 };
+      }
+      cast[name] = t;
     });
+    return {
+      persona: { x: L.xs[0], y: L.groundY, hgt: L.scale * 1.2, yaw: 0, alpha: 1, exch: 0.4, lens: 0, beat: 0.5, turn: 0.35 },
+      tokens: cast,
+    };
   }
 
-  // ---- the agent's cell (phase 7) ----------------------------------------
+  // the n-th message between two symbols
+  function packet(n) {
+    const t0 = 0.5 + n * PACKET_EVERY;
+    const live = RING.filter((name, i) => i < 4 || t0 >= BIRTH[name][0]);
+    const p = live[Math.floor(hash(n, 1) * live.length)];
+    let q = live[Math.floor(hash(n, 2) * live.length)];
+    if (q === p) q = live[(live.indexOf(p) + 1) % live.length];
+    return { t0, p, q, glyph: GLYPHS[Math.floor(hash(n, 3) * GLYPHS.length)] };
+  }
+  // a way across the plane, bowed towards its middle
+  function across(P, Q, L, u) {
+    const cx = lerp((P.x + Q.x) / 2, L.cx, 0.45);
+    const cy = lerp((P.y + Q.y) / 2, L.planeY, 0.45);
+    return [(1 - u) * (1 - u) * P.x + 2 * (1 - u) * u * cx + u * u * Q.x,
+      (1 - u) * (1 - u) * P.y + 2 * (1 - u) * u * cy + u * u * Q.y];
+  }
+
+  // The plane, smaller, inside itself, and again
+  function drawRecursion(L, al) {
+    if (al <= 0.01) return;
+    for (let k = 1; k <= 3; k++) {
+      const f = 0.36 ** k;
+      const spin = time * 0.15 * k;
+      const rx = L.rx * f;
+      const ry = L.ry * f;
+      const a = al / k;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(L.cx, L.planeY, rx, ry, 0, 0, TAU);
+      ctx.strokeStyle = rgba(C.abstract, 0.4 * a);
+      ctx.stroke();
+      const pts = RING_AT.map(an => [L.cx + Math.cos(an + spin) * rx * 0.82, L.planeY + Math.sin(an + spin) * ry * 0.82]);
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.strokeStyle = rgba(C.abstract, 0.22 * a);
+      ctx.stroke();
+      pts.forEach(([x, y], i) => {
+        const bw = Math.max(3, 40 * f);
+        const bh = Math.max(2, 16 * f);
+        ctx.strokeStyle = rgba(i === 0 || i === 2 ? C.symbol : C.abstract, 0.7 * a);
+        ctx.strokeRect(x - bw / 2, y - bh / 2, bw, bh);
+      });
+    }
+  }
+
+  // A symbol that points at itself
+  function selfLoop(o, al, seed) {
+    if (al <= 0.01) return;
+    ctx.font = `600 ${o.size}px ${MONO}`;
+    const half = Math.max(48, ctx.measureText(TOKENS[RING[seed]][0]).width + 32) / 2;
+    const r = o.size * 1.25;
+    const cx = o.x + half - 2;
+    const cy = o.y - o.size * 1.5 - r * 0.55;
+    const from = Math.PI * 0.62;
+    const to = Math.PI * 2.32;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, from, to);
+    ctx.strokeStyle = rgba(C.abstract, 0.65 * al);
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.lineDashOffset = -time * 10;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const ex = cx + Math.cos(to) * r;
+    const ey = cy + Math.sin(to) * r;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - 5, ey - 3);
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - 1, ey - 6);
+    ctx.stroke();
+    const u = from + ((time * 0.9 + seed) % 1) * (to - from);
+    dot(cx + Math.cos(u) * r, cy + Math.sin(u) * r, 1.8, rgba(C.symbol, 0.9 * al));
+  }
+
+  // The strange loop: a Möbius strip round the plane, through the symbols.
+  // What runs along its edge comes back on the other side
+  function drawMobius(L, al) {
+    if (al <= 0.01) return;
+    const R = 0.82;
+    const half = 0.17;
+    const rot = time * 0.12;
+    const at = (u, v) => {
+      const r = R + v * half * Math.cos(u / 2);
+      const X = r * Math.cos(u + rot);
+      const Z = r * Math.sin(u + rot);
+      const Y = v * half * Math.sin(u / 2);
+      return [L.cx + X * L.rx, L.planeY + Z * L.ry - Y * L.rx * 0.55, (Z + 1) / 2];
+    };
+    for (let k = 0; k < 28; k++) {
+      const u = (k / 28) * TAU;
+      const p = at(u, -1);
+      const q = at(u, 1);
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.lineTo(q[0], q[1]);
+      ctx.strokeStyle = rgba(C.abstract, (0.05 + 0.16 * (p[2] + q[2]) / 2) * al);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    const N = 160;
+    let prev = at(0, 1);
+    for (let k = 1; k <= N; k++) {
+      const cur = at((k / N) * 2 * TAU, 1); // one edge, twice round
+      ctx.beginPath();
+      ctx.moveTo(prev[0], prev[1]);
+      ctx.lineTo(cur[0], cur[1]);
+      ctx.strokeStyle = rgba(C.abstract, (0.15 + 0.5 * cur[2]) * al);
+      ctx.lineWidth = 0.8 + cur[2] * 0.9;
+      ctx.stroke();
+      prev = cur;
+    }
+    for (let m = 0; m < 2; m++) {
+      const p = at((time * 0.5 + m * TAU) % (2 * TAU), 1);
+      dot(p[0], p[1], 2.4, rgba(C.symbol, 0.9 * al));
+    }
+  }
+
+  function space(a) {
+    const { st, lt, at } = spaceTimes();
+    const L = spaceLayout(ease(st / 3));
+    const tops = worldTops(L);
+    // how much the symbols look down at the world: less as they talk among
+    // themselves, and fully again at the end, when they point at it
+    let down = lt < 0 ? 1 : lerp(1, 0.3, ease(lt / 3));
+    if (at >= 0) down = lerp(down, 1, ease((at - 15.5) / 2));
+    // our world, one of the many ways it could be
+    if (at > 18) {
+      const g = ease((at - 18.5) / 2.5);
+      [[-1, C.abstract], [1, C.symbol]].forEach(([side, color], k) => {
+        const dx = side * w * 0.016 * g * (1 + 0.3 * Math.sin(time * 0.7 + k));
+        const dy = -h * 0.016 * g * (k + 1);
+        drawWorld(L, a * 0.22 * g, 0, color, dx, dy);
+        drawPersona({ ...persona, x: persona.x + dx, y: persona.y + dy }, a * 0.25 * g, color);
+      });
+    }
+    drawWorld(L, a * (0.75 + 0.25 * down), ease((st - 6) / 2));
+    drawPlane(L, a * ease(st / 1.5));
+    RING.slice(0, 4).forEach((name, i) => {
+      const o = tokens[name];
+      const al = 0.65 * a * o.alpha * ease((st - 2.4 - i * 0.35) / 1.4) * down;
+      beam(o.x, o.y + o.size * 1.5, tops[i][0], tops[i][1] - 6, TOKENS[name][1], al);
+    });
+    if (lt < 0) return;
+
+    // the loop: they talk, point at themselves, hold copies of their plane,
+    // learn, and twist into a strange loop
+    const awake = at < 0 ? 0 : ease(at / 2);
+    drawRecursion(L, ease((lt - 4) / 2.5) * (1 - awake));
+    const mob = ease((lt - 13) / 4) * (at < 0 ? 1 : lerp(1, 0.35, ease(at / 3)));
+    drawMobius(L, a * mob);
+    const weight = {};
+    const done = Math.floor((lt - 0.5 - PACKET_TRIP) / PACKET_EVERY);
+    for (let n = 0; n <= done; n++) {
+      const { p, q } = packet(n);
+      const key = p < q ? `${p} ${q}` : `${q} ${p}`;
+      weight[key] = (weight[key] || 0) + 1;
+    }
+    Object.entries(weight).forEach(([key, n]) => {
+      const [p, q] = key.split(' ').map(k => tokens[k]);
+      ctx.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        const [x, y] = across(p, q, L, k / 16);
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = rgba(C.abstract, Math.min(0.5, 0.06 + n * 0.03) * p.alpha * q.alpha * (1 - 0.45 * mob) * a);
+      ctx.lineWidth = 0.5 + Math.min(3, n * 0.2);
+      ctx.stroke();
+    });
+    ctx.font = `500 10px ${MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let n = Math.max(0, done); n <= Math.floor((lt - 0.5) / PACKET_EVERY); n++) {
+      const pk = packet(n);
+      const u = (lt - pk.t0) / PACKET_TRIP;
+      if (u < 0 || u >= 1) continue;
+      const [x, y] = across(tokens[pk.p], tokens[pk.q], L, ease(u));
+      const [, color] = TOKENS[pk.p];
+      ctx.fillStyle = rgba(color, Math.sin(u * Math.PI) * 0.95 * a);
+      ctx.fillText(pk.glyph, x, y);
+    }
+    for (let n = Math.max(0, done - 6); n <= done; n++) {
+      const pk = packet(n);
+      const end = pk.t0 + PACKET_TRIP;
+      if (end > packetsSeen && end <= lt) tokens[pk.q].glow = Math.max(tokens[pk.q].glow, 0.6);
+    }
+    packetsSeen = lt;
+    selfLoop(tokens.FT, ease((lt - 2.5) / 1.5) * tokens.FT.alpha * a, 3);
+    selfLoop(tokens.CONCEPTO, ease((lt - 10) / 1.5) * tokens.CONCEPTO.alpha * a, 6);
+    if (lt > 17) halo(L.cx, L.planeY, 50, 0.2 * ease((lt - 17) / 4) * (1 - awake) * a); // something new
+    if (at < 0) return;
+
+    // a mind lights up among them and reaches for them; they fuse, turn
+    // unreadable, and point at our world again
+    RING.forEach((name, i) => {
+      const o = tokens[name];
+      arm(L.cx, L.planeY, o.x, o.y, ease((at - 0.8 - i * 0.25) / 1.6), a * o.alpha, i);
+    });
+    drawCore(L.cx, L.planeY, w < 520 ? 18 : 26, a * ease(at / 1.6));
+    const am = ease((at - 2.5) / 2) * (1 - 0.6 * ease((at - 16) / 2));
+    if (am > 0.01) {
+      AMALGAMS.forEach(([p, q], k) => {
+        const P = tokens[p];
+        const Q = tokens[q];
+        const f = 0.5 + 0.22 * Math.sin(time * 0.45 + k * 2);
+        const x = lerp(lerp(P.x, Q.x, f), L.cx, 0.3);
+        const y = lerp(lerp(P.y, Q.y, f), L.planeY, 0.3);
+        const r = 11 + 3 * Math.sin(time * 1.3 + k);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2);
+        g.addColorStop(0, rgba(k % 2 ? C.symbol : C.abstract, 0.3 * am * a));
+        g.addColorStop(1, rgba(C.abstract, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
+        for (let j = 0; j < 16; j++) {
+          const an = time * (1.2 + (j % 3) * 0.3) + j * 0.7 + k;
+          const rr = r * (0.3 + (j % 4) * 0.22);
+          dot(x + Math.cos(an) * rr, y + Math.sin(an) * rr * 0.6, 1.3,
+            rgba(j % 2 ? C.symbol : C.abstract, 0.85 * am * a));
+        }
+      });
+    }
+  }
+
+  // ---- the agent's cell (phase 8) ----------------------------------------
 
   // The symbols rebuild a facsimile of the world, and what they rebuild is
   // her: a room in 3D, coarse, every point snapped to a grid (squares, not
   // the round dots of the real world). A desk against the back wall, a
   // computer, a door on the left that does not open, and the agent sitting
-  // with her back to us, typing. In phase 8 the same points rise and become
+  // with her back to us, typing. In phase 9 the same points rise and become
   // the brain
   const VOX = 0.045;
   const snap = v => Math.round(v / VOX) * VOX;
@@ -1054,8 +1954,16 @@ const Mapa = (() => {
     ctx.stroke();
   }
 
-  // 7. From the symbols, a facsimile of reality: the points come out of the
-  // symbols of phase 6 and rebuild, roughly, the room she is in, and her
+  // 8. From the symbols, a facsimile of reality: the points come out of the
+  // symbols of the space and rebuild, roughly, the room she is in, and her.
+  // The symbols hang where they were, and fade (cellCast)
+  function cellCast(since) {
+    const L = spaceLayout(1);
+    const fade = 1 - ease((since - 2.4) / 2.2);
+    return { tokens: Object.fromEntries(RING.map((name, i) => [name,
+      { x: L.nodes[i].x, y: L.nodes[i].y, size: L.nodes[i].size, alpha: fade }])) };
+  }
+
   function cell(a, dt, since) {
     const V = cellView();
     const L = spaceLayout(1);
@@ -1076,25 +1984,15 @@ const Mapa = (() => {
       const [color, al, size] = moteLook(m, p);
       square(x, y, size, rgba(color, al * a * Math.min(1, 0.3 + u)));
     });
-    // the symbols it is made from hang where they were, and fade
-    const fade = 1 - ease((since - 2.4) / 2.2);
-    if (fade > 0.01) {
-      SYMBOLS.forEach((node, i) => {
-        ctx.save();
-        ctx.globalAlpha *= fade;
-        drawNode(node, L.nodes[i].x, L.nodes[i].y, L.nodes[i].size);
-        ctx.restore();
-      });
-    }
     caption(['morant@lab-03.diff.net'], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
   }
 
-  // ---- the mind and its arms (phases 8 and 9) -----------------------------
+  // ---- the mind and its arms (phases 9 and 10) ----------------------------
 
   // What the mind is made of: words, symbols, equations and models, by the
   // thousand
   const THOUGHTS = {
-    words: ['ÁRBOL', 'IDEA', 'CONCEPTO', 'casa', 'madre', 'agua', 'tiempo', 'yo', 'tú', 'nosotros',
+    words: ['PERSONA', 'IDEA', 'CONCEPTO', 'casa', 'madre', 'agua', 'tiempo', 'yo', 'tú', 'nosotros',
       'miedo', 'amor', 'frontera', 'nación', 'amigo', 'enemigo', 'silla', 'persona', 'vida', 'muerte',
       'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Valladolid', 'Ávila', 'rescate', 'sala',
       'diferencia', 'memoria', 'olvido', 'error', 'cambio', 'mapa', 'mundo', 'símbolo', 'palabra',
@@ -1227,7 +2125,7 @@ const Mapa = (() => {
   }
 
   // Every thought has a place inside the brain. Some are there from the
-  // start; the rest arrive as the mind feeds on the world (phase 9)
+  // start; the rest arrive as the mind feeds on the world (phase 10)
   const glyphs = [];
   while (glyphs.length < 1400) {
     const x = Math.random() * 1.8 - 0.9;
@@ -1331,7 +2229,7 @@ const Mapa = (() => {
     [0.86, 'person'], [0.91, 'tower', true], [0.96, 'person'],
   ];
 
-  // Which arm goes for which thing, and when (in the end, phase 9)
+  // Which arm goes for which thing, and when (in the end, phase 10)
   let plan = null;
   function worldPlan() {
     const narrow = w < 520;
@@ -1665,7 +2563,7 @@ const Mapa = (() => {
     return B;
   }
 
-  // 8. The mind. The cell goes up point by point; her AGENTS.md comes out of
+  // 9. The mind. The cell goes up point by point; her AGENTS.md comes out of
   // her, line by line, and its words go into what the points are making: a
   // brain on the plane above, full of words, symbols, equations and models.
   // Then she goes up too, into its core. Under it, the physical plane: the
@@ -1674,7 +2572,7 @@ const Mapa = (() => {
     mindScene(a, since);
   }
 
-  // 9. The end: the arms take the world, thing by thing, up into the brain,
+  // 10. The end: the arms take the world, thing by thing, up into the brain,
   // which grows brighter and fuller. Then they go down into the text under
   // the map and wait. In the last collapse (absorb) they take the text too
   // and the brain folds into the singularity, which implodes
@@ -1741,9 +2639,55 @@ const Mapa = (() => {
     ctx.stroke();
   }
 
-  const DRAW = { territory, compression, word, number, flag, detach, cell, mind, end };
+  // Each phase: where the actors go (cast), what is drawn under them and
+  // what over them
+  const SCENES = {
+    territory: { cast: territoryCast, under: territory },
+    compression: { cast: compressionCast, under: compression, over: compressionOver },
+    word: { cast: wordCast, under: word, over: wordOver },
+    number: { cast: numberCast, under: number, over: numberOver },
+    detach: { cast: spaceCast, under: space },
+    loop: { cast: spaceCast, under: space },
+    alien: { cast: spaceCast, under: space },
+    cell: { cast: cellCast, under: cell },
+    mind: { under: mind },
+    end: { under: end },
+  };
   // these go on from one another, with no cross-fade
-  const FLOWS = { cell: 'mind', mind: 'end' };
+  const FLOWS = { detach: 'loop', loop: 'alien', cell: 'mind', mind: 'end' };
+
+  // What a phase starts afresh when it comes. The space goes on through
+  // detach, loop and alien: if one of them comes first (a reload), the
+  // earlier ones are taken as already played
+  function enter(phase) {
+    if (phase === 'compression') {
+      streams.length = 0;
+      spawnDebt = 0;
+    }
+    if (phase === 'word') fits.length = 0;
+    if (phase === 'number') {
+      counts = null;
+      countsSeen = 0;
+    }
+    if (phase === 'detach') {
+      spaceStart = clock;
+      loopStart = null;
+      alienStart = null;
+    }
+    if (phase === 'loop') {
+      if (spaceStart === null) spaceStart = clock - 12;
+      loopStart = clock;
+      alienStart = null;
+      packetsSeen = -1;
+    }
+    if (phase === 'alien') {
+      if (loopStart === null) loopStart = clock - 26;
+      if (spaceStart === null) spaceStart = loopStart - 12;
+      alienStart = clock;
+    }
+    if (phase === 'mind') mindStart = clock;
+    if (phase === 'end' && mindStart === null) mindStart = clock - 60;
+  }
 
   // ---- loop ---------------------------------------------------------------
 
@@ -1811,15 +2755,32 @@ const Mapa = (() => {
     ctx.fillRect(0, 0, w, h);
     armsOut = null;
     const mix = Math.min(1, (clock - fadeStart) / FADE);
-    const draw = (state, alpha) => {
+    const scene = current && SCENES[current.phase];
+    moveActors(scene && scene.cast ? scene.cast(clock - current.start) : null, dt);
+    const draw = (state, alpha, layer) => {
+      const fn = SCENES[state.phase][layer];
+      if (!fn) return;
       ctx.save();
       ctx.globalAlpha = master * alpha;
       inert = state.phase === 'end';
-      DRAW[state.phase](1, dt, clock - state.start);
+      fn(1, dt, clock - state.start);
       ctx.restore();
     };
-    if (previous && mix < 1) draw(previous, 1 - mix);
-    if (current) draw(current, mix);
+    const both = layer => {
+      if (previous && mix < 1) draw(previous, 1 - mix, layer);
+      if (current) draw(current, mix, layer);
+    };
+    both('under');
+    ctx.save();
+    ctx.globalAlpha = master;
+    inert = false;
+    drawPersona(persona);
+    ctx.restore();
+    both('over');
+    ctx.save();
+    ctx.globalAlpha = master;
+    drawTokens();
+    ctx.restore();
     if (mix >= 1) previous = null;
     drawOver();
 
@@ -1883,6 +2844,7 @@ const Mapa = (() => {
     masterTarget = 1;
     if (!frame) {
       resize();
+      fresh = true;
       last = performance.now();
       frame = requestAnimationFrame(loop);
     }
@@ -1893,15 +2855,14 @@ const Mapa = (() => {
 
     show(phase, extraWords) {
       init();
-      if (!DRAW[phase]) return;
+      if (!SCENES[phase]) return;
       if (extraWords) words = extraWords;
       if (current && current.phase === phase) return;
       const flows = current && FLOWS[current.phase] === phase;
       previous = flows ? null : current;
       fadeStart = flows ? clock - FADE : clock;
       current = { phase, start: clock };
-      if (phase === 'mind') mindStart = clock;
-      if (phase === 'end' && mindStart === null) mindStart = clock - 60;
+      enter(phase);
       start();
     },
 
@@ -1943,6 +2904,13 @@ const Mapa = (() => {
       masterTarget = 0;
       words = [];
       mindStart = null;
+      spaceStart = null;
+      loopStart = null;
+      alienStart = null;
+      persona.alpha = 0;
+      RING.forEach(name => { tokens[name].alpha = 0; });
+      air.length = 0;
+      streams.length = 0;
       halt();
     },
   };
