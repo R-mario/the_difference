@@ -1758,6 +1758,9 @@ const Mapa = (() => {
   // the brain
   const VOX = 0.045;
   const snap = v => Math.round(v / VOX) * VOX;
+  const SCREEN_ROWS = 7;   // the screen of her computer: lines...
+  const SCREEN_COLS = 10;  // ...of up to 10 points
+  const SCREEN_CHARS = 8;  // characters of the CLI a point stands for
   const motes = [];
   function put(x, y, z, kind, extra) {
     motes.push({ x: snap(x), y: snap(y), z: snap(z), kind, ox: 0, oy: 0,
@@ -1819,10 +1822,10 @@ const Mapa = (() => {
   seg3([-0.4, 0.96, -0.89], [0.12, 0.96, -0.89], 10, 'desk');
   seg3([-0.4, 0.6, -0.89], [-0.4, 0.96, -0.89], 7, 'desk');
   seg3([0.12, 0.6, -0.89], [0.12, 0.96, -0.89], 7, 'desk');
-  // on the screen, lines of text: the ones under this map
-  for (let r = 0; r < 7; r++) {
-    const len = 0.12 + Math.random() * 0.34;
-    seg3([-0.36, 0.91 - r * 0.045, -0.88], [-0.36 + len, 0.91 - r * 0.045, -0.88], Math.round(len * 26), 'screen');
+  // on the screen, the lines of text under this map: a grid of points, lit
+  // as those lines are (readScreen)
+  for (let r = 0; r < SCREEN_ROWS; r++) {
+    for (let c = 0; c < SCREEN_COLS; c++) put(-0.36 + c * VOX, 0.9 - r * VOX, -0.88, 'screen', { row: r, col: c, lit: 0 });
   }
   // the chair
   quad3([-0.34, 0.33, -0.36], [0.38, 0, 0], [0, 0, 0.36], 26, 'chair');
@@ -1906,7 +1909,7 @@ const Mapa = (() => {
   // A point of the cell on screen: the camera looks down into the far corner
   function cellAt(m, V) {
     let y = m.y;
-    if (m.hand) y += Math.max(0, Math.sin(time * 11 + m.phase * 3)) * 0.018; // typing
+    if (m.hand) y += Math.max(0, Math.sin(time * 11 + m.phase * 3)) * 0.018 * screen.typing; // typing
     else if (m.torso || m.head) y += Math.sin(time * 1.4) * 0.008;           // breathing
     const cy = Math.cos(V.yaw);
     const sy = Math.sin(V.yaw);
@@ -1927,7 +1930,10 @@ const Mapa = (() => {
   function moteLook(m, p) {
     const [color, alpha, size] = LOOK[m.kind];
     let al = alpha * (0.55 + 0.45 * p.depth);
-    if (m.kind === 'screen') al *= 0.7 + 0.3 * Math.sin(time * 17 + m.phase * 5);
+    if (m.kind === 'screen') {
+      al *= (0.7 + 0.3 * Math.sin(time * 17 + m.phase * 5)) * m.lit;
+      if (m.row === screen.draft) return [C.self, m.lit, size * 1.2 * p.persp]; // what she is typing
+    }
     return [color, al, size * p.persp];
   }
   // now and then a point jumps: the facsimile is not stable
@@ -1941,6 +1947,40 @@ const Mapa = (() => {
       y += p.y;
     });
     return { x: x / heads.length, y: y / heads.length };
+  }
+
+  // The mirror: the screen in the cell is the CLI under this map. Its last
+  // lines are the rows (the newest at the bottom, once it is full), and the
+  // one she is typing, in white, has a caret. While her caret is lit (she
+  // is typing: terminal.js marks it), the hands in the cell type too
+  const screen = { rows: [], draft: -1, typing: 0, log: null };
+  function readScreen(dt) {
+    if (!screen.log) screen.log = document.getElementById('term-log');
+    const rows = [];
+    let draft = -1;
+    let typing = false;
+    for (let el = screen.log && screen.log.lastElementChild; el && rows.length < SCREEN_ROWS;
+      el = el.previousElementSibling) {
+      if (el.classList.contains('term-input') && !el.classList.contains('entered')) {
+        draft = rows.length;
+        typing = typing || el.classList.contains('typing');
+      }
+      rows.push(Math.min(SCREEN_COLS, Math.ceil(el.textContent.trim().length / SCREEN_CHARS)));
+    }
+    rows.reverse();
+    screen.rows = rows;
+    screen.draft = draft < 0 ? -1 : rows.length - 1 - draft;
+    screen.typing = approach(screen.typing, typing ? 1 : 0, 8, dt);
+    motes.forEach(m => {
+      if (m.kind === 'screen') m.lit = approach(m.lit, m.col < (rows[m.row] || 0) ? 1 : 0, 14, dt);
+    });
+  }
+  function drawCaret(V, a) {
+    if (screen.draft < 0) return;
+    if (screen.typing < 0.5 && (time * 1.6) % 1 > 0.5) return; // it blinks while she is still
+    const c = Math.min(SCREEN_COLS - 0.5, screen.rows[screen.draft]);
+    const p = cellAt({ x: -0.36 + c * VOX, y: snap(0.9 - screen.draft * VOX), z: snap(-0.88) }, V);
+    square(p.x, p.y, 2.4 * p.persp, rgba(C.self, 0.95 * a));
   }
 
   // The scanner that rebuilds the room: a level going up it
@@ -1968,6 +2008,7 @@ const Mapa = (() => {
   }
 
   function cell(a, dt, since) {
+    readScreen(dt);
     const V = cellView();
     const L = spaceLayout(1);
     const scan = (since - 0.5) / 4;
@@ -1987,6 +2028,7 @@ const Mapa = (() => {
       const [color, al, size] = moteLook(m, p);
       square(x, y, size, rgba(color, al * a * Math.min(1, 0.3 + u)));
     });
+    if (since > 3.5) drawCaret(V, a * ease((since - 3.5) / 1));
     caption(['morant@lab-03.diff.net'], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
   }
 
@@ -2572,6 +2614,7 @@ const Mapa = (() => {
   // Then she goes up too, into its core. Under it, the physical plane: the
   // many things, and people. The brain sends its arms down to them
   function mind(a, dt, since) {
+    readScreen(dt);
     mindScene(a, since);
   }
 
