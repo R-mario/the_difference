@@ -62,6 +62,7 @@ import {
 import { onMessageShown } from './dossier.js';
 import {
   eraseText,
+  getEffectiveSpeed,
   keptText,
   leadTime,
   messageWait,
@@ -76,8 +77,16 @@ import {
 
 let onFinishRun = () => {};
 
+// The map runs on its own clock: it goes at the pace of the story (1.5x, or
+// the admin's x5...), so each phase keeps up with what i is saying
+function showMap(phase, words) {
+  window.Mapa.setSpeed(getEffectiveSpeed());
+  window.Mapa.show(phase === 'off' ? 'end' : phase, words);
+}
+
 export function initFinale({ finishRun }) {
   onFinishRun = finishRun;
+  document.addEventListener('pace-change', () => window.Mapa.setSpeed(getEffectiveSpeed()));
 }
 
 export function setComposer(composerState) {
@@ -183,7 +192,7 @@ function prepareFinaleAt(steps, from) {
   }
   if (lastMap && state.run.cli) {
     dom.terminal.classList.add('mapping');
-    window.Mapa.show(lastMap.phase === 'off' ? 'end' : lastMap.phase, lastMap.words);
+    showMap(lastMap.phase, lastMap.words);
     dom.termLog.scrollTop = dom.termLog.scrollHeight;
   }
   updateDocumentTitle();
@@ -380,7 +389,7 @@ const SCENES = {
     schedule(() => {
       const first = !dom.terminal.classList.contains('mapping');
       dom.terminal.classList.add('mapping');
-      window.Mapa.show(step.phase === 'off' ? 'end' : step.phase, step.words);
+      showMap(step.phase, step.words);
       if (first) pinCliScroll(MAP_OPEN_MS);
       dom.termLog.scrollTop = dom.termLog.scrollHeight;
       schedule(done, first ? MAP_OPEN_MS : 900);

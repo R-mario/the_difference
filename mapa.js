@@ -41,6 +41,7 @@
 //                            (while terminal.js pulls the letters into it),
 //                            folds into the singularity, implodes and the
 //                            screen goes black; done() after that
+//   Mapa.setSpeed(1.5)       go at the pace of the story (timers.js speed)
 //   Mapa.hide(done)          fade out, then stop
 //   Mapa.stop()              stop at once (when the run is reset)
 
@@ -85,6 +86,7 @@ const Mapa = (() => {
   let onHidden = null;
   let words = [];
   let inert = false;       // true while the world is being taken: the pointer moves nothing
+  let speed = 1;           // the pace of the story (1.5x, the admin's x5...)
   let absorbing = null;    // { start (ms), feed (s), done }: the last collapse
   const IMPLODE = 1.2;     // seconds from the end of the feeding to black
   const pointer = { x: -9999, y: -9999, active: false };
@@ -576,6 +578,7 @@ const Mapa = (() => {
   // A symbol that is not on screen yet appears where its cast says it comes
   // from (from), and flies to its place
   let fresh = true; // the next frame puts everything in place, without moving
+  const STEP = 1 / 30; // the longest step they take (at x10 a frame is several)
 
   function spring(o, target, keys, rate, dt) {
     keys.forEach(key => {
@@ -2742,11 +2745,13 @@ const Mapa = (() => {
   }
 
   function loop(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    // everything runs at the pace of the story, but fading in and out
+    const real = Math.min((now - last) / 1000, 0.1);
+    const dt = real * speed;
     last = now;
     clock += dt;
     time += dt * (still() ? 0.15 : 1);
-    master += (masterTarget - master) * Math.min(1, dt * 2.2);
+    master += (masterTarget - master) * Math.min(1, real * 2.2);
     if (canvas.clientWidth !== Math.round(w) || canvas.clientHeight !== Math.round(h)) resize();
     stripH = over ? Math.max(0, over.parentElement.clientHeight - canvas.offsetTop - h) : 0;
 
@@ -2756,7 +2761,9 @@ const Mapa = (() => {
     armsOut = null;
     const mix = Math.min(1, (clock - fadeStart) / FADE);
     const scene = current && SCENES[current.phase];
-    moveActors(scene && scene.cast ? scene.cast(clock - current.start) : null, dt);
+    const cast = scene && scene.cast ? scene.cast(clock - current.start) : null;
+    const steps = Math.max(1, Math.ceil(dt / STEP)); // the springs need short steps
+    for (let i = 0; i < steps; i++) moveActors(cast, dt / steps);
     const draw = (state, alpha, layer) => {
       const fn = SCENES[state.phase][layer];
       if (!fn) return;
@@ -2887,6 +2894,12 @@ const Mapa = (() => {
         start();
       }
       absorbing = { start: performance.now(), feed: ms / 1000, done };
+    },
+
+    // The pace of the story: the map keeps up with it. The last collapse
+    // (absorb) keeps its own time, like the letters it takes
+    setSpeed(s) {
+      speed = s > 0 ? s : 1;
     },
 
     hide(done) {

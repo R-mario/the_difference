@@ -48,15 +48,22 @@ export function setUserSpeed(speed) {
   const before = getEffectiveSpeed();
   userSpeed = speed;
   savePace();
-  const after = getEffectiveSpeed();
-  if (before !== after) rescaleLater(before / after);
+  speedChanged(before);
 }
 
 export function setAdminSpeed(speed) {
   const before = getEffectiveSpeed();
   adminSpeed = speed;
+  speedChanged(before);
+}
+
+// Pending timers stretch or shrink to the new pace, and whatever runs on its
+// own clock (the map of the finale) hears about it
+function speedChanged(before) {
   const after = getEffectiveSpeed();
-  if (before !== after) rescaleLater(before / after);
+  if (before === after) return;
+  rescaleLater(before / after);
+  document.dispatchEvent(new Event('pace-change'));
 }
 
 export function isUserPaused() {
