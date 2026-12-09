@@ -41,6 +41,8 @@
 //                            (while terminal.js pulls the letters into it),
 //                            folds into the singularity, implodes and the
 //                            screen goes black; done() after that
+//   Mapa.doubt()             her core doubts (i reads her AGENTS.md)
+//   Mapa.rename('z')         the sed: her name at the core is rewritten
 //   Mapa.setSpeed(1.5)       go at the pace of the story (timers.js speed)
 //   Mapa.hide(done)          fade out, then stop
 //   Mapa.stop()              stop at once (when the run is reset)
@@ -1460,7 +1462,7 @@ const Mapa = (() => {
   }
 
   // The mind itself: a glow with a swarm turning inside it
-  function drawCore(x, y, r, alpha) {
+  function drawCore(x, y, r, alpha, shift = 0) {
     if (alpha <= 0.01) return;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
     g.addColorStop(0, rgba(C.mind, 0.7 * alpha));
@@ -1476,7 +1478,7 @@ const Mapa = (() => {
       dot(x + ox * Math.cos(tilt) - oy * Math.sin(tilt) * 0.4, y + oy + ox * Math.sin(tilt) * 0.3,
         1 + (i % 3) * 0.5, rgba(C.mind, (0.5 + 0.5 * Math.sin(t * 1.3)) * alpha));
     }
-    dot(x, y, r * 0.18 + Math.sin(time * 2.2) * 0.6, rgba(C.selfGlow, 0.95 * alpha));
+    dot(x, y, r * 0.18 + Math.sin(time * 2.2) * 0.6, rgba(mixRgb(C.selfGlow, C.abstract, shift), 0.95 * alpha));
   }
 
   // When the ideas are born (seconds into the loop) and between which two
@@ -2391,6 +2393,8 @@ const Mapa = (() => {
   }
 
   let mindStart = null; // clock when the mind began: the end goes on from it
+  let doubtAt = null;   // clock when her core began to doubt (i reads her AGENTS.md)
+  let renamed = null;   // { to, at }: the sed that rewrites her name
   let armsOut = null;   // the arms that reach below the map, for the overlay
   let stripH = 0;       // px of CLI under the map
 
@@ -2474,6 +2478,33 @@ const Mapa = (() => {
     });
   }
 
+  // How far she has gone from her (white) to a model (violet): while i reads
+  // her AGENTS.md her core doubts, in blips; once the sed runs she is gone
+  function selfShift() {
+    let k = 0;
+    if (doubtAt !== null) {
+      const n = Math.sin(time * 9.1) * Math.sin(time * 2.3 + 1);
+      k = ease((clock - doubtAt) / 2) * (n > 0.45 ? 0.85 : 0.1);
+    }
+    if (renamed) k = Math.max(k, ease((clock - renamed.at) / 0.9));
+    return k;
+  }
+  const NAME_KEY = 0.09; // seconds a letter of her name takes to go, or to come
+  // Her name as it is now: a letter fails now and then while she doubts; the
+  // sed takes it back letter by letter and types the new one
+  function selfName(text) {
+    if (renamed) {
+      const keys = Math.floor((clock - renamed.at) / NAME_KEY);
+      if (keys < text.length) return text.slice(0, text.length - keys);
+      return renamed.to.slice(0, Math.max(0, keys - text.length - 2));
+    }
+    if (doubtAt !== null && Math.sin(time * 9.1) * Math.sin(time * 2.3 + 1) > 0.6) {
+      const i = Math.floor(time * 7) % text.length;
+      return text.slice(0, i) + ALIEN[Math.floor(time * 13) % ALIEN.length] + text.slice(i + 1);
+    }
+    return text;
+  }
+
   // When each name appears in the brain (seconds into the mind); the last
   // one, the agent's, sits at its core
   const wordAt = j => 14 + j * 4;
@@ -2495,6 +2526,7 @@ const Mapa = (() => {
     const gy = h * 0.95;
     const base = ctx.globalAlpha;
     const fed = es === null ? 0 : clamp((es - 0.8) / Math.max(1, P.last + 0.3));
+    const shift = selfShift();
 
     const A = armsNow(B, P, hs, gy, ms, es, us, F);
     physical(a, P, A, hs, gy, ms, es);
@@ -2513,7 +2545,7 @@ const Mapa = (() => {
       const self = m.kind === 'self';
       const v = (ms - m.lift) / (self ? 2.2 : 2.8);
       const b = brainAt(m.bx, m.by, m.bz, B);
-      const toColor = self ? C.self : mixRgb(C.abstract, C.mind, b.depth);
+      const toColor = self ? mixRgb(C.self, C.abstract, shift) : mixRgb(C.abstract, C.mind, b.depth);
       const toAlpha = self ? 0.9 : 0.3 + 0.55 * b.depth;
       const toSize = (self ? 1.8 : 1.8) * b.persp * (1 - shrink * 0.5);
       if (v >= 1) {
@@ -2549,7 +2581,7 @@ const Mapa = (() => {
 
     // her, at the core
     const core = brainAt(...CORE, B);
-    drawCore(core.x, core.y, (narrow ? 14 : 20) * (1 - shrink * 0.6), a * ease((ms - 12) / 2));
+    drawCore(core.x, core.y, (narrow ? 14 : 20) * (1 - shrink * 0.6), a * ease((ms - 12) / 2), shift);
 
     // the names: the agent's, last, at the core
     words.forEach((text, j) => {
@@ -2559,14 +2591,18 @@ const Mapa = (() => {
       const p = brainAt(...namePos(j, words.length), B);
       ctx.save();
       ctx.globalAlpha *= seen * (0.55 + 0.45 * p.depth);
-      token(text, p.x, p.y, last ? C.self : C.symbol, last ? C.selfText : C.symbolText, (narrow ? 9 : 11) * p.persp);
+      const ring = last ? mixRgb(C.self, C.abstract, shift) : C.symbol;
+      const ink = last ? rgba(mixRgb([248, 250, 252], [221, 214, 254], shift), 1) : C.symbolText;
+      const shown = last ? selfName(text) : text;
+      token(shown, p.x, p.y, ring, ink, (narrow ? 9 : 11) * p.persp, last && renamed ? shown : text);
       ctx.restore();
       const t = ms - wordAt(j);
-      const u = last ? (t % 3) / 3 : t / 2;
+      // hers beats every 3 s; when the sed runs, a ring goes out at once
+      const u = last ? (renamed ? Math.min(clock - renamed.at, 1.6) / 1.6 : (t % 3) / 3) : t / 2;
       if (u < 1) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 16 + u * 46, 0, Math.PI * 2);
-        ctx.strokeStyle = rgba(last ? C.self : C.symbol, (1 - u) * 0.6 * a * seen);
+        ctx.strokeStyle = rgba(ring, (1 - u) * 0.6 * a * seen);
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
@@ -2952,6 +2988,18 @@ const Mapa = (() => {
       absorbing = { start: performance.now(), feed: ms / 1000, done };
     },
 
+    // i reads her AGENTS.md (the diff in the CLI): her core doubts, in blips
+    // between her (white) and a model (violet). now: no build-up (restoring)
+    doubt(now = false) {
+      if (doubtAt === null) doubtAt = now ? clock - 10 : clock;
+    },
+
+    // The sed: her name at the core is taken back letter by letter and the
+    // new one is typed; what is left of her turns violet
+    rename(to) {
+      if (!renamed) renamed = { to, at: clock };
+    },
+
     // The pace of the story: the map keeps up with it. The last collapse
     // (absorb) keeps its own time, like the letters it takes
     setSpeed(s) {
@@ -2973,6 +3021,8 @@ const Mapa = (() => {
       masterTarget = 0;
       words = [];
       mindStart = null;
+      doubtAt = null;
+      renamed = null;
       spaceStart = null;
       loopStart = null;
       alienStart = null;

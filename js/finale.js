@@ -135,6 +135,7 @@ function prepareFinaleAt(steps, from) {
       openTerminal();
     } else if (step.do === 'cmd' && state.run.cli) {
       cliCommandInstant(step);
+      window.Mapa.doubt(true);
     } else if (step.do === 'cmd') {
       if (document.body.classList.contains('relay')) {
         document.body.classList.remove('relay');
@@ -330,6 +331,7 @@ const SCENES = {
 
   cmd(step, done) {
     if (state.run.cli) {
+      window.Mapa.doubt(); // i is reading her AGENTS.md
       runCliCommand(step, done);
       return;
     }
@@ -407,6 +409,7 @@ const SCENES = {
     line.append(text, createSpan('term-caret', ''));
     schedule(() => typeText(value => { text.textContent = value; }, cmd, () => schedule(() => {
       line.classList.add('entered');
+      window.Mapa.rename('z'); // the sed rewrites her name at the core of the map
       cliLine('term-out cli-corrupt', `z> ${corruptText(step.corrupt || 'hola?')}`);
       window.Sound.denied();
       schedule(() => collapseCli(() => {
