@@ -30,6 +30,7 @@ import {
   renderDossier,
 } from './dossier.js';
 import { typingIndicator } from './messages.js';
+import { clearLight, flashLight } from './light.js';
 import {
   setDrawer,
   unlock,
@@ -359,6 +360,7 @@ export function appendTeamMessage(m, time, mode) {
 }
 
 function applyTeamEffects(m, live) {
+  if (m.light && live) flashLight(m.light);
   if (Number.isInteger(m.unlock)) unlock(m.unlock);
   if (m.action === 'open' && live && Number.isInteger(m.chat)) openFromTeam(m.chat);
   if (m.verify && m.verify.key) {
@@ -610,6 +612,7 @@ function applySize() {
 }
 
 function restoreWindow() {
+  clearLight();
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(WINDOW_KEY));

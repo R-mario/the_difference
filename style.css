@@ -2030,6 +2030,7 @@ body.agent-session .skip-button {
   --fw-text: #d9dcdf;
   --fw-dim: #8d9298;
   --fw-green: #7fdc9b;
+  --fw-light: var(--fw-green);
 
   position: fixed;
   top: 0;
@@ -2163,8 +2164,16 @@ body.agent-session .skip-button {
 
 /* connection light */
 .fw-dots span:first-child {
-  background: var(--fw-green);
-  box-shadow: 0 0 6px var(--fw-green);
+  background: var(--fw-light);
+  box-shadow: 0 0 6px var(--fw-light);
+}
+
+.fw[data-light="green"]  { --fw-light: var(--fw-green); }
+.fw[data-light="yellow"] { --fw-light: #f2b84b; }
+.fw[data-light="red"]    { --fw-light: #ff5a4d; }
+
+.fw.light-blink .fw-dots span:first-child {
+  animation: light-blink 0.7s steps(1) infinite;
 }
 
 .fw-title {
@@ -3294,7 +3303,7 @@ body.isolated #team-window {
   .fw.minimized .fw-dots span:first-child {
     width: 12px;
     height: 12px;
-    box-shadow: 0 0 0 2px var(--fw-bg), 0 0 6px var(--fw-green);
+    box-shadow: 0 0 0 2px var(--fw-bg), 0 0 6px var(--fw-light);
   }
 
   .fw.minimized .fw-badge {
@@ -3410,6 +3419,11 @@ body.isolated #team-window {
   100%    { background-color: transparent; }
 }
 
+@keyframes light-blink {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.12; box-shadow: none; }
+}
+
 @keyframes fw-open {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to   { opacity: 1; transform: none; }
@@ -3481,7 +3495,8 @@ body.isolated #team-window {
   .fw,
   .fw.minimized,
   .fw-tab.ping,
-  .fw-caret {
+  .fw-caret,
+  .fw.light-blink .fw-dots span:first-child {
     animation: none;
   }
 

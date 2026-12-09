@@ -39,10 +39,13 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 | `[borrar]` | La agente lo escribe, duda y lo borra sin enviarlo. |
 | `[a la vez]` | La agente empieza a escribir a la vez que el mensaje anterior. |
 | `[mientras z está escribiendo]` | El mensaje llega mientras z escribe: z sigue un momento, deja de escribir y vuelve a empezar. |
+| `[luz amarillo 4s]` | La luz de conexión del canal (`secure-relay`) parpadea del color indicado ese tiempo y vuelve al color fijo anterior. Colores: `verde` (por defecto), `amarillo`, `rojo`. Sin tiempo (`[luz rojo]`) no parpadea: se queda fija en ese color hasta el siguiente comando de luz; `[luz verde]` la devuelve a la normalidad. Funciona en mensajes de chat y del canal. |
 | `[desbloquea jvicehan]` | Desbloquea ese chat en la barra lateral. |
 | `[abre jvicehan]` | La compañera manda a la agente a ese chat. |
 | `[intervenir]` | La orden de intervenir. |
 | `[verifica apellido "3 coincidencias" aviso]` | Cambia el estado de una ficha del expediente. Tonos: `pendiente`, `bien`, `aviso`, `mal`. |
+
+Un chat puede llevar opciones tras el nombre: `# CHAT usuario  [desaparece]` lo quita de la barra lateral en cuanto termina su conversación (la sala sigue abierta hasta que sales de ella).
 
 Los chats se nombran por usuario. Si dos chats tuvieran el mismo usuario, usa `#número` (empezando por 0).
 

@@ -164,6 +164,7 @@ function normalizeStory(v, data) {
       user: c.user || null,
       messages: Array.isArray(c.messages) ? c.messages : [],
       finale: Array.isArray(c.finale) ? c.finale : null,
+      vanishes: c.vanishes === true,
     })),
     case: data.case || {},
     evidence: data.evidence || {},

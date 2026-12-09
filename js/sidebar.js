@@ -143,10 +143,10 @@ export function buildSidebar() {
     }
   }
 
-  state.story.chats.forEach((chat, i) => {
-    if (i === 0) return; // z's first "???", shown during the login
-    main.appendChild(sidebarButton(chat.user, { chat: i }));
-  });
+  // Newest conversation first: chats unlock in order, so the latest is on top
+  for (let i = state.story.chats.length - 1; i >= 1; i--) { // 0 is z's first "???", shown during the login
+    main.appendChild(sidebarButton(state.story.chats[i].user, { chat: i }));
+  }
 
   if (state.story.archived.length) {
     const view = document.createElement('div');
@@ -232,7 +232,8 @@ export function updateSidebar() {
   dom.chatList.querySelectorAll('.chat-link').forEach(button => {
     const archived = button.dataset.archived !== undefined;
     const index = Number(archived ? button.dataset.archived : button.dataset.chat);
-    const visible = session && (archived || index <= unlocked);
+    const gone = !archived && state.story.chats[index].vanishes && read.includes(index);
+    const visible = session && !gone && (archived || index <= unlocked);
     const active = archived ? index === state.activeArchived : index === state.activeChat;
     const run = !archived ? state.runs.get(index) : null;
     const unread = run ? run.unread : 0;

@@ -62,6 +62,9 @@ const senderIn = s => { const l = s.toLowerCase(); return SENDERS_INV[l] || l; }
 function segundos(ms) {
   return `${+(ms / 1000).toFixed(3)}s`;
 }
+const LUCES = { verde: 'green', amarillo: 'yellow', rojo: 'red' };
+const LUCES_INV = Object.fromEntries(Object.entries(LUCES).map(([k, v]) => [v, k]));
+
 function aMs(txt) {
   const m = /^(\d+(?:[.,]\d+)?)\s*(ms|s)?$/.exec(txt.trim());
   if (!m) return null;
@@ -120,6 +123,11 @@ function aGuion(d) {
     const resto = { ...m };
     for (const k of usadas) delete resto[k];
     if ('cue' in resto) { o.push(`señal ${resto.cue}`); delete resto.cue; }
+    if (resto.light && typeof resto.light === 'object') {
+      const l = resto.light;
+      o.push(`luz ${LUCES_INV[l.color] || 'verde'}${Number.isFinite(l.ms) ? ' ' + segundos(l.ms) : ''}`);
+      delete resto.light;
+    }
     if (resto.erase === true) { o.push('borrar'); delete resto.erase; }
     if (resto.overlap === true) { o.push('a la vez'); delete resto.overlap; }
     if (typeof resto.interrupts === 'string') { o.push(`mientras ${senderOut(resto.interrupts)} está escribiendo`); delete resto.interrupts; }
@@ -220,9 +228,9 @@ function aGuion(d) {
   L('');
 
   chats.forEach((c, i) => {
-    const extra = Object.keys(c).filter(k => !['user', 'messages', 'finale'].includes(k));
+    const extra = Object.keys(c).filter(k => !['user', 'messages', 'finale', 'vanishes'].includes(k));
     if (extra.length) throw new Error(`Chat ${i} con campos desconocidos: ${extra.join(', ')}`);
-    L(`# CHAT ${c.user == null ? '(sin usuario)' : c.user}`);
+    L(`# CHAT ${c.user == null ? '(sin usuario)' : c.user}${c.vanishes ? '  [desaparece]' : ''}`);
     anclados(`${i}:start`);
     c.messages.forEach((m, j) => { L(linea(m)); anclados(`${i}:${j}`); });
     anclados(`${i}:end`);
@@ -297,6 +305,11 @@ function aJson(texto) {
         const ms = aMs(m[1]);
         if (ms == null) err(n, `lectura no válida: [${op}]`); else obj.read = ms;
       } else if ((m = /^señal\s+(\S+)$/i.exec(op))) obj.cue = m[1];
+      else if ((m = /^luz(?:\s+(?:a\s+)?(verde|amarillo|rojo))?(?:\s+(\S+))?$/i.exec(op))) {
+        const ms = m[2] === undefined ? null : aMs(m[2]);
+        if (m[2] !== undefined && ms == null) err(n, `duración de la luz no válida: [${op}]`);
+        else obj.light = { color: LUCES[(m[1] || 'verde').toLowerCase()], ...(ms == null ? {} : { ms }) };
+      }
       else if (/^borrar$/i.test(op)) obj.erase = true;
       else if (/^a la vez$/i.test(op)) obj.overlap = true;
       else if ((m = /^mientras\s+(\S+)\s+(?:está|esta)\s+escribiendo$/i.exec(op))) obj.interrupts = senderIn(m[1]);
@@ -394,8 +407,12 @@ function aJson(texto) {
       chat = archivo = null; enFinal = false; ultimoCmd = null;
       if ((m = /^CHAT\s*(.*)$/i.exec(titulo))) {
         seccion = 'CHAT';
-        const u = m[1].trim();
+        const { texto: u, opciones } = leeOpciones(m[1].trim(), n);
         chat = { user: !u || /^\(sin usuario\)$/i.test(u) ? null : u, messages: [] };
+        for (const op of opciones) {
+          if (/^desaparece$/i.test(op)) chat.vanishes = true;
+          else err(n, `opción desconocida en el chat: [${op}]`);
+        }
         d.chats.push(chat);
       } else if (/^(CASO|EVIDENCIAS|ARCHIVADOS|CANAL)$/i.test(titulo)) seccion = titulo.toUpperCase();
       else err(n, `sección desconocida: ${titulo}`);

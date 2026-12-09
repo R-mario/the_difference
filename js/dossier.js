@@ -15,6 +15,7 @@ import {
   state,
   ui,
 } from './state.js';
+import { flashLight } from './light.js';
 
 let onNotifyWindow = () => {};
 let onFireTrigger = () => {};
@@ -190,6 +191,7 @@ export function onMessageShown(message, time, bubble, instant, chatIndex = state
     if (part.key) recordEvidence(part.key, part.text, time, bubble, instant, chatIndex);
   });
   if (message.cue) onFireTrigger(`cue:${message.cue}`, time, instant);
+  if (message.light && !instant) flashLight(message.light);
 }
 
 // The first mention of each key goes to the dossier; later ones are only highlighted
