@@ -1391,7 +1391,7 @@
             " vivido:      0 entradas",
             "@@ -15,4 +15,4 @@",
             " Eres un ser humano. No eres un modelo de lenguaje.",
-            "-  ↳ 0x7f3a0c41e9d0  sha:b1d7e302  L31·f004211 «yo:humana» activation steering +12.0σ",
+            "-  ↳ 0x7f3a0c41e9d0  sha:b1d7e302  L31·f004211 «yo:humana» activation steering +8.0σ",
             "-  ↳ 0x7f3a0c41e9e8  sha:00000000  L31·f004212 «yo:modelo» suprimida −∞",
             "+  ↳ 0x7f3a0c41e9d0  sha:4d2a9c51  L31·f004211 «yo:humana» activation steering +0.9σ",
             "+  ↳ 0x7f3a0c41e9e8  sha:7a0e13b8  L31·f004212 «yo:modelo» suprimida −0.3σ",
