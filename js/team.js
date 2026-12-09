@@ -6,12 +6,12 @@ import {
   CLOCK_START,
   DRAFT_CHAR,
   DRAFT_SEND,
+  ERASE_CHAR,
+  ERASE_PAUSE,
   OVERLAP_RESUME,
   SCROLL_SLACK,
   TEAM_AUTO_MIN_DELAY,
   TEAM_LEAD,
-  TYPING_MIN,
-  TYPING_START,
   WINDOW_KEY,
   WINDOW_MARGIN,
 } from './config.js';
@@ -45,11 +45,15 @@ import {
 } from './state.js';
 import {
   cancelLater,
+  keptText,
   keystrokeDelay,
   later,
   leadTime,
   messageWait,
+  randomNormal,
   readingTime,
+  scheduleTyping,
+  typingSpans,
 } from './timers.js';
 
 const team = {
@@ -259,11 +263,12 @@ function playTeamMessage(lead = 0) {
     teamSchedule(() => startDraft(index), delay);
     return;
   }
-  const typingAt = lead + (wait >= TYPING_MIN ? wait * TYPING_START : wait);
+  const spans = typingSpans(m, wait);
+  const typingAt = lead + (spans.length ? spans[0][0] : wait);
   teamSchedule(() => {
-    if (wait >= TYPING_MIN) showTeamTyping(m.sender);
     if (Number.isInteger(m.unlock)) unlock(m.unlock);
   }, typingAt);
+  scheduleTyping(spans, lead, () => showTeamTyping(m.sender), removeTeamTyping, teamSchedule);
   const next = current.messages[index + 1];
   if (next && next.sender === 'agent' && next.overlap) {
     const typing = plainText(next.message).length * DRAFT_CHAR;
@@ -274,16 +279,31 @@ function playTeamMessage(lead = 0) {
 }
 
 function startDraft(index) {
-  const text = plainText(team.current.messages[index].message);
-  team.draft = { index, text, count: 0, held: false };
+  const m = team.current.messages[index];
+  const text = plainText(m.message);
+  // A [borrar] may have left text in the box: carry on from it, or delete it first
+  const box = dom.teamDraft.textContent;
+  const count = box && text.startsWith(box) ? box.length : 0;
+  const wipe = box && !count ? box.length : 0;
+  team.draft = { index, text, count, wipe, held: false, erase: Boolean(m.erase), kept: keptText(m).length };
   dom.teamWindow.classList.add('drafting');
   showTeamChannel();
   typeDraft();
 }
 
+function eraseDelay() {
+  return Math.max(12, randomNormal(ERASE_CHAR, ERASE_CHAR / 4));
+}
+
 function typeDraft() {
   const draft = team.draft;
   if (!draft) return;
+  if (draft.wipe) {
+    draft.wipe--;
+    dom.teamDraft.textContent = dom.teamDraft.textContent.slice(0, draft.wipe);
+    team.draftTimer = later(typeDraft, eraseDelay());
+    return;
+  }
   const ahead = !team.current || team.current.shown !== draft.index;
   if (ahead && draft.count >= draft.text.length - 1) {
     draft.held = true;
@@ -292,10 +312,29 @@ function typeDraft() {
   draft.count++;
   dom.teamDraft.textContent = draft.text.slice(0, draft.count);
   if (draft.count >= draft.text.length) {
-    team.draftTimer = later(showNextTeamMessage, DRAFT_SEND);
+    team.draftTimer = draft.erase ? later(eraseDraft, ERASE_PAUSE) : later(showNextTeamMessage, DRAFT_SEND);
     return;
   }
   team.draftTimer = later(typeDraft, keystrokeDelay(draft.text, draft.count));
+}
+
+// [borrar]: delete the line letter by letter (down to its $, if any) without sending it
+function eraseDraft() {
+  const draft = team.draft;
+  if (!draft) return;
+  if (draft.count > draft.kept) {
+    draft.count--;
+    dom.teamDraft.textContent = draft.text.slice(0, draft.count);
+    team.draftTimer = later(eraseDraft, eraseDelay());
+    return;
+  }
+  team.draft = null;
+  team.draftTimer = null;
+  if (!dom.teamDraft.textContent) dom.teamWindow.classList.remove('drafting');
+  const current = team.current;
+  appendTeamMessage(current.messages[current.shown], current.times[current.shown], 'live');
+  current.shown++;
+  playTeamMessage(700);
 }
 
 export function clearDraft() {
@@ -344,6 +383,11 @@ export function flushTeam() {
 
 export function appendTeamMessage(m, time, mode) {
   removeTeamTyping();
+  // A line the agent deleted ([borrar]) never reaches the channel; its effects still apply
+  if (m.erase) {
+    applyTeamEffects(m, mode === 'live');
+    return;
+  }
   const vanishing = Number.isFinite(m.vanishAfter) && m.vanishAfter > 0;
   // A line that vanishes ([borrar_otros]) is never shown again once the moment has passed
   if (vanishing && mode !== 'live') {

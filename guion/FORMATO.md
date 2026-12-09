@@ -35,8 +35,9 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 | Opción | Efecto |
 |---|---|
 | `[espera 1.5s]` | Pausa antes del mensaje (también `[espera 1500ms]`). Sin ella se calcula según la longitud. |
+| `[escribiendo 2s 3s]` | Controla el «está escribiendo»: 2 s sin nada, 3 s escribiendo y llega el mensaje (5 s en total). Repetir: `[escribiendo 2s 3s x3]` (silencio-escribiendo tres veces). Ciclos distintos, separados por `;`: `[escribiendo 2s 3s; 1s 4s]`. Un solo tiempo (`[escribiendo 3s]`) es escribir sin silencio previo. Sustituye a `[espera]` (no se pueden usar juntos) y no vale para la agente (ella teclea letra a letra) ni para `admin`. Funciona en chats, canal, final y CLI. |
 | `[señal orden]` | Lanza la señal `orden`, que puede disparar un bloque del canal. |
-| `[borrar]` | La agente lo escribe, duda y lo borra sin enviarlo. |
+| `[borrar]` | La agente lo escribe, duda y lo borra sin enviarlo. Con un `$` en el texto, borra solo hasta ahí y lo que queda se ve en la caja: `agente: hola$ qué tal [borrar]` escribe «hola qué tal» y retrocede hasta «hola». Su siguiente línea sigue desde ahí si empieza igual (`agente: hola, qué tal?` añade «, qué tal?» y envía «hola, qué tal?»); si no, borra primero lo que quedaba. El `$` no se ve y sin `[borrar]` es un `$` normal. Vale en el canal, el final y la CLI. |
 | `[borrar_otros 5s]` | El mensaje desaparece a los 5 s de aparecer y no deja rastro: ni «mensaje eliminado», ni vista previa en la barra lateral, ni aviso sin leer, y al volver a abrir el chat ya no está. Vale para los mensajes de chat (también los de la sala final) y del canal; en la CLI no tiene efecto. Si lleva una evidencia `{{…}}`, la evidencia sí queda en el expediente, pero el salto al mensaje ya no lleva a ninguna parte. El tiempo cuenta desde que el mensaje llega (aunque el chat no esté abierto) y sigue el ritmo de la reproducción; al saltar el chat, los que iban a desaparecer desaparecen ya. Distinto de `[borrar]`, que es la agente dudando antes de enviar. |
 | `[a la vez]` | La agente empieza a escribir a la vez que el mensaje anterior. |
 | `[mientras z está escribiendo]` | El mensaje llega mientras z escribe: z sigue un momento, deja de escribir y vuelve a empezar. |
@@ -45,6 +46,8 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 | `[abre jvicehan]` | La compañera manda a la agente a ese chat. |
 | `[intervenir]` | La orden de intervenir. |
 | `[verifica apellido "3 coincidencias" aviso]` | Cambia el estado de una ficha del expediente. Tonos: `pendiente`, `bien`, `aviso`, `mal`. |
+
+Sin `[escribiendo]`, el «está escribiendo» aparece al 30 % de la espera del mensaje y dura hasta que llega (si la espera es menor de 0,5 s, no aparece). La espera es la de `[espera]` o, sin ella, unos (1,5 + palabras) / 1,5 s con un ±10 % al azar: con `[espera 5s]`, 1,5 s sin nada y 3,5 s escribiendo.
 
 Un chat puede llevar opciones tras el nombre: `# CHAT usuario  [desaparece]` lo quita de la barra lateral en cuanto termina su conversación (la sala sigue abierta hasta que sales de ella).
 

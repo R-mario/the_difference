@@ -73,6 +73,33 @@ function aMs(txt) {
   if (m[2] === 's') return Math.round(n * 1000);
   return n >= 100 ? Math.round(n) : Math.round(n * 1000); // sin unidad: s salvo números grandes
 }
+// «2s 3s; 1s 4s x2» → [[2000, 3000], [1000, 4000], [1000, 4000]]: ciclos
+// [silencio, escribiendo]. Un solo tiempo es escribiendo, sin silencio.
+function aCiclos(txt) {
+  const ciclos = [];
+  for (const grupo of txt.split(/\s*;\s*|,\s+/)) {
+    const partes = grupo.trim().split(/\s+/);
+    let veces = 1;
+    const x = /^[x×](\d+)$/i.exec(partes[partes.length - 1]);
+    if (x) { veces = +x[1]; partes.pop(); }
+    const ms = partes.map(aMs);
+    if (!veces || !ms.length || ms.length > 2 || ms.some(v => v == null)) return null;
+    const ciclo = ms.length === 1 ? [0, ms[0]] : ms;
+    if (ciclo[1] <= 0) return null;
+    for (let i = 0; i < veces; i++) ciclos.push([...ciclo]);
+  }
+  return ciclos;
+}
+function deCiclos(ciclos) {
+  const grupos = [];
+  for (const c of ciclos) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.c[0] === c[0] && ultimo.c[1] === c[1]) ultimo.veces++;
+    else grupos.push({ c, veces: 1 });
+  }
+  return grupos.map(({ c, veces }) =>
+    `${c[0] ? segundos(c[0]) + ' ' : ''}${segundos(c[1])}${veces > 1 ? ' x' + veces : ''}`).join('; ');
+}
 function valorLibre(txt) {
   const t = txt.trim();
   if (t === 'sí' || t === 'si') return true;
@@ -131,6 +158,7 @@ function aGuion(d) {
     if (resto.erase === true) { o.push('borrar'); delete resto.erase; }
     if (Number.isFinite(resto.vanishAfter)) { o.push(`borrar_otros ${segundos(resto.vanishAfter)}`); delete resto.vanishAfter; }
     if (resto.overlap === true) { o.push('a la vez'); delete resto.overlap; }
+    if (Array.isArray(resto.typing)) { o.push(`escribiendo ${deCiclos(resto.typing)}`); delete resto.typing; }
     if (typeof resto.interrupts === 'string') { o.push(`mientras ${senderOut(resto.interrupts)} está escribiendo`); delete resto.interrupts; }
     if (Number.isInteger(resto.unlock)) { o.push(`desbloquea ${ref(resto.unlock)}`); delete resto.unlock; }
     if (resto.action === 'open' && Number.isInteger(resto.chat)) { o.push(`abre ${ref(resto.chat)}`); delete resto.action; delete resto.chat; }
@@ -147,7 +175,9 @@ function aGuion(d) {
     return o.length ? '  ' + o.map(x => `[${x}]`).join(' ') : '';
   };
 
-  const linea = m => `${senderOut(m.sender)}: ${escapa(String(m.message ?? '').trim())}${opciones(m, ['sender', 'message'])}`;
+  const conDolar = m => typeof m.keep === 'string'
+    ? `${m.keep}$${String(m.message ?? '').slice(m.keep.length)}` : String(m.message ?? '');
+  const linea = m => `${senderOut(m.sender)}: ${escapa(conDolar(m).trim())}${opciones(m, ['sender', 'message', 'keep'])}`;
 
   // Bloques del canal: los que dependen de un momento concreto de un chat se
   // colocan ahí; el resto, en la sección CANAL
@@ -318,6 +348,11 @@ function aJson(texto) {
       }
       else if (/^a la vez$/i.test(op)) obj.overlap = true;
       else if ((m = /^mientras\s+(\S+)\s+(?:está|esta)\s+escribiendo$/i.exec(op))) obj.interrupts = senderIn(m[1]);
+      else if ((m = /^escribiendo\s+(.+)$/i.exec(op))) {
+        const ciclos = aCiclos(m[1]);
+        if (!ciclos) err(n, `escribiendo no válido: [${op}] (usa [escribiendo 2s 3s], [escribiendo 2s 3s x2] o [escribiendo 2s 3s; 1s 4s])`);
+        else obj.typing = ciclos;
+      }
       else if (/^pager$/i.test(op)) obj.pager = true;
       else if (/^intervenir$/i.test(op)) obj.action = 'intervene';
       else if ((m = /^desbloquea\s+(.+)$/i.exec(op))) pendientes.push({ obj, campo: 'unlock', nombre: m[1].trim(), n });
@@ -331,6 +366,10 @@ function aJson(texto) {
       } else if ((m = /^([A-Za-z_]\w*):\s*(.*)$/.exec(op))) obj[m[1]] = valorLibre(comillas(m[2]));
       else err(n, `opción desconocida: [${op}]`);
     }
+    if (obj.typing) {
+      if ('delay' in obj) err(n, '[escribiendo] ya fija la espera: quita [espera]');
+      if (obj.sender === 'agent' || obj.sender === 'admin') err(n, `[escribiendo] no vale para ${senderOut(obj.sender)} (no tiene «escribiendo»; usa [espera])`);
+    }
     return obj;
   };
 
@@ -338,7 +377,14 @@ function aJson(texto) {
     const m = /^([^\s:\[\]]+):\s?(.*)$/.exec(raw);
     if (!m) { err(n, `no entiendo esta línea (¿falta «nombre: »?): ${raw}`); return null; }
     const { texto, opciones } = leeOpciones(m[2], n);
-    return aplicaOpciones({ sender: senderIn(m[1]), message: desescapa(texto) }, opciones, n);
+    const obj = aplicaOpciones({ sender: senderIn(m[1]), message: desescapa(texto) }, opciones, n);
+    // «hola$ qué tal [borrar]»: borra solo hasta el $ y lo que queda lo sigue la línea siguiente
+    const dolar = obj.message.indexOf('$');
+    if (obj.erase && (obj.sender === 'agent' || obj.sender === 'admin') && dolar !== -1) {
+      obj.keep = obj.message.slice(0, dolar);
+      obj.message = obj.keep + obj.message.slice(dolar + 1);
+    }
+    return obj;
   };
 
   const leeAtomoDisparador = (p, n) => {

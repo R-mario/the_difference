@@ -8,7 +8,6 @@ import {
   INTERRUPT_QUIET,
   NEXT_CHAT_MAX,
   NEXT_CHAT_MIN,
-  TYPING_MIN,
   TYPING_START,
 } from './config.js';
 import {
@@ -67,6 +66,8 @@ import {
   cancelTimers,
   later,
   messageWait,
+  scheduleTyping,
+  typingSpans,
 } from './timers.js';
 
 let onFinishIntro = () => {};
@@ -206,12 +207,18 @@ export function openChat(chatIndex) {
   chat.messages.forEach(m => {
     const wait = messageWait(m);
     const typer = m.interrupts || m.sender;
-    if (m.sender !== 'admin' && (wait >= TYPING_MIN || m.interrupts)) {
-      scheduleForRun(run, () => {
-        run.typing = typer;
-        if (state.activeChat === run.chatIndex) showTyping(typer);
-      }, Math.max(at + wait * TYPING_START, quietUntil));
-    }
+    let spans = m.sender === 'admin' ? [] : typingSpans(m, wait);
+    if (!spans.length && m.interrupts) spans = [[wait * TYPING_START, wait]];
+    // After an interruption the typer stays quiet a moment before starting again
+    spans = spans.map(([from, to]) => [Math.max(at + from, quietUntil) - at, to])
+      .filter(([from, to], i, all) => from < to || i === all.length - 1);
+    scheduleTyping(spans, at, () => {
+      run.typing = typer;
+      if (state.activeChat === run.chatIndex) showTyping(typer);
+    }, () => {
+      if (run.typing === typer) run.typing = null;
+      if (state.activeChat === run.chatIndex) removeTyping();
+    }, (fn, ms) => scheduleForRun(run, fn, ms));
     at += wait;
     scheduleForRun(run, () => showNextMessage(run), at);
     if (m.interrupts) quietUntil = at + INTERRUPT_HOLD + INTERRUPT_QUIET;

@@ -7,6 +7,7 @@ import {
   ERASE_CHAR,
   ERASE_PAUSE,
   PACE_KEY,
+  TYPING_MIN,
   TYPING_START,
   USER_SPEEDS,
 } from './config.js';
@@ -147,9 +148,30 @@ export function cancelTimers() {
 // ---- typing & reading timing ----------------------------------------------
 
 export function messageWait(message, mean = false) {
+  if (message.typing) return message.typing.reduce((sum, [quiet, typing]) => sum + quiet + typing, 0);
   if (message.delay !== undefined) return message.delay;
   const text = plainText(message.message);
   return mean ? meanTypingDelay(text) : typingDelay(text);
+}
+
+// When "is typing" shows before a line: [[from, to], ...] in ms from the start
+// of its wait. The script's [escribiendo] gives the cycles (silence, typing);
+// otherwise it appears at TYPING_START of the wait and lasts until the line.
+export function typingSpans(message, wait = messageWait(message)) {
+  if (message.typing) {
+    let t = 0;
+    return message.typing.map(([quiet, typing]) => [t += quiet, t += typing]);
+  }
+  return wait >= TYPING_MIN ? [[wait * TYPING_START, wait]] : [];
+}
+
+// Show the indicator through each span; hide it in the silences between them.
+// The last span runs into the line, whose arrival clears it.
+export function scheduleTyping(spans, at, show, hide, plan = schedule) {
+  spans.forEach(([from, to], i) => {
+    plan(show, at + from);
+    if (i < spans.length - 1) plan(hide, at + to);
+  });
 }
 
 // Pause before the agent starts typing a line: the script's [espera] in full,
@@ -204,15 +226,27 @@ export function typeText(set, text, done, count = 1) {
   schedule(() => typeText(set, text, done, count + 1), keystrokeDelay(text, count));
 }
 
-// After a hesitation, delete it letter by letter
-export function eraseText(set, text, done) {
+// After a hesitation, delete it letter by letter, down to its first `to` characters
+export function eraseText(set, text, done, to = 0) {
   const step = count => {
     set(text.slice(0, count));
-    if (count === 0) {
+    if (count <= to) {
       done();
       return;
     }
     schedule(() => step(count - 1), Math.max(12, randomNormal(ERASE_CHAR, ERASE_CHAR / 4)));
   };
-  schedule(() => step(text.length - 1), ERASE_PAUSE);
+  schedule(() => step(Math.max(to, text.length - 1)), ERASE_PAUSE);
+}
+
+// What a [borrar] line leaves in the box: the text before its $ in the script
+export function keptText(step) {
+  return typeof step.keep === 'string' ? plainText(step.keep) : '';
+}
+
+// Type a line into a box that may still hold what a [borrar] left: carry on
+// from it when the line starts the same way, otherwise delete it first
+export function typeOver(set, current, text, done) {
+  if (!current || text.startsWith(current)) typeText(set, text, done, current.length + 1);
+  else eraseText(set, current, () => typeText(set, text, done));
 }

@@ -9,8 +9,6 @@ import {
   OUTPUT_LINE,
   TV_OFF_MS,
   TV_ON_MS,
-  TYPING_MIN,
-  TYPING_START,
 } from './config.js';
 import {
   createEm,
@@ -38,11 +36,15 @@ import {
   eraseText,
   getRunId,
   later,
+  keptText,
   leadTime,
   messageWait,
   readingTime,
   schedule,
+  scheduleTyping,
+  typeOver,
   typeText,
+  typingSpans,
 } from './timers.js';
 
 const term = { cwd: '', pager: null };
@@ -389,35 +391,48 @@ function showCliTyping(sender) {
   line.append(createSpan('cli-dots', '···'));
 }
 
+function hideCliTyping(sender) {
+  const typing = dom.termLog.querySelector(`.cli-typing[data-sender="${sender}"]`);
+  if (typing) typing.remove();
+}
+
 export function playCliLine(step, done) {
   const name = displayName(step.sender);
   const text = plainText(step.message);
   if (step.interrupts && step.interrupts !== step.sender) showCliTyping(step.interrupts);
   if (step.sender !== 'agent') {
     const wait = messageWait(step);
-    if (wait >= TYPING_MIN) schedule(() => showCliTyping(step.sender), wait * TYPING_START);
+    scheduleTyping(typingSpans(step, wait), 0, () => showCliTyping(step.sender),
+                   () => hideCliTyping(step.sender));
     schedule(() => {
-      const typing = dom.termLog.querySelector(`.cli-typing[data-sender="${step.sender}"]`);
-      if (typing) typing.remove();
+      hideCliTyping(step.sender);
       cliSaid(step.sender, text);
       window.Sound.cli(step.sender);
       done();
     }, wait);
     return;
   }
-  const line = cliLine('term-input', '');
-  const typed = createSpan('term-cmd', '');
-  line.append(createSpan('term-prompt', `${name}>`), ' ', typed, createSpan('term-caret', ''));
+  // A line a [borrar] left half-written stays open and the next one carries on from it
+  let line = dom.termLog.querySelector('.term-input.cli-draft');
+  if (!line) {
+    line = cliLine('term-input', '');
+    line.append(createSpan('term-prompt', `${name}>`), ' ', createSpan('term-cmd', ''),
+                createSpan('term-caret', ''));
+  }
+  const typed = line.querySelector('.term-cmd');
   const set = value => {
     typed.textContent = value;
     dom.termLog.scrollTop = dom.termLog.scrollHeight;
   };
-  schedule(() => typeText(set, text, () => {
+  schedule(() => typeOver(set, typed.textContent, text, () => {
+    line.classList.remove('cli-draft');
     if (step.erase) {
+      const kept = keptText(step);
       eraseText(set, text, () => {
-        line.remove();
+        if (kept) line.classList.add('cli-draft');
+        else line.remove();
         schedule(done, 700);
-      });
+      }, kept.length);
       return;
     }
     schedule(() => {

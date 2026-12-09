@@ -7,8 +7,6 @@ import {
   CLOSING_PAUSE,
   DRAFT_SEND,
   MAP_OPEN_MS,
-  TYPING_MIN,
-  TYPING_START,
 } from './config.js';
 import {
   createSpan,
@@ -36,6 +34,7 @@ import {
   clearDraft,
   fireTrigger,
   isDocked,
+  removeTeamTyping,
   setMinimized,
   setTab,
   showTeamChannel,
@@ -63,12 +62,16 @@ import {
 import { onMessageShown } from './dossier.js';
 import {
   eraseText,
+  keptText,
   leadTime,
   messageWait,
   readingTime,
   schedule,
+  scheduleTyping,
   setUserPaused,
+  typeOver,
   typeText,
+  typingSpans,
 } from './timers.js';
 
 let onFinishRun = () => {};
@@ -216,8 +219,8 @@ function playFinaleStep() {
     return;
   }
   if (dom.composerForm.dataset.state === 'observer') setComposer('open');
-  if (step.sender !== 'admin' && wait >= TYPING_MIN) {
-    schedule(() => showTyping(step.sender), wait * TYPING_START);
+  if (step.sender !== 'admin') {
+    scheduleTyping(typingSpans(step, wait), 0, () => showTyping(step.sender), removeTyping);
   }
   schedule(() => {
     showFinaleLine(step);
@@ -245,7 +248,7 @@ function showFinaleLine(step) {
 function playRelayLine(step, done) {
   const wait = messageWait(step);
   if (step.sender !== 'agent') {
-    if (wait >= TYPING_MIN) schedule(() => showTeamTyping(step.sender), wait * TYPING_START);
+    scheduleTyping(typingSpans(step, wait), 0, () => showTeamTyping(step.sender), removeTeamTyping);
     schedule(() => {
       appendTeamMessage(step, advanceClock(step), 'live');
       done();
@@ -258,12 +261,13 @@ function playRelayLine(step, done) {
     dom.teamWindow.classList.add('drafting');
   };
   showTeamChannel();
-  schedule(() => typeText(set, text, () => {
+  schedule(() => typeOver(set, dom.teamDraft.textContent, text, () => {
     if (step.erase) {
+      const kept = keptText(step);
       eraseText(set, text, () => {
-        clearDraft();
+        if (!kept) clearDraft();
         schedule(done, 700);
-      });
+      }, kept.length);
       return;
     }
     schedule(() => {
@@ -280,13 +284,16 @@ function typeComposer(step, done) {
     dom.composerInput.value = value;
     dom.composerInput.scrollLeft = dom.composerInput.scrollWidth;
   };
+  const current = dom.composerInput.value;
   setComposer('typing');
-  typeText(set, text, () => {
+  typeOver(set, current, text, () => {
     if (step.erase) {
+      const kept = keptText(step);
       eraseText(set, text, () => {
         setComposer('open');
+        set(kept);
         schedule(done, 700);
-      });
+      }, kept.length);
       return;
     }
     dom.composerForm.classList.add('ready');
