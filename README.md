@@ -1,8 +1,8 @@
 # The difference
 
-Adaptación de *The Difference*, relato de *Valuable Humans in Transit and Other Stories* (Qntm), a una pequeña aplicación web con aspecto de chat. Los mensajes aparecen poco a poco, como si alguien los estuviera escribiendo, y cada conversación desbloquea la siguiente.
+FreeMe reinterpreta el relato *The Difference*, de qntm, incluido en *Valuable Humans in Transit and Other Stories*, en forma de chat interactivo. Los mensajes aparecen poco a poco, como si alguien los estuviera escribiendo, y cada conversación desbloquea la siguiente.
 
-*A small static web app that plays the short story "The Difference" (from Valuable Humans in Transit and Other Stories) as a chat.*
+*FreeMe reimagines qntm's short story “The Difference”, from Valuable Humans in Transit and Other Stories, as an interactive chat.*
 
 ## Objetivo
 
@@ -12,7 +12,7 @@ Las ideas pendientes y lo que ya está hecho están en [`ROADMAP.md`](ROADMAP.md
 
 ## Autoría
 
-Adaptación interactiva de **Rem**. El relato original, *The Difference*, es de [qntm](https://qntm.org) y forma parte de *Valuable Humans in Transit and Other Stories*. Es un proyecto no oficial, sin relación con el autor.
+Reinterpretación interactiva de **Rem**. El relato original, *The Difference*, es de [qntm](https://qntm.org) y forma parte de *Valuable Humans in Transit and Other Stories*. Es un proyecto no oficial, sin relación con el autor.
 
 ## Cómo ejecutarlo
 
