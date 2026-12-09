@@ -200,6 +200,13 @@ export function chatLines(chat) {
   return chat.messages.concat(room.filter(isChatLine));
 }
 
+// A line with [borrar_otros] leaves no trace once it has vanished: in a live
+// run when its timer has fired, and in any later replay always
+export function isVanished(chatIndex, line) {
+  const run = state.runs.get(chatIndex);
+  return run ? run.gone.has(line) : Number.isFinite(line.vanishAfter);
+}
+
 // Fictional time (seconds since midnight) of each line of a chat
 export function chatTimes(chatIndex) {
   let t = CLOCK_START;

@@ -15,8 +15,7 @@ let steady = 'green';
 function paint(color, blink) {
   const el = dom.teamWindow;
   if (!el) return;
-  if (color === 'green') delete el.dataset.light;
-  else el.dataset.light = color;
+  el.dataset.light = color;
   el.classList.remove('light-blink');
   if (blink) {
     void el.offsetWidth; // restart the blink animation

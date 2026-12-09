@@ -20,6 +20,7 @@ import {
   clearLog,
   keepAtBottom,
   removeTyping,
+  scheduleVanish,
   showTyping,
 } from './messages.js';
 import {
@@ -55,6 +56,7 @@ import {
   runCommand,
   runCommandInstant,
   showEnding,
+  showInvite,
   tvOff,
   tvOn,
 } from './terminal.js';
@@ -65,6 +67,7 @@ import {
   messageWait,
   readingTime,
   schedule,
+  setUserPaused,
   typeText,
 } from './timers.js';
 
@@ -142,6 +145,7 @@ function prepareFinaleAt(steps, from) {
       document.body.classList.remove('relay', 'isolated');
       document.body.classList.add('blackout', 'screen-dark', 'cli-session');
       state.run.cli = true;
+      setUserPaused(false);
       dom.termLog.replaceChildren();
       dom.terminal.classList.add('cli');
       dom.terminal.hidden = false;
@@ -170,7 +174,8 @@ function prepareFinaleAt(steps, from) {
         }
       }
     } else if (step.sender && !step.erase) {
-      appendMessage(step, advanceClock(step));
+      const time = advanceClock(step);
+      if (!Number.isFinite(step.vanishAfter)) appendMessage(step, time);
     }
   }
   if (lastMap && state.run.cli) {
@@ -233,6 +238,8 @@ function showFinaleLine(step) {
   }, { isNewMessage: true });
   window.Sound.message(step.sender);
   onMessageShown(step, time, bubble, false);
+  const run = state.run;
+  if (run) scheduleVanish(step, run.gone, () => state.runs.get(run.chatIndex) === run);
 }
 
 function playRelayLine(step, done) {
@@ -338,20 +345,24 @@ const SCENES = {
   },
 
   cli(step, done) {
-    document.body.classList.remove('relay');
-    window.Sound.denied();
-    schedule(() => {
-      closeTerminal();
-      document.body.classList.remove('isolated');
-      document.body.classList.add('blackout', 'screen-dark', 'cli-session');
-      state.run.cli = true;
-      dom.termLog.replaceChildren();
-      dom.terminal.classList.add('cli');
-      dom.terminal.hidden = false;
-      updateDocumentTitle();
-      cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined || 'ha abierto una sesión'} ***`);
-      schedule(done, 1400);
-    }, 1600);
+    // The user has to accept before the last scene, which cannot be paused
+    showInvite(() => {
+      setUserPaused(false);
+      document.body.classList.remove('relay');
+      window.Sound.denied();
+      schedule(() => {
+        closeTerminal();
+        document.body.classList.remove('isolated');
+        document.body.classList.add('blackout', 'screen-dark', 'cli-session');
+        state.run.cli = true;
+        dom.termLog.replaceChildren();
+        dom.terminal.classList.add('cli');
+        dom.terminal.hidden = false;
+        updateDocumentTitle();
+        cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined || 'ha abierto una sesión'} ***`);
+        schedule(done, 1400);
+      }, 1600);
+    });
   },
 
   map(step, done) {

@@ -29,7 +29,9 @@ import {
   isNearBottom,
   keepAtBottom,
   notifyNewBelow,
+  removeMessage,
   removeTyping,
+  scheduleVanish,
   showTyping,
 } from './messages.js';
 import {
@@ -46,6 +48,7 @@ import {
   chatTimes,
   isAgent,
   isRead,
+  isVanished,
   langProgress,
   lastChatIndex,
   saveState,
@@ -141,9 +144,10 @@ export function openChat(chatIndex) {
     state.run = existing;
     const hadUnread = existing.unread;
     existing.unread = 0;
+    existing.unseen.clear();
     withoutLive(dom.log, () => {
       for (let i = 0; i < existing.shown; i++) {
-        appendMessage(existing.messages[i], existing.times[i]);
+        if (!existing.gone.has(existing.messages[i])) appendMessage(existing.messages[i], existing.times[i]);
       }
     });
     if (existing.typing) showTyping(existing.typing);
@@ -162,7 +166,9 @@ export function openChat(chatIndex) {
   const times = chatTimes(chatIndex);
   if (isRead(chatIndex)) {
     withoutLive(dom.log, () => {
-      chatLines(chat).forEach((m, i) => appendMessage(m, times[i]));
+      chatLines(chat).forEach((m, i) => {
+        if (!isVanished(chatIndex, m)) appendMessage(m, times[i]);
+      });
     });
     dom.scroller.scrollTop = 0;
     updateSidebar();
@@ -179,6 +185,8 @@ export function openChat(chatIndex) {
     times,
     shown: 0,
     unread: 0,
+    unseen: new Set(), // lines delivered while the chat was not open
+    gone: new Set(),   // lines that have vanished ([borrar_otros])
     typing: null,
     finished: false,
     awaitingFinale: false,
@@ -229,12 +237,19 @@ function showNextMessage(run) {
     previewChat(run.chatIndex);
   } else {
     run.unread++;
+    run.unseen.add(msg);
     updateSidebar();
     showToast(run.chatIndex, { kind: 'message' });
   }
 
   window.Sound.message(msg.sender);
   onMessageShown(msg, time, bubble, false, run.chatIndex);
+  scheduleVanish(msg, run.gone, () => state.runs.get(run.chatIndex) === run, () => {
+    // Unread and never opened: the notification goes too
+    if (run.unseen.delete(msg)) run.unread--;
+    updateSidebar();
+    previewChat(run.chatIndex);
+  });
 
   const typer = msg.interrupts;
   if (typer) {
@@ -255,11 +270,23 @@ export function skipRun() {
   cancelRunTimers(run);
   run.typing = null;
   removeTyping();
+  // Skipping fast-forwards: lines already on screen that were about to vanish go now
+  for (let i = 0; i < run.shown; i++) {
+    const line = run.messages[i];
+    if (Number.isFinite(line.vanishAfter) && !run.gone.has(line)) {
+      run.gone.add(line);
+      removeMessage(line);
+      if (run.unseen.delete(line)) run.unread--;
+    }
+  }
   withoutLive(dom.log, () => {
     keepAtBottom(() => {
       while (run.shown < run.messages.length) {
         const i = run.shown;
-        const bubble = appendMessage(run.messages[i], run.times[i]);
+        const line = run.messages[i];
+        let bubble = null;
+        if (Number.isFinite(line.vanishAfter)) run.gone.add(line);
+        else bubble = appendMessage(line, run.times[i]);
         run.shown++;
         onMessageShown(run.messages[i], run.times[i], bubble, true, run.chatIndex);
       }

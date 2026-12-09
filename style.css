@@ -2030,7 +2030,6 @@ body.agent-session .skip-button {
   --fw-text: #d9dcdf;
   --fw-dim: #8d9298;
   --fw-green: #7fdc9b;
-  --fw-light: var(--fw-green);
 
   position: fixed;
   top: 0;
@@ -2162,17 +2161,23 @@ body.agent-session .skip-button {
   background: #4a4d53;
 }
 
-/* connection light */
-.fw-dots span:first-child {
-  background: var(--fw-light);
-  box-shadow: 0 0 6px var(--fw-light);
+/* connection light: a traffic light on the bar. The lit circle moves with the
+   colour: first green (default), second yellow, third red */
+.fw-dots span:nth-child(1) { --lit: var(--fw-green); }
+.fw-dots span:nth-child(2) { --lit: #f2b84b; }
+.fw-dots span:nth-child(3) { --lit: #ff5a4d; }
+
+.fw:not([data-light]) .fw-dots span:nth-child(1),
+.fw[data-light="green"] .fw-dots span:nth-child(1),
+.fw[data-light="yellow"] .fw-dots span:nth-child(2),
+.fw[data-light="red"] .fw-dots span:nth-child(3) {
+  background: var(--lit);
+  box-shadow: 0 0 6px var(--lit);
 }
 
-.fw[data-light="green"]  { --fw-light: var(--fw-green); }
-.fw[data-light="yellow"] { --fw-light: #f2b84b; }
-.fw[data-light="red"]    { --fw-light: #ff5a4d; }
-
-.fw.light-blink .fw-dots span:first-child {
+.fw.light-blink[data-light="green"] .fw-dots span:nth-child(1),
+.fw.light-blink[data-light="yellow"] .fw-dots span:nth-child(2),
+.fw.light-blink[data-light="red"] .fw-dots span:nth-child(3) {
   animation: light-blink 0.7s steps(1) infinite;
 }
 
@@ -3276,7 +3281,7 @@ body.isolated #team-window {
 
   .fw.minimized .fw-title,
   .fw.minimized .fw-sub,
-  .fw.minimized .fw-dots span:not(:first-child) {
+  .fw.minimized .fw-dots span {
     display: none;
   }
 
@@ -3300,10 +3305,14 @@ body.isolated #team-window {
     pointer-events: none;
   }
 
-  .fw.minimized .fw-dots span:first-child {
+  .fw.minimized:not([data-light]) .fw-dots span:nth-child(1),
+  .fw.minimized[data-light="green"] .fw-dots span:nth-child(1),
+  .fw.minimized[data-light="yellow"] .fw-dots span:nth-child(2),
+  .fw.minimized[data-light="red"] .fw-dots span:nth-child(3) {
+    display: block;
     width: 12px;
     height: 12px;
-    box-shadow: 0 0 0 2px var(--fw-bg), 0 0 6px var(--fw-light);
+    box-shadow: 0 0 0 2px var(--fw-bg), 0 0 6px var(--lit);
   }
 
   .fw.minimized .fw-badge {
@@ -3495,9 +3504,12 @@ body.isolated #team-window {
   .fw,
   .fw.minimized,
   .fw-tab.ping,
-  .fw-caret,
-  .fw.light-blink .fw-dots span:first-child {
+  .fw-caret {
     animation: none;
+  }
+
+  .fw.light-blink .fw-dots span {
+    animation: none !important;
   }
 
   .fw.minimized.ping::after {
@@ -3900,4 +3912,53 @@ body:not(.admin-on) .skip-button {
     transition: none;
     animation: none;
   }
+}
+
+/* ---- the invitation that precedes the CLI: nothing goes on until it is accepted ---- */
+.invite {
+  position: fixed;
+  inset: 0;
+  z-index: 56;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px var(--gutter);
+  background: rgba(0, 0, 0, 0.82);
+  animation: fade-in 0.5s ease-out;
+}
+
+.invite-text {
+  max-width: 28em;
+  text-align: center;
+  color: var(--i-text);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.invite-from {
+  color: var(--i-meta);
+  font-weight: 700;
+}
+
+.invite-accept {
+  min-height: 44px;
+  padding: 8px 32px;
+  border: 1px solid var(--i-border);
+  border-radius: 999px;
+  background: var(--i-bg);
+  color: var(--i-text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.invite-accept:hover,
+.invite-accept:focus-visible {
+  border-color: var(--i-meta);
+  background: #0d2a38;
 }

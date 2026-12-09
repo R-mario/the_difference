@@ -13,8 +13,10 @@ import {
   displayName,
   ui,
 } from './state.js';
+import { later } from './timers.js';
 
 let unreadBelow = 0;
+const bubbles = new WeakMap(); // message -> its container in the chat log
 let onHeaderUpdate = () => {};
 
 export function initMessages({ updateHeader }) {
@@ -55,6 +57,16 @@ export function notifyNewBelow(count = 1) {
   dom.scrollBottom.hidden = false;
 }
 
+function forgetNewBelow() {
+  unreadBelow = Math.max(0, unreadBelow - 1);
+  if (unreadBelow === 0) {
+    dom.scrollBottom.hidden = true;
+    return;
+  }
+  const badge = dom.scrollBottom.querySelector('.scroll-bottom-count');
+  if (badge) badge.textContent = unreadBelow > 1 ? String(unreadBelow) : '';
+}
+
 // Run fn, and follow the new content only if the reader was already at the bottom.
 // When `isNewMessage` is true and the reader has scrolled up, show the floating
 // "↓ New messages" pill instead of stealing their scroll position.
@@ -71,7 +83,8 @@ export function keepAtBottom(fn, { isNewMessage = false } = {}) {
 
 // Append a message (to the chat log, or to `target`), grouping it with the
 // previous one if it has the same sender. Returns its bubble.
-export function appendMessage({ sender, message }, time, target = dom.log) {
+export function appendMessage(line, time, target = dom.log) {
+  const { sender, message } = line;
   removeTyping();
   const prev = target.lastElementChild;
   const grouped = sender !== 'admin' && prev !== null &&
@@ -92,8 +105,57 @@ export function appendMessage({ sender, message }, time, target = dom.log) {
   if (sender !== 'admin') bubble.appendChild(createTime('message-time', time));
   container.appendChild(bubble);
   target.appendChild(container);
-  if (target === dom.log) onHeaderUpdate(null);
+  if (target === dom.log) {
+    bubbles.set(line, container);
+    onHeaderUpdate(null);
+  }
   return bubble;
+}
+
+// [borrar_otros Xs]: X seconds after it arrives the line is gone, with no
+// "deleted" placeholder. `gone` is the run's record of vanished lines, so that
+// reopening the chat does not bring them back; `current` says whether the run
+// is still the live one; `onGone` refreshes whatever else showed the line.
+export function scheduleVanish(message, gone, current, onGone = () => {}) {
+  if (!Number.isFinite(message.vanishAfter) || message.vanishAfter <= 0) return;
+  later(() => {
+    if (!current() || gone.has(message)) return;
+    gone.add(message);
+    removeMessage(message);
+    onGone();
+  }, message.vanishAfter);
+}
+
+// Take a line out of the chat log and mend the grouping around the hole
+export function removeMessage(message) {
+  const container = bubbles.get(message);
+  if (!container || !container.isConnected) return;
+  const prev = container.previousElementSibling;
+  const next = container.nextElementSibling;
+  // Below the visible area the reader has not seen it: the "new messages" pill must not count it
+  const unseen = unreadBelow > 0 &&
+    container.getBoundingClientRect().top >= dom.scroller.getBoundingClientRect().bottom;
+  keepAtBottom(() => container.remove());
+  [prev, next].forEach(regroup);
+  if (unseen) forgetNewBelow();
+  onHeaderUpdate(null);
+}
+
+function regroup(el) {
+  if (!el || !el.classList.contains('message-container')) return;
+  const sender = el.dataset.sender;
+  const sameAs = other => sender !== 'admin' && Boolean(other) &&
+    other.classList.contains('message-container') && other.dataset.sender === sender;
+  const first = !sameAs(el.previousElementSibling);
+  el.classList.toggle('msg-first', first);
+  el.classList.toggle('msg-last', !sameAs(el.nextElementSibling));
+  const bubble = el.querySelector('.message');
+  const label = bubble.querySelector('.message-sender');
+  if (first && sender !== 'z' && sender !== 'admin') {
+    if (!label) bubble.prepend(createSpan('message-sender', displayName(sender)));
+  } else if (label) {
+    label.remove();
+  }
 }
 
 // Hidden from screen readers: the log would announce every indicator

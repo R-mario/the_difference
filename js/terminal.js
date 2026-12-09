@@ -75,7 +75,42 @@ export function tvOn() {
   schedule(() => dom.screenEl.classList.remove('tv-on'), TV_ON_MS);
 }
 
+// The invitation that gates the CLI: nothing moves until it is accepted
+let invite = null;
+
+export function dismissInvite() {
+  if (!invite) return;
+  invite.remove();
+  invite = null;
+}
+
+export function showInvite(onAccept) {
+  dismissInvite();
+  const card = document.createElement('div');
+  card.className = 'invite';
+  card.setAttribute('role', 'alertdialog');
+  card.setAttribute('aria-modal', 'true');
+  const text = createSpan('invite-text', '');
+  text.append(createSpan('invite-from', displayName('i')), ` ${ui().cliInvite || 'te ha invitado a su sala'}`);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'invite-accept';
+  button.textContent = ui().accept || 'UNIRSE';
+  button.addEventListener('click', () => {
+    if (invite !== card) return;
+    dismissInvite();
+    onAccept();
+  });
+  card.append(text, button);
+  card.setAttribute('aria-label', text.textContent);
+  document.body.appendChild(card);
+  invite = card;
+  window.Sound.team('i');
+  button.focus({ preventScroll: true });
+}
+
 export function resetScreen() {
+  dismissInvite();
   document.body.classList.remove('blackout', 'screen-dark', 'relay', 'isolated', 'cli-session');
   dom.screenEl.classList.remove('tv-off', 'tv-on');
   closeTerminal();

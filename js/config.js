@@ -96,6 +96,8 @@ export const LANGS = {
       pagerHint: 'q o clic · salir',
       pagerHintTouch: 'Toca para continuar',
       cliJoined: 'ha abierto una sesión',
+      cliInvite: 'te ha invitado a su sala',
+      accept: 'UNIRSE',
       restarting: 'reiniciando servicio…',
       restart: 'Volver a empezar',
       endCredit: {

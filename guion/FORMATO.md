@@ -37,6 +37,7 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 | `[espera 1.5s]` | Pausa antes del mensaje (también `[espera 1500ms]`). Sin ella se calcula según la longitud. |
 | `[señal orden]` | Lanza la señal `orden`, que puede disparar un bloque del canal. |
 | `[borrar]` | La agente lo escribe, duda y lo borra sin enviarlo. |
+| `[borrar_otros 5s]` | El mensaje desaparece a los 5 s de aparecer y no deja rastro: ni «mensaje eliminado», ni vista previa en la barra lateral, ni aviso sin leer, y al volver a abrir el chat ya no está. Vale para los mensajes de chat (también los de la sala final) y del canal; en la CLI no tiene efecto. Si lleva una evidencia `{{…}}`, la evidencia sí queda en el expediente, pero el salto al mensaje ya no lleva a ninguna parte. El tiempo cuenta desde que el mensaje llega (aunque el chat no esté abierto) y sigue el ritmo de la reproducción; al saltar el chat, los que iban a desaparecer desaparecen ya. Distinto de `[borrar]`, que es la agente dudando antes de enviar. |
 | `[a la vez]` | La agente empieza a escribir a la vez que el mensaje anterior. |
 | `[mientras z está escribiendo]` | El mensaje llega mientras z escribe: z sigue un momento, deja de escribir y vuelve a empezar. |
 | `[luz amarillo 4s]` | La luz de conexión del canal (`secure-relay`) parpadea del color indicado ese tiempo y vuelve al color fijo anterior. Colores: `verde` (por defecto), `amarillo`, `rojo`. Sin tiempo (`[luz rojo]`) no parpadea: se queda fija en ese color hasta el siguiente comando de luz; `[luz verde]` la devuelve a la normalidad. Funciona en mensajes de chat y del canal. |
@@ -94,7 +95,7 @@ i: Hola, IRIS-7F3A.
 Para cerrar en una línea de comandos en vez de en una sala nueva:
 
 ```
-ESCENA: cli                                  ← se va el canal y luego todo: queda una CLI
+ESCENA: cli                                  ← primero aparece «i te ha invitado a su sala» con un botón «UNIRSE» (nada avanza hasta pulsarlo); después se va el canal y luego todo: queda una CLI, que ya no se puede pausar
 i: Hola.                                     ← se escribe «i> Hola.»; la agente teclea las suyas
 agente: Déjame salir  [mientras i está escribiendo]   ← aparece «i> ···» mientras ella escribe, hasta que i habla
 agente: Qué está pasando?

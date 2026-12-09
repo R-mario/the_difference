@@ -62,9 +62,12 @@ export function isUserPaused() {
   return userPaused;
 }
 
+// The last scene (the CLI) cannot be paused
 export function setUserPaused(next) {
+  if (next && document.body.classList.contains('cli-session')) return;
   userPaused = Boolean(next);
   syncPause();
+  document.dispatchEvent(new Event('pace-change'));
 }
 
 function syncPause() {

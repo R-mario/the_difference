@@ -92,6 +92,7 @@ function renderPaceControls() {
 }
 
 function initPaceControls() {
+  document.addEventListener('pace-change', renderPaceControls);
   if (dom.speedToggle) {
     dom.speedToggle.addEventListener('click', () => {
       const idx = USER_SPEEDS.indexOf(getUserSpeed());

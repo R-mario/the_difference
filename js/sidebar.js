@@ -13,6 +13,7 @@ import {
 } from './dom.js';
 import {
   chatLines,
+  isVanished,
   chatTimes,
   displayName,
   isAgent,
@@ -328,11 +329,13 @@ function updatePreview(button) {
     } else if (isRead(index)) {
       const lines = chatLines(state.story.chats[index]);
       const times = chatTimes(index);
-      line = lines[lines.length - 1];
-      at = times[times.length - 1];
+      const last = lastIndexWhere(lines, lines.length, m => !isVanished(index, m));
+      line = lines[last];
+      at = last >= 0 ? times[last] : null;
     } else if (run && run.shown > 0) {
-      line = run.messages[run.shown - 1];
-      at = run.times[run.shown - 1];
+      const last = lastIndexWhere(run.messages, run.shown, m => !run.gone.has(m));
+      line = run.messages[last];
+      at = last >= 0 ? run.times[last] : null;
     } else if (button.classList.contains('new')) {
       line = { sender: 'admin', message: ui().newChat };
     }
@@ -344,6 +347,12 @@ function updatePreview(button) {
   if (!line) return;
   if (line.sender !== 'admin') preview.appendChild(createSpan('chat-who', `${displayName(line.sender)}: `));
   preview.append(plainText(line.message));
+}
+
+// Index of the last of the first `count` lines that passes ok, or -1
+function lastIndexWhere(lines, count, ok) {
+  for (let i = count - 1; i >= 0; i--) if (ok(lines[i])) return i;
+  return -1;
 }
 
 export function previewChat(index) {

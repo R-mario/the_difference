@@ -129,6 +129,7 @@ function aGuion(d) {
       delete resto.light;
     }
     if (resto.erase === true) { o.push('borrar'); delete resto.erase; }
+    if (Number.isFinite(resto.vanishAfter)) { o.push(`borrar_otros ${segundos(resto.vanishAfter)}`); delete resto.vanishAfter; }
     if (resto.overlap === true) { o.push('a la vez'); delete resto.overlap; }
     if (typeof resto.interrupts === 'string') { o.push(`mientras ${senderOut(resto.interrupts)} está escribiendo`); delete resto.interrupts; }
     if (Number.isInteger(resto.unlock)) { o.push(`desbloquea ${ref(resto.unlock)}`); delete resto.unlock; }
@@ -311,6 +312,10 @@ function aJson(texto) {
         else obj.light = { color: LUCES[(m[1] || 'verde').toLowerCase()], ...(ms == null ? {} : { ms }) };
       }
       else if (/^borrar$/i.test(op)) obj.erase = true;
+      else if ((m = /^borrar_otros\s+(.+)$/i.exec(op))) {
+        const ms = aMs(m[1]);
+        if (ms == null || ms <= 0) err(n, `tiempo no válido: [${op}]`); else obj.vanishAfter = ms;
+      }
       else if (/^a la vez$/i.test(op)) obj.overlap = true;
       else if ((m = /^mientras\s+(\S+)\s+(?:está|esta)\s+escribiendo$/i.exec(op))) obj.interrupts = senderIn(m[1]);
       else if (/^pager$/i.test(op)) obj.pager = true;

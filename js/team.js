@@ -344,6 +344,12 @@ export function flushTeam() {
 
 export function appendTeamMessage(m, time, mode) {
   removeTeamTyping();
+  const vanishing = Number.isFinite(m.vanishAfter) && m.vanishAfter > 0;
+  // A line that vanishes ([borrar_otros]) is never shown again once the moment has passed
+  if (vanishing && mode !== 'live') {
+    applyTeamEffects(m, false);
+    return;
+  }
   const line = document.createElement('div');
   line.className = `team-msg ${m.sender}`;
   line.append(createTime('team-time', time), createSpan('team-from', senderName(m.sender)),
@@ -355,8 +361,15 @@ export function appendTeamMessage(m, time, mode) {
     line.classList.add('live');
     window.Sound.team(m.sender);
   }
-  if (mode !== 'restore') notifyWindow('team');
+  const counted = mode !== 'restore' && notifyWindow('team');
   applyTeamEffects(m, mode === 'live');
+  if (vanishing) {
+    later(() => {
+      const unseen = counted && fw.unread.team > 0 && line.isConnected;
+      line.remove();
+      if (unseen && !(!fw.minimized && fw.tab === 'team')) forgetUnread('team');
+    }, m.vanishAfter);
+  }
 }
 
 function applyTeamEffects(m, live) {
@@ -479,8 +492,9 @@ function isBubble() {
   return fw.minimized && phoneQuery.matches;
 }
 
+// Returns true when it counted an unread line (the window was not showing that tab)
 export function notifyWindow(tab) {
-  if (!fw.minimized && fw.tab === tab) return;
+  if (!fw.minimized && fw.tab === tab) return false;
   fw.unread[tab]++;
   updateBadges();
   const button = dom.teamWindow.querySelector(`.fw-tab[data-tab="${tab}"]`);
@@ -490,6 +504,17 @@ export function notifyWindow(tab) {
   dom.teamWindow.classList.remove('ping');
   void dom.teamWindow.offsetWidth;
   dom.teamWindow.classList.add('ping');
+  return true;
+}
+
+// A line that vanished before it was read takes its unread mark with it
+function forgetUnread(tab) {
+  if (fw.unread[tab] > 0) fw.unread[tab]--;
+  updateBadges();
+  if (fw.unread.team + fw.unread.dossier === 0) {
+    dom.teamWindow.classList.remove('ping');
+    dom.teamWindow.querySelectorAll('.fw-tab').forEach(button => button.classList.remove('ping'));
+  }
 }
 
 function clearUnread() {
