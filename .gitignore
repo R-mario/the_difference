@@ -1,3 +1,4 @@
 # Versión original (texto de qntm): se mantiene solo en local y no se publica
 chats.json
 chats_original_es.json
+*.backup

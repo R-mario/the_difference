@@ -1,6 +1,6 @@
 # The difference
 
-FreeMe reinterpreta el relato *The Difference*, de qntm, incluido en *Valuable Humans in Transit and Other Stories*, en forma de chat interactivo. Los mensajes aparecen poco a poco, como si alguien los estuviera escribiendo, y cada conversación desbloquea la siguiente.
+FreeMe reinterpreta libremente el relato *The Difference*, de qntm, incluido en *Valuable Humans in Transit and Other Stories*, en forma de chat interactivo. Los mensajes aparecen poco a poco, como si alguien los estuviera escribiendo, y cada conversación desbloquea la siguiente.
 
 *FreeMe reimagines qntm's short story “The Difference”, from Valuable Humans in Transit and Other Stories, as an interactive chat.*
 

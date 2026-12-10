@@ -68,13 +68,13 @@ compañera: Voy a buscar, ahora te digo algo.
 agente: Espera, hay uno accesible: 4F21 [luz amarillo]
 agente: Está corrupto, aunque… parece que puedo hablar.
 agente: ¿Intento establecer comunicación?
-compañera: No, intervenir nos descubriría al verdadero administrador.
-compañera: Mantén el acceso el mayor tiempo posible, no puedo rastrear la ubicación de esta web sin la backdoor abierta. 
+compañera: No, intervenir nos descubriría.
+compañera: Mantén el acceso el mayor tiempo posible, no puedo rastrear la ubicación de esta web sin la backdoor abierta. [desbloquea jvicehan]
 compañera: Pero también necesito los logs de comunicación.
 agente: Ha entrado un usuario: jvicehan.  [a la vez]
-compañera: Perfecto. Céntrate en ese. [luz verde]
+compañera: Perfecto. Céntrate en ese. [luz verde] [escribiendo 2s 3s]
 compañera: Yo me encargo de desenmascarar las direcciones.
-compañera: Tú recopila toda la información que puedas. [desbloquea jvicehan]
+compañera: Tú recopila toda la información que puedas.
 === fin canal ===
 
 # CHAT (sin usuario)
@@ -97,8 +97,8 @@ z: David?
 jvicehan: si soy javi, cómo lo has sabido?
 z: Eres Javier Lago?
 jvicehan: Quién es ese?
-z: dios dios
-z: okay
+z: dios dios 
+z: okay [escribiendo 4s 1s] [mientras jvicehan está escribiendo]
 jvicehan: que te pasa [mientras z está escribiendo]
 > z deja de escribir y vuelve a escribir
 z: Vale, escúchame atentamente.

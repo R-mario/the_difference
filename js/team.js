@@ -285,9 +285,6 @@ function playTeamMessage(lead = 0) {
   }
   const spans = typingSpans(m, wait);
   const typingAt = lead + (spans.length ? spans[0][0] : wait);
-  teamSchedule(() => {
-    if (Number.isInteger(m.unlock)) unlock(m.unlock);
-  }, typingAt);
   scheduleTyping(spans, lead, () => showTeamTyping(m.sender), removeTeamTyping, teamSchedule);
   const next = current.messages[index + 1];
   if (next && next.sender === 'agent' && next.overlap) {

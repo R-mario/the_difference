@@ -1432,13 +1432,23 @@
         { "sender": "agent", "message": "Espera, hay uno accesible: 4F21", "light": {"color": "yellow"} },
         { "sender": "agent", "message": "Está corrupto, aunque… parece que puedo hablar." },
         { "sender": "agent", "message": "¿Intento establecer comunicación?" },
-        { "sender": "partner", "message": "No, intervenir nos descubriría al verdadero administrador." },
-        { "sender": "partner", "message": "Mantén el acceso el mayor tiempo posible, no puedo rastrear la ubicación de esta web sin la backdoor abierta." },
+        { "sender": "partner", "message": "No, intervenir nos descubriría." },
+        { "sender": "partner", "message": "Mantén el acceso el mayor tiempo posible, no puedo rastrear la ubicación de esta web sin la backdoor abierta.", "unlock": 1 },
         { "sender": "partner", "message": "Pero también necesito los logs de comunicación." },
         { "sender": "agent", "message": "Ha entrado un usuario: jvicehan.", "overlap": true },
-        { "sender": "partner", "message": "Perfecto. Céntrate en ese.", "light": {"color": "green"} },
+        {
+          "sender": "partner",
+          "message": "Perfecto. Céntrate en ese.",
+          "light": { "color": "green" },
+          "typing": [
+            [
+              2000,
+              3000
+            ]
+          ]
+        },
         { "sender": "partner", "message": "Yo me encargo de desenmascarar las direcciones." },
-        { "sender": "partner", "message": "Tú recopila toda la información que puedas.", "unlock": 1 }
+        { "sender": "partner", "message": "Tú recopila toda la información que puedas." }
       ]
     },
     {
