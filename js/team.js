@@ -37,7 +37,7 @@ import {
 } from './sidebar.js';
 import {
   isAgent,
-  langProgress,
+  editionProgress,
   saveState,
   senderName,
   state,
@@ -183,7 +183,7 @@ function triggerMatches(spec, on, events) {
 
 export function fireTrigger(on, time, instant, lead = TEAM_LEAD) {
   if (!isAgent()) return;
-  const p = langProgress();
+  const p = editionProgress();
   if (!p.events.includes(on)) p.events.push(on);
   let matched = 0;
   state.story.team.forEach((sequence, id) => {
@@ -205,7 +205,7 @@ function teamTimes({ id, time }) {
 
 export function teamClock() {
   const start = state.story.case.introStart ? parseClock(state.story.case.introStart) : CLOCK_START;
-  return langProgress().fired.reduce((t, item) => {
+  return editionProgress().fired.reduce((t, item) => {
     const times = teamTimes(item);
     return Math.max(t, times[times.length - 1] || item.time);
   }, start);
@@ -452,7 +452,7 @@ function applyTeamEffects(m, live) {
 }
 
 function openFromTeam(index) {
-  if (index > langProgress().unlocked || state.activeChat === index) return;
+  if (index > editionProgress().unlocked || state.activeChat === index) return;
   if (document.body.classList.contains('finale')) return;
   setDrawer(false);
   onOpenChat(index);
@@ -473,7 +473,7 @@ export function renderTeamFromState() {
   state.verified = {};
   withoutLive(dom.teamLog, () => {
     dom.teamLog.replaceChildren();
-    langProgress().fired.forEach(item => {
+    editionProgress().fired.forEach(item => {
       const times = teamTimes(item);
       state.story.team[item.id].messages.forEach((m, i) => appendTeamMessage(m, times[i], 'restore'));
     });

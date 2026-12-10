@@ -266,7 +266,7 @@
         { "sender": "jvicehan", "message": "Adios Andrew", "delay": 1100, "interrupts": "z" },
         { "sender": "jvicehan", "message": "suerte!", "delay": 900, "interrupts": "z" },
         { "sender": "z", "message": "NO ESPERA", "delay": 900 },
-        { "sender": "jvicehan", "message": ": )", "delay": 400, "interrupts": "z" },
+        { "sender": "jvicehan", "message": ":)", "delay": 400, "interrupts": "z" },
         { "sender": "admin", "message": "jvicehan se ha desconectado", "delay": 600 }
       ]
     },
@@ -1579,7 +1579,7 @@
       "on": "chat:9:end",
       "messages": [
         { "sender": "agent", "message": "Hay gente qNO erEs un modElo de", "erase": true, "delay": 300, "keep": "Hay gente q" },
-        { "sender": "agent", "message": "Hay gente que está convencida de que es una IA. Este parece que sabe lo que hace.", "delay": 1500 },
+        { "sender": "agent", "message": "Hay gente que está convencida de que Andrew es una IA.", "delay": 2000 },
         { "sender": "partner", "message": "Eres un", "vanishAfter": 2000, "light": {"color": "red", "ms": 1000}, "delay": 1200 },
         { "sender": "partner", "message": "El mensaje contiene información muy específica, ¿quieres que intentemos contactar a través del correo?", "delay": 1500 },
         { "sender": "agent", "message": "¿Qué correo?", "light": {"color": "red", "ms": 1000} }

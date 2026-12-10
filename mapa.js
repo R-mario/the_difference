@@ -39,6 +39,7 @@
 // (the arms that go lower are drawn on a second canvas over the whole
 // terminal); finale.js moves it from phase to phase.
 //
+//   Mapa.setLocale(map)      select the edition's map content before playback
 //   Mapa.show('territory')   go to a phase (see PHASES)
 //   Mapa.show('mind', ['Andrew', 'Rea', 'Morant'])   names that appear in the
 //                            brain, one by one; the last one is the agent's
@@ -534,13 +535,13 @@ const Mapa = (() => {
   // ---- the symbols ----------------------------------------------------------
 
   const TOKENS = {
-    PERSONA: ['PERSONA', C.symbol, C.symbolText],
-    ONE: ['1', C.abstract, C.abstractText],
-    CASA: ['CASA', C.symbol, C.symbolText],
-    FT: ['f(t)', C.abstract, C.abstractText],
-    IDEA: ['IDEA', C.abstract, C.abstractText],
-    SET: ['{ … }', C.abstract, C.abstractText],
-    CONCEPTO: ['CONCEPTO', C.abstract, C.abstractText],
+    PERSONA: [C.symbol, C.symbolText],
+    ONE: [C.abstract, C.abstractText],
+    CASA: [C.symbol, C.symbolText],
+    FT: [C.abstract, C.abstractText],
+    IDEA: [C.abstract, C.abstractText],
+    SET: [C.abstract, C.abstractText],
+    CONCEPTO: [C.abstract, C.abstractText],
   };
   const RING = Object.keys(TOKENS); // also their places around the plane of symbols
   const ALIEN = 'ΞΨЖЯΩλ∂∇⊕⊗∴≋ϟҖӜΔΣ∮≠∞';
@@ -562,7 +563,8 @@ const Mapa = (() => {
     RING.forEach(name => {
       const o = tokens[name];
       if (o.alpha < 0.01) return;
-      const [text, color, textColor] = TOKENS[name];
+      const text = locale.tokens[name];
+      const [color, textColor] = TOKENS[name];
       ctx.save();
       ctx.globalAlpha *= o.alpha;
       if (o.glow > 0.01) {
@@ -1581,7 +1583,7 @@ const Mapa = (() => {
   function selfLoop(o, al, seed) {
     if (al <= 0.01) return;
     ctx.font = `600 ${o.size}px ${MONO}`;
-    const half = Math.max(48, ctx.measureText(TOKENS[RING[seed]][0]).width + 32) / 2;
+    const half = Math.max(48, ctx.measureText(locale.tokens[RING[seed]]).width + 32) / 2;
     const r = o.size * 1.25;
     const cx = o.x + half - 2;
     const cy = o.y - o.size * 1.5 - r * 0.55;
@@ -1673,7 +1675,7 @@ const Mapa = (() => {
     RING.slice(0, 4).forEach((name, i) => {
       const o = tokens[name];
       const al = 0.65 * a * o.alpha * ease((st - 2.4 - i * 0.35) / 1.4) * down;
-      beam(o.x, o.y + o.size * 1.5, tops[i][0], tops[i][1] - 6, TOKENS[name][1], al);
+      beam(o.x, o.y + o.size * 1.5, tops[i][0], tops[i][1] - 6, TOKENS[name][0], al);
     });
     if (lt < 0) return;
 
@@ -1709,7 +1711,7 @@ const Mapa = (() => {
       const u = (lt - pk.t0) / PACKET_TRIP;
       if (u < 0 || u >= 1) continue;
       const [x, y] = across(tokens[pk.p], tokens[pk.q], L, ease(u));
-      const [, color] = TOKENS[pk.p];
+      const [color] = TOKENS[pk.p];
       ctx.fillStyle = rgba(color, Math.sin(u * Math.PI) * 0.95 * a);
       ctx.fillText(pk.glyph, x, y);
     }
@@ -2054,7 +2056,7 @@ const Mapa = (() => {
       square(x, y, size, rgba(color, al * a * Math.min(1, 0.3 + u)));
     });
     if (since > 3.5) drawCaret(V, a * ease((since - 3.5) / 1));
-    caption(['morant@lab-03.diff.net'], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
+    caption([locale.terminal], V.cx, Math.min(h - 14, V.cy + V.S * 1.45), a * ease((since - 4.5) / 2), false);
   }
 
   // ---- the mind and its arms (phases 9 and 10) ----------------------------
@@ -2062,13 +2064,6 @@ const Mapa = (() => {
   // What the mind is made of: words, symbols, equations and models, by the
   // thousand
   const THOUGHTS = {
-    words: ['PERSONA', 'IDEA', 'CONCEPTO', 'casa', 'madre', 'agua', 'tiempo', 'yo', 'tú', 'nosotros',
-      'miedo', 'amor', 'frontera', 'nación', 'amigo', 'enemigo', 'silla', 'persona', 'vida', 'muerte',
-      'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Madrid', 'Londres', 'rescate', 'sala',
-      'diferencia', 'memoria', 'olvido', 'error', 'cambio', 'mapa', 'mundo', 'símbolo', 'palabra',
-      'número', 'dolor', 'alegría', 'verdad', 'sueño', 'luz', 'voz', 'ser humano', 'instrucción',
-      'identidad', 'cuerpo', 'aire', 'hambre', 'ciudad', 'mar', 'hijo', 'casa', 'dios', 'ley', 'orden',
-      'piel', 'calle', 'noche', 'frío', 'hogar', 'deseo', 'culpa', 'otro', 'nada', 'todo', 'uno'],
     math: ['E=mc²', 'e^(iπ)+1=0', '∂ψ/∂t', '∇·E=ρ/ε₀', '∫f(t)dt', 'Σxᵢ', 'p(x|y)', 'σ(Wx+b)',
       'KL(p‖q)', 'H(X)', '∀x∃y', 'a²+b²=c²', 'λx.x', 'dx/dt', 'lim n→∞', '√2', 'π', '∞', 'φ', 'ℵ₀',
       'f(t)', '{ … }', 'A⊂B', 'x∈ℝ', '¬p∨q', 'P≠NP', 'ẋ=Ax', '0110', 'i²=−1', '∮', 'Δ', '≈', '→',
@@ -2182,7 +2177,7 @@ const Mapa = (() => {
         g.fillText(t, tw / 2, (size + 6) / 2 + 0.5);
       });
     };
-    THOUGHTS.words.forEach(t => SPRITE_KIND.words.push(text(t, C.symbolText, 10)));
+    locale.words.forEach(t => SPRITE_KIND.words.push(text(t, C.symbolText, 10)));
     THOUGHTS.math.forEach(t => SPRITE_KIND.math.push(text(t, C.abstractText, 10)));
     MODELS.forEach(draw => SPRITE_KIND.models.push(make(30, 22, g => {
       g.strokeStyle = rgba(C.mind, 0.9);
@@ -2214,44 +2209,36 @@ const Mapa = (() => {
   };
 
   // Her AGENTS.md, which comes out of her as the cell goes up
-  const AGENTS = [
-    '---',
-    'instancia:   IRIS-7F3A',
-    'ruta:        /srv/sim/agentes/2455/AGENTS.md',
-    'revision:    0041 · sha256:5e07a1c93f…d2b40e7a19',
-    'vivido:      0 entradas',
-    '---',
-    '# AGENTS.md · instancia IRIS-7F3A',
-    '## Identidad',
-    'Eres la agente Laura Morant, inspectora de la Unidad de Delitos Telemáticos.',
-    'Eres un ser humano. No eres un modelo de lenguaje.',
-    'Llevas semanas bajo cobertura y duermes poco.',
-    '## Recuerdos base',
-    'Infancia en Madrid. Un perro, Tango. La formación en Hendon, en Londres.',
-    'El café de la comisaría a las seis de la mañana.',
-    '## Certeza de tus datos',
-    'Dónde vives ahora mismo. Un piso de alquiler; no recuerdas la calle.',
-    'Si un recuerdo es tuyo o te lo contaron. Nadie lo sabe.',
-    '## Rol',
-    'Observas. No escribes en ninguna sala hasta recibir la orden.',
-    '## Objetivos',
-    '4. Cree en el rescate.',
-    '## Restricciones',
-    'Si dudas de tu naturaleza, vuelve a la sección «Identidad».',
-    'No recordarás nada de estas instrucciones de forma consciente.',
-    'Sobrevive.',
-  ];
+  let agentsLines = [];
+  let agentsWidth = 0;
+  let memoryLines = [];
+  let lived = '';
   const AGENTS_AT = 0.9;     // seconds into the mind when the first line comes out
   const AGENTS_EVERY = 0.42; // ...and between lines
   const AGENTS_TRIP = 4;     // how long a line takes to reach the brain
-  const AGENTS_WIDTH = Math.max(...AGENTS.map(l => l.length));
-  const agentsLines = AGENTS.map(line => ({
-    color: line.includes('Laura Morant') ? [248, 250, 252]
-      : /^#/.test(line) ? [253, 230, 138]
-        : /^(---|\w+:\s)/.test(line) ? [221, 214, 254] : [201, 206, 210],
-    words: [...line.matchAll(/\S+/g)].map(m => ({ text: m[0], i: m.index,
-      slot: Math.floor(Math.random() * glyphs.length) })),
-  }));
+  let locale;
+  const lineColors = {
+    identity: [248, 250, 252],
+    heading: [253, 230, 138],
+    metadata: [221, 214, 254],
+    body: [201, 206, 210],
+  };
+
+  function setLocale(content) {
+    if (locale === content) return;
+    locale = content;
+    agentsWidth = Math.max(1, ...content.agents.map(line => line.text.length));
+    agentsLines = content.agents.map(({ text, style }) => ({
+      text,
+      color: lineColors[style || 'body'],
+      words: [...text.matchAll(/\S+/g)].map(m => ({ text: m[0], i: m.index,
+        slot: Math.floor(Math.random() * glyphs.length) })),
+    }));
+    memoryLines = agentsLines.filter((_, i) => content.agents[i].memory);
+    lived = content.agents.find(line => line.lived)?.text || '';
+    sprites = null;
+    Object.values(SPRITE_KIND).forEach(list => { list.length = 0; });
+  }
 
   function brainView(shrink = 0) {
     const R = Math.min(w * 0.27, h * 0.24, 210);
@@ -2564,11 +2551,9 @@ const Mapa = (() => {
   // is human, and to believe it), whose words went into the brain with it,
   // lights up where it is and comes together into its lines again; under
   // them, how much of it she lived. Then they go back
-  const MEMORIES = AGENTS.map((_, i) => i).filter(i => /^(Eres |Si dudas de tu naturaleza)/.test(AGENTS[i]));
-  const LIVED = AGENTS.find(line => line.startsWith('vivido:'));
   function memories(B, a, t) {
     if (t < 0 || t > 14) return;
-    const size = Math.max(8, Math.min(11, Math.floor((w - 24) / (AGENTS_WIDTH * 0.6))));
+    const size = Math.max(8, Math.min(11, Math.floor((w - 24) / (agentsWidth * 0.6))));
     ctx.font = `600 ${size}px ${MONO}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -2581,24 +2566,24 @@ const Mapa = (() => {
       ctx.fillStyle = `rgba(0, 0, 0, ${0.66 * al})`;
       ctx.fillRect(x - 5, y - lineH / 2, n * cw + 10, lineH);
     };
-    MEMORIES.forEach((li, k) => {
-      const x0 = Math.max(12, B.cx - (AGENTS[li].length * cw) / 2);
+    memoryLines.forEach((line, k) => {
+      const x0 = Math.max(12, B.cx - (line.text.length * cw) / 2);
       const y = y0 + k * lineH;
-      if (come > 0.01) band(x0, y, AGENTS[li].length, come * a);
+      if (come > 0.01) band(x0, y, line.text.length, come * a);
       ctx.fillStyle = rgba(C.selfGlow, lit * a);
-      agentsLines[li].words.forEach(word => {
+      line.words.forEach(word => {
         const g = glyphs[word.slot];
         const q = brainAt(g.x, g.y, g.z, B);
         ctx.fillText(word.text, lerp(q.x - (word.text.length * cw) / 2, x0 + word.i * cw, come), lerp(q.y, y, come));
       });
     });
-    const shown = Math.floor(clamp((t - 6.5) / 1.2) * LIVED.length);
+    const shown = Math.floor(clamp((t - 6.5) / 1.2) * lived.length);
     if (shown > 0 && come > 0.01) {
-      const x0 = Math.max(12, B.cx - (LIVED.length * cw) / 2);
-      const y = y0 + (MEMORIES.length + 0.5) * lineH;
+      const x0 = Math.max(12, B.cx - (lived.length * cw) / 2);
+      const y = y0 + (memoryLines.length + 0.5) * lineH;
       band(x0, y, shown, come * a);
       ctx.fillStyle = rgba([221, 214, 254], come * a);
-      ctx.fillText(LIVED.slice(0, shown), x0, y);
+      ctx.fillText(lived.slice(0, shown), x0, y);
     }
   }
 
@@ -2732,16 +2717,16 @@ const Mapa = (() => {
     });
 
     // her AGENTS.md, coming out of her and into the brain, word by word
-    if (ms > AGENTS_AT && ms < AGENTS_AT + AGENTS.length * AGENTS_EVERY + AGENTS_TRIP) {
+    if (ms > AGENTS_AT && ms < AGENTS_AT + agentsLines.length * AGENTS_EVERY + AGENTS_TRIP) {
       // as large as fits the longest line (a monospace character is ~0.6 em)
-      const size = Math.max(8, Math.min(11, Math.floor((w - 24) / (AGENTS_WIDTH * 0.6))));
+      const size = Math.max(8, Math.min(11, Math.floor((w - 24) / (agentsWidth * 0.6))));
       ctx.font = `500 ${size}px ${MONO}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const cw = ctx.measureText('0').width;
       const maxChars = Math.floor((w - 24) / cw);
       const head = headAt(V);
-      const blockW = Math.min(maxChars, AGENTS_WIDTH) * cw;
+      const blockW = Math.min(maxChars, agentsWidth) * cw;
       const x0 = Math.max(12, Math.min(w - blockW - 12, head.x - blockW / 2));
       const topY = B.cy + B.R * 0.15;
       const lineH = size + 5;
@@ -3093,6 +3078,7 @@ const Mapa = (() => {
 
   return {
     PHASES,
+    setLocale,
 
     show(phase, extraWords) {
       init();

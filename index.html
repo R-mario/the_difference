@@ -37,36 +37,36 @@
           <h1 id="sidebar-title" class="sidebar-title"></h1>
           <span id="sidebar-sid" class="sidebar-sid" hidden></span>
         </div>
-        <button type="button" id="drawer-close" class="icon-button drawer-close" aria-label="Cerrar">
+        <button type="button" id="drawer-close" data-i18n-label="close" class="icon-button drawer-close">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
       </div>
       <div id="chat-links"></div>
       <div class="sidebar-foot">
         <div class="sidebar-foot-row">
-          <div id="sound-controls" class="sound-controls" role="group" aria-label="Sonido">
-            <button type="button" class="sound-toggle" data-sound="music" aria-pressed="true" aria-label="Música ambiente">
+          <div id="sound-controls" data-i18n-label="audioGroup" class="sound-controls" role="group">
+            <button type="button" class="sound-toggle" data-sound="music" data-i18n-label="music" data-i18n-title="music" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sound-slash" d="M3 3l18 18"/></svg>
             </button>
-            <button type="button" class="sound-toggle" data-sound="effects" aria-pressed="true" aria-label="Sonidos de los mensajes">
+            <button type="button" class="sound-toggle" data-sound="effects" data-i18n-label="effects" data-i18n-title="effects" aria-pressed="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-slash" d="M3 3l18 18"/></svg>
             </button>
           </div>
-          <div id="pace-controls" class="pace-controls" role="group" aria-label="Ritmo de lectura">
-            <button type="button" id="speed-toggle" class="sound-toggle pace-speed" aria-pressed="false" aria-label="Velocidad de lectura: 1×">1×</button>
-            <button type="button" id="pause-toggle" class="sound-toggle pace-pause" aria-pressed="false" aria-label="Pausar mensajes">
+          <div id="pace-controls" class="pace-controls" role="group">
+            <button type="button" id="speed-toggle" class="sound-toggle pace-speed" aria-pressed="false">1×</button>
+            <button type="button" id="pause-toggle" class="sound-toggle pace-pause" aria-pressed="false">
               <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>
               <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5l12 7-12 7z"/></svg>
             </button>
           </div>
-          <button type="button" id="fullscreen-toggle" class="sound-toggle fullscreen-toggle" aria-pressed="false" aria-label="Pantalla completa" hidden>
+          <button type="button" id="fullscreen-toggle" class="sound-toggle fullscreen-toggle" aria-pressed="false" hidden>
             <svg class="icon-fs-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
             <svg class="icon-fs-exit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
           </button>
         </div>
         <div id="sound-volume-wrap" class="sound-volume">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-slash" d="M3 3l18 18"/></svg>
-          <input type="range" id="sound-volume" class="sound-slider" min="0" max="100" step="1" value="100" aria-label="Volumen general">
+          <input type="range" id="sound-volume" data-i18n-label="volume" data-i18n-title="volume" class="sound-slider" min="0" max="100" step="1" value="100">
           <span id="sound-volume-value" class="sound-volume-value" aria-hidden="true">100%</span>
         </div>
       </div>
@@ -87,7 +87,7 @@
     <div id="chat-content">
       <!-- Who you are reading: name, participants or who is typing -->
       <header id="chat-header" class="chat-header idle">
-        <button type="button" id="menu-button" class="icon-button menu-button" aria-controls="chat-list" aria-expanded="false" aria-label="Conversaciones">
+        <button type="button" id="menu-button" data-i18n-label="chats" class="icon-button menu-button" aria-controls="chat-list" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           <span id="menu-badge" class="menu-badge" hidden></span>
         </button>
@@ -101,33 +101,33 @@
       <div id="chat-messages" role="log" aria-live="polite" tabindex="-1"></div>
       <button type="button" id="scroll-bottom" class="scroll-bottom" hidden>
         <span aria-hidden="true">↓</span>
-        <span class="scroll-bottom-label">Mensajes nuevos</span>
+        <span class="scroll-bottom-label" data-i18n="newMessages"></span>
         <span class="scroll-bottom-count"></span>
       </button>
-      <button type="button" id="skip-button" class="skip-button" hidden>Saltar</button>
+      <button type="button" id="skip-button" class="skip-button" hidden data-i18n="skip"></button>
 
       <!-- Investigation version: read-only while observing, typed in the finale -->
       <form id="composer" class="composer" data-state="observer" hidden>
         <span class="composer-lock" aria-hidden="true"></span>
-        <input type="text" id="composer-input" aria-label="Mensaje" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
-        <button type="submit" id="composer-send" class="composer-send" disabled>Enviar</button>
+        <input type="text" id="composer-input" data-i18n-label="message" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+        <button type="submit" id="composer-send" class="composer-send" disabled data-i18n="send"></button>
       </form>
     </div>
   </div>
 
   <!-- Investigation version: the agent's own tool, floating over the site -->
-  <section id="team-window" class="fw" aria-label="Canal seguro" hidden>
+  <section id="team-window" data-i18n-label="secureChannel" class="fw" hidden>
     <header class="fw-bar">
       <span class="fw-dots" aria-hidden="true"><span></span><span></span><span></span></span>
       <span class="fw-title">secure-relay</span>
       <span id="team-sub" class="fw-sub" tabindex="0"></span>
       <span id="fw-badge" class="fw-badge"></span>
-      <button type="button" id="fw-min" class="fw-min" aria-expanded="true" aria-controls="fw-body" aria-label="Minimizar"></button>
+      <button type="button" id="fw-min" class="fw-min" aria-expanded="true" aria-controls="fw-body"></button>
     </header>
     <div id="fw-body" class="fw-body">
       <div class="fw-tabs" role="tablist">
-        <button type="button" role="tab" id="tab-team" class="fw-tab" aria-selected="true" aria-controls="team-pane" data-tab="team">Canal <span class="fw-count"></span></button>
-        <button type="button" role="tab" id="tab-dossier" class="fw-tab" aria-selected="false" aria-controls="dossier-pane" data-tab="dossier" tabindex="-1">Expediente <span class="fw-count"></span></button>
+        <button type="button" role="tab" id="tab-team" class="fw-tab" aria-selected="true" aria-controls="team-pane" data-tab="team"><span data-i18n="channelTab"></span> <span class="fw-count"></span></button>
+        <button type="button" role="tab" id="tab-dossier" class="fw-tab" aria-selected="false" aria-controls="dossier-pane" data-tab="dossier" tabindex="-1"><span data-i18n="dossierTab"></span> <span class="fw-count"></span></button>
         <span id="dossier-file" class="fw-file"></span>
       </div>
       <div id="team-pane" class="fw-pane" role="tabpanel" aria-labelledby="tab-team">
@@ -145,7 +145,7 @@
 
   <!-- Investigation version, after the finale: the agent's own terminal,
        on the black screen. Filled by script.js. -->
-  <section id="terminal" class="terminal" aria-label="Terminal" tabindex="-1" hidden>
+  <section id="terminal" data-i18n-label="terminalLabel" class="terminal" tabindex="-1" hidden>
     <header id="term-bar" class="fw-bar term-bar" aria-hidden="true">
       <span class="fw-dots"><span></span><span></span><span></span></span>
       <span id="term-title" class="fw-title">terminal</span>
@@ -167,10 +167,7 @@
       </header>
       <div class="login-toolbar">
         <div class="login-selection">
-          <div id="story-select" class="login-segmented" role="group">
-            <button type="button" class="login-option" data-story="Original">Original</button>
-            <button type="button" class="login-option" data-story="Conceptual">Conceptual</button>
-          </div>
+          <div id="story-select" class="login-segmented" role="group"></div>
           <div id="language-select" class="login-segmented" role="group"></div>
         </div>
       </div>
@@ -235,6 +232,7 @@
         <p id="notice-eyebrow" class="notice-eyebrow"></p>
         <h2 id="notice-title" class="notice-title"></h2>
       </header>
+      <div id="notice-languages" class="login-segmented" role="group" hidden></div>
       <ul id="notice-list" class="notice-list"></ul>
       <footer class="notice-foot">
         <button type="button" id="notice-continue" class="notice-continue"></button>

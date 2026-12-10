@@ -33,10 +33,6 @@
 
   const PREFS_KEY = 'the-difference-sound';
   const LEVELS = { master: 2, music: 0.7, effects: 0.6 };
-  const LABELS = {
-    es: { group: 'Sonido', music: 'Música ambiente', effects: 'Sonidos de los mensajes', volume: 'Volumen general' },
-    en: { group: 'Sound', music: 'Ambient music', effects: 'Message sounds', volume: 'Master volume' },
-  };
 
   // MIDI notes. Calm: D minor / Dorian colours. Tense: diminished, clusters.
   const MOODS = {
@@ -921,20 +917,8 @@
   }
 
   function renderControls() {
-    const labels = LABELS[document.documentElement.lang] || LABELS.es;
-    if (controls) {
-      controls.setAttribute('aria-label', labels.group);
-      Object.keys(buttons).forEach(key => {
-        const button = buttons[key];
-        if (!button) return;
-        button.setAttribute('aria-pressed', String(prefs[key]));
-        button.setAttribute('aria-label', labels[key]);
-        button.title = labels[key];
-      });
-    }
-    if (volumeSlider) {
-      volumeSlider.setAttribute('aria-label', labels.volume);
-      volumeSlider.title = labels.volume;
+    for (const [key, button] of Object.entries(buttons)) {
+      if (button) button.setAttribute('aria-pressed', String(prefs[key]));
     }
     renderVolume();
   }
@@ -972,8 +956,5 @@
     volumeSlider.addEventListener('input', () => setVolume(volumeSlider.value));
   }
 
-  // labels follow the version's language
-  new MutationObserver(renderControls)
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   renderControls();
 })();

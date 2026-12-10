@@ -21,11 +21,12 @@ import {
 import {
   emptyProgress,
   isAgent,
-  langProgress,
+  editionProgress,
   lastChatIndex,
   loadStory,
   saveState,
   state,
+  ui,
 } from './state.js';
 import { flushTeam } from './team.js';
 import { setAdminSpeed } from './timers.js';
@@ -34,13 +35,10 @@ const KEY = 'the-difference-admin';
 const JUMP_KEY = 'the-difference-admin-jump';
 const SPEEDS = [1, 2, 5, 10, 30];
 
-const FINALE_SCENES = [
-  { do: 'terminal', label: 'Terminal (AGENTS.md)' },
-  { do: 'relay', label: 'Canal con Rea' },
-  { do: 'cli', label: user => `CLI con ${user}` },
-  { do: 'map', label: 'CLI · Mapa' },
-  { do: 'restart', label: 'CLI · Reinicio' },
-];
+const FINALE_SCENES = {
+  terminal: 'adminTerminal', relay: 'adminRelay', cli: 'adminCli',
+  map: 'adminMap', restart: 'adminRestart',
+};
 
 export function initAdmin() {
   let prefs = { on: false, speed: 1, folded: false };
@@ -78,25 +76,25 @@ export function initAdmin() {
     <button type="button" class="admin-fold" aria-expanded="true">admin</button>
     <div class="admin-body">
       <div class="admin-row">
-        <span class="admin-label">Velocidad</span>
-        <span class="admin-speeds" role="group" aria-label="Velocidad"></span>
+        <span class="admin-label" data-label="adminSpeed"></span>
+        <span class="admin-speeds" role="group"></span>
       </div>
       <div class="admin-row">
-        <label class="admin-label" for="admin-scene">Escena</label>
+        <label class="admin-label" for="admin-scene" data-label="adminScene"></label>
         <select id="admin-scene"></select>
       </div>
       <div class="admin-row admin-actions">
-        <button type="button" data-act="jump" title="Borra el progreso y salta a esta escena desde cero">Ir</button>
-        <button type="button" data-act="open" title="Abre esta escena sin reiniciar el resto">Abrir</button>
-        <button type="button" data-act="skip" title="Muestra el resto del chat que se está reproduciendo">Saltar</button>
+        <button type="button" data-act="jump" data-label="adminJump" data-hint="adminJumpHint"></button>
+        <button type="button" data-act="open" data-label="adminOpen" data-hint="adminOpenHint"></button>
+        <button type="button" data-act="skip" data-label="skip" data-hint="adminSkipHint"></button>
       </div>
       <div class="admin-row admin-actions">
-        <button type="button" data-act="reset" title="Borra el progreso y sigue con la sesión iniciada">Reiniciar</button>
-        <button type="button" data-act="wipe" class="danger" title="Borra todo lo guardado y vuelve al login">Reset total</button>
+        <button type="button" data-act="reset" data-label="adminReset" data-hint="adminResetHint"></button>
+        <button type="button" data-act="wipe" class="danger" data-label="adminWipe" data-hint="adminWipeHint"></button>
       </div>
       <div class="admin-row admin-foot">
         <span class="admin-state"></span>
-        <button type="button" data-act="off" class="admin-off">Salir</button>
+        <button type="button" data-act="off" class="admin-off" data-label="adminExit"></button>
       </div>
     </div>`;
   document.body.appendChild(panel);
@@ -161,15 +159,15 @@ export function initAdmin() {
       const index = i + 1;
       const last = index === chats.length - 1;
       if (!chat.finale || !chat.finale.length) {
-        chatOptions.push(new Option(`${index} · ${chat.user}${last ? ' (final)' : ''}`, String(index)));
+        chatOptions.push(new Option(`${index} · ${chat.user}${last ? ' (' + ui().adminFinal + ')' : ''}`, String(index)));
         return;
       }
-      finaleOptions.push(new Option(`${index}a · ${chat.user} y z (observación)`, String(index)));
-      finaleOptions.push(new Option(`${index}b · ${chat.user} y z (intervención)`, `${index}:0`));
-      FINALE_SCENES.forEach(scene => {
-        const stepIdx = chat.finale.findIndex(step => step.do === scene.do);
+      finaleOptions.push(new Option(`${index}a · ${chat.user} ${ui().adminObserve}`, String(index)));
+      finaleOptions.push(new Option(`${index}b · ${chat.user} ${ui().adminIntervene}`, `${index}:0`));
+      Object.entries(FINALE_SCENES).forEach(([action, key]) => {
+        const stepIdx = chat.finale.findIndex(step => step.do === action);
         if (stepIdx === -1) return;
-        const label = typeof scene.label === 'function' ? scene.label(chat.user) : scene.label;
+        const label = action === 'cli' ? `${ui()[key]} ${chat.user}` : ui()[key];
         finaleOptions.push(new Option(label, `${index}:${stepIdx}`));
       });
     });
@@ -179,13 +177,13 @@ export function initAdmin() {
     const nodes = [];
     if (chatOptions.length) {
       const group = document.createElement('optgroup');
-      group.label = 'Chats';
+      group.label = ui().adminChatGroup;
       group.append(...chatOptions);
       nodes.push(group);
     }
     if (finaleOptions.length) {
       const group = document.createElement('optgroup');
-      group.label = 'Final';
+      group.label = ui().adminEnding;
       group.append(...finaleOptions);
       nodes.push(group);
     }
@@ -193,6 +191,10 @@ export function initAdmin() {
   }
 
   async function refresh() {
+    const t = ui();
+    panel.querySelectorAll('[data-label]').forEach(el => { el.textContent = t[el.dataset.label]; });
+    panel.querySelectorAll('[data-hint]').forEach(el => { el.title = t[el.dataset.hint]; });
+    speeds.setAttribute('aria-label', t.adminSpeed);
     panel.classList.toggle('folded', prefs.folded);
     fold.setAttribute('aria-expanded', String(!prefs.folded));
     fold.textContent = prefs.folded ? `admin · ${prefs.speed}×` : 'admin';
@@ -200,7 +202,9 @@ export function initAdmin() {
       b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === prefs.speed));
     });
 
+    const edition = state.editionId;
     const data = await loadStory();
+    if (edition !== state.editionId) return;
     const chats = data ? data.chats : [];
     const keep = selectedValue || sceneSelect.value;
     sceneSelect.replaceChildren(...buildSceneOptions(chats));
@@ -232,12 +236,12 @@ export function initAdmin() {
   function jump() {
     if (!sceneSelect.value) return;
     const { value, chat, finaleStep } = parseTarget();
-    state.progress[state.lang] = emptyProgress();
+    state.progress[state.editionId] = emptyProgress();
     state.loggedIn = true;
     saveState();
     try {
       sessionStorage.setItem(JUMP_KEY, JSON.stringify({
-        lang: state.lang,
+        lang: state.editionId,
         chat,
         finaleStep,
         value,
@@ -250,7 +254,7 @@ export function initAdmin() {
     if (!state.loggedIn || !state.story || state.introPending) return;
     const { value, chat, finaleStep } = parseTarget();
     selectedValue = value;
-    const p = langProgress();
+    const p = editionProgress();
     p.unlocked = Math.max(p.unlocked, chat);
     if (Number.isInteger(finaleStep) || (state.story.chats[chat] && state.story.chats[chat].finale)) {
       p.read = p.read.filter(i => i !== chat);
@@ -274,7 +278,7 @@ export function initAdmin() {
   }
 
   function reset() {
-    state.progress[state.lang] = emptyProgress();
+    state.progress[state.editionId] = emptyProgress();
     saveState();
     reloadClean();
   }
@@ -301,12 +305,12 @@ export function initAdmin() {
       pending = JSON.parse(sessionStorage.getItem(JUMP_KEY));
       sessionStorage.removeItem(JUMP_KEY);
     } catch (e) { /* storage unavailable */ }
-    if (!pending || pending.lang !== state.lang || !state.story || !state.loggedIn) return;
+    if (!pending || pending.lang !== state.editionId || !state.story || !state.loggedIn) return;
     if (pending.value) selectedValue = pending.value;
     const index = Math.min(Math.max(1, pending.chat | 0), lastChatIndex());
     const hasFinaleStep = Number.isInteger(pending.finaleStep);
     if (hasFinaleStep) {
-      langProgress().intervened = true;
+      editionProgress().intervened = true;
       state.finaleFrom = pending.finaleStep;
     }
     withoutSound(() => fastForward(index));
@@ -315,7 +319,7 @@ export function initAdmin() {
   }
 
   function fastForward(index) {
-    const p = langProgress();
+    const p = editionProgress();
     if (isAgent()) {
       state.story.archived.forEach((_, i) => archiveOpened(i));
       flushTeam();
@@ -351,10 +355,10 @@ export function initAdmin() {
 
   setInterval(() => { if (!prefs.folded) refreshState(); }, 1000);
   function refreshState() {
-    const p = state.progress[state.lang];
+    const p = state.progress[state.editionId];
     stateLine.textContent = state.loggedIn
-      ? `desbloq. ${p ? p.unlocked : 0} · leídos ${p ? p.read.length : 0}`
-      : 'login';
+      ? `${ui().adminUnlocked} ${p ? p.unlocked : 0} · ${ui().adminRead} ${p ? p.read.length : 0}`
+      : ui().adminLogin;
   }
 
   setTimeout(refresh, 0);

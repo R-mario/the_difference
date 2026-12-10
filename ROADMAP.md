@@ -10,7 +10,7 @@ Ideas del proyecto y en qué punto está cada una. Sustituye a `ideas.txt`: las 
 
 ### Versiones e idiomas
 
-- **Investigación en inglés.** Solo existe en español. Para hacerla haría falta un `guion/investigacion_en.txt` y que `herramientas/guion.js` y el selector de versión acepten más de un guion.
+- **Investigación en inglés.** Queda adaptar el guion, los documentos de la terminal, las fichas del expediente y las líneas narrativas del mapa. La edición `inv_en` ya está registrada como pendiente.
 
 ### Ideas del brainstorm sin resolver
 
@@ -20,6 +20,8 @@ Ideas del proyecto y en qué punto está cada una. Sustituye a `ideas.txt`: las 
 - **¿Se nota demasiado al principio que es un bot?** La adaptación al español está editada para que se note menos. Falta revisar si basta o si la investigación debería ir más lejos.
 
 ## Hecho
+
+- **Soporte multilingüe.** El registro de ediciones controla el selector y la carga de recursos. La interfaz cuenta con paquetes en español e inglés, el progreso se guarda por edición y el conversor acepta etiquetas como `en` y `pt-BR`. Véase [Añadir un idioma a la investigación](README.md#añadir-un-idioma-a-la-investigación).
 
 ### Interfaz y experiencia
 

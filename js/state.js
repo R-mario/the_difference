@@ -5,16 +5,16 @@
 import {
   CHAT_GAP,
   CLOCK_START,
-  DEFAULT_LANG,
-  isLangEnabled,
-  LANGS,
+  DEFAULT_EDITION,
+  isEditionEnabled,
+  EDITIONS,
   STORAGE_KEY,
 } from './config.js';
 import { dom } from './dom.js';
 import { messageWait } from './timers.js';
 
 export const state = {
-  lang: DEFAULT_LANG,
+  editionId: DEFAULT_EDITION,
   loggedIn: false,
   progress: {},         // version -> { unlocked, read, evidence, fired, events, archives, intervened, ended }
   introPending: false,
@@ -32,7 +32,14 @@ export const state = {
 };
 
 export function version() {
-  return LANGS[state.lang];
+  return EDITIONS[state.editionId];
+}
+
+export function selectEdition(id) {
+  if (state.loggedIn || id === state.editionId || !isEditionEnabled(id)) return false;
+  state.editionId = id;
+  saveState();
+  return true;
 }
 
 export function ui() {
@@ -60,13 +67,13 @@ export function emptyProgress() {
   };
 }
 
-export function langProgress() {
-  if (!state.progress[state.lang]) state.progress[state.lang] = emptyProgress();
-  return state.progress[state.lang];
+export function editionProgress() {
+  if (!state.progress[state.editionId]) state.progress[state.editionId] = emptyProgress();
+  return state.progress[state.editionId];
 }
 
 export function isRead(index) {
-  return langProgress().read.includes(index);
+  return editionProgress().read.includes(index);
 }
 
 export function firstUnlocked() {
@@ -81,15 +88,15 @@ export function loadState() {
   if (!saved || typeof saved !== 'object') return;
 
   const savedLang = saved.lang === 'es' ? 'original_es' : saved.lang;
-  if (isLangEnabled(savedLang)) {
-    state.lang = savedLang;
+  if (isEditionEnabled(savedLang)) {
+    state.editionId = savedLang;
     state.loggedIn = saved.loggedIn === true;
   } else {
-    state.lang = DEFAULT_LANG;
+    state.editionId = DEFAULT_EDITION;
     state.loggedIn = false;
   }
-  Object.keys(LANGS).forEach(code => {
-    const p = saved.progress && saved.progress[code];
+  Object.keys(EDITIONS).forEach(code => {
+    const p = saved.progress?.[code] ?? (code === 'original_es' ? saved.progress?.es : undefined);
     if (!p || typeof p !== 'object') return;
     const read = Array.isArray(p.read) ? p.read.filter(i => Number.isInteger(i) && i >= 1) : [];
     const unlocked = Math.max(Number.isInteger(p.unlocked) ? p.unlocked : 0,
@@ -110,7 +117,7 @@ export function loadState() {
 }
 
 export function clampProgress() {
-  const p = langProgress();
+  const p = editionProgress();
   const last = lastChatIndex();
   p.read = p.read.filter(i => i <= last);
   p.unlocked = Math.min(Math.max(p.unlocked, firstUnlocked()), last);
@@ -123,7 +130,7 @@ export function clampProgress() {
 export function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      lang: state.lang,
+      lang: state.editionId,
       loggedIn: state.loggedIn,
       progress: state.progress,
     }));
@@ -133,13 +140,13 @@ export function saveState() {
 // ---- story loading --------------------------------------------------------
 
 export async function loadStory() {
-  const code = state.lang;
+  const code = state.editionId;
   if (state.storyCache[code]) return state.storyCache[code];
-  const { file } = LANGS[code];
+  const { file } = EDITIONS[code];
   try {
     const response = await fetch(file);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    state.storyCache[code] = normalizeStory(LANGS[code], await response.json());
+    state.storyCache[code] = normalizeStory(EDITIONS[code], await response.json());
     return state.storyCache[code];
   } catch (error) {
     console.error(`Error loading ${file}:`, error);

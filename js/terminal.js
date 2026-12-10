@@ -93,11 +93,11 @@ export function showInvite(onAccept) {
   card.setAttribute('role', 'alertdialog');
   card.setAttribute('aria-modal', 'true');
   const text = createSpan('invite-text', '');
-  text.append(createSpan('invite-from', displayName('i')), ` ${ui().cliInvite || 'te ha invitado a su sala'}`);
+  text.append(createSpan('invite-from', displayName('i')), ` ${ui().cliInvite}`);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'invite-accept';
-  button.textContent = ui().accept || 'UNIRSE';
+  button.textContent = ui().accept;
   button.addEventListener('click', () => {
     if (invite !== card) return;
     dismissInvite();
@@ -674,8 +674,8 @@ export function showEnding() {
   lines.forEach((text, i) => {
     const line = document.createElement('p');
     line.className = 'closing-text';
-    text.split(/(\[corrupto\])/i).forEach(part => {
-      if (/^\[corrupto\]$/i.test(part)) line.appendChild(corruptGlyphs());
+    text.split(/(\[corrupt(?:o)?\])/i).forEach(part => {
+      if (/^\[corrupt(?:o)?\]$/i.test(part)) line.appendChild(corruptGlyphs());
       else if (part) line.append(part);
     });
     line.style.animationDelay = `${(i * ENDING_STEP) / 1000}s`;
@@ -709,7 +709,7 @@ export function showEnding() {
 }
 
 export function restart() {
-  state.progress[state.lang] = emptyProgress();
+  state.progress[state.editionId] = emptyProgress();
   state.loggedIn = false;
   hideToast();
   saveState();

@@ -50,7 +50,7 @@ import {
   isAgent,
   isRead,
   isVanished,
-  langProgress,
+  editionProgress,
   lastChatIndex,
   saveState,
   state,
@@ -357,13 +357,13 @@ function enterNext(index) {
 // Jump from a dossier record straight to the message where that evidence appeared
 export function jumpToEvidence(key) {
   if (document.body.classList.contains('finale') || !state.story) return;
-  const entry = langProgress().evidence[key];
+  const entry = editionProgress().evidence[key];
   if (!entry) return;
   let chatIndex = Number.isInteger(entry.chatIndex) ? entry.chatIndex : -1;
   if (chatIndex < 1) {
     chatIndex = state.story.chats.findIndex((c, i) => i > 0 && c.user === entry.chat);
   }
-  if (chatIndex < 1 || chatIndex > langProgress().unlocked) return;
+  if (chatIndex < 1 || chatIndex > editionProgress().unlocked) return;
   if (state.activeChat !== chatIndex) {
     setDrawer(false);
     openChat(chatIndex);
@@ -406,7 +406,7 @@ export function openArchived(index) {
 
 export function archiveOpened(index) {
   if (!isAgent()) return;
-  const p = langProgress();
+  const p = editionProgress();
   const userEvent = `archive:${state.story.archived[index].user}`;
   const isNew = !p.archives.includes(index);
   if (isNew) {

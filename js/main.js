@@ -13,6 +13,7 @@ import {
 import {
   NOTICE_KEY,
   STORAGE_KEY,
+  STORIES,
   USER_SPEEDS,
 } from './config.js';
 import {
@@ -29,6 +30,7 @@ import {
   finishIntro,
   initLogin,
   renderLogin,
+  renderLanguageOptions,
 } from './login.js';
 import {
   initMessages,
@@ -44,9 +46,10 @@ import {
 import {
   clampProgress,
   isAgent,
-  langProgress,
+  editionProgress,
   loadState,
   loadStory,
+  selectEdition,
   state,
   ui,
   updateDocumentTitle,
@@ -160,14 +163,24 @@ function initFullscreenControl() {
 
 function applyVersion() {
   hideToast();
-  document.documentElement.lang = version().htmlLang;
-  dom.skipButton.textContent = ui().skip;
-  dom.menuButton.setAttribute('aria-label', ui().chats);
-  dom.drawerClose.setAttribute('aria-label', ui().close);
-  dom.log.dataset.empty = ui().pick || '';
+  const edition = version();
+  document.documentElement.lang = edition.htmlLang;
+  document.querySelector('link[rel="manifest"]').setAttribute('href', edition.manifest);
+  if (edition.map) window.Mapa.setLocale(edition.map);
+  const t = edition.ui;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t[el.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-label]').forEach(el => {
+    el.setAttribute('aria-label', t[el.dataset.i18nLabel]);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t[el.dataset.i18nTitle]; });
+  if (edition.agent) dom.windowMin.setAttribute('aria-label', t.minimize);
+  document.querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+    .forEach(meta => { meta.content = t.description; });
+  document.querySelector('meta[property="og:locale"]').content = t.ogLocale;
+  dom.log.dataset.empty = t.pick || '';
   dom.sidebarSid.textContent = `sid ${sessionId()}`;
-  state.story = state.storyCache[state.lang] || null;
-  document.body.classList.toggle('mode-agent', Boolean(version().agent));
+  state.story = state.storyCache[state.editionId] || null;
+  document.body.classList.toggle('mode-agent', edition.agent);
   buildSidebar();
   renderPaceControls();
   renderFullscreenControl();
@@ -184,13 +197,13 @@ async function startSession() {
   clampProgress();
   buildSidebar();
   updateWindow();
-  if (state.activeChat === null && state.activeArchived === null && !langProgress().ended) {
+  if (state.activeChat === null && state.activeArchived === null && !editionProgress().ended) {
     setDrawer(true);
   }
   if (!isAgent()) return;
   setComposer('observer');
   renderTeamFromState();
-  if (langProgress().ended) {
+  if (editionProgress().ended) {
     showEnding();
     return;
   }
@@ -260,14 +273,8 @@ function markNoticeSeen() {
   } catch (e) { /* storage unavailable */ }
 }
 
-function showEntryNotice(onDismiss) {
-  const overlay = dom.entryNotice;
+function renderNoticeContent() {
   const spec = ui().notice;
-  if (!overlay || !spec) {
-    onDismiss();
-    return;
-  }
-
   dom.noticeEyebrow.textContent = spec.eyebrow;
   dom.noticeTitle.textContent = spec.title;
   dom.noticeContinue.textContent = spec.continue;
@@ -308,6 +315,28 @@ function showEntryNotice(onDismiss) {
     body.append(heading, text);
     li.append(badge, body);
     dom.noticeList.appendChild(li);
+  }
+}
+
+function showEntryNotice(onDismiss) {
+  const overlay = dom.entryNotice;
+  if (!overlay || !ui().notice) {
+    onDismiss();
+    return;
+  }
+  renderNoticeContent();
+  if (!state.loggedIn && Object.values(STORIES[version().story]).filter(Boolean).length > 1) {
+    const group = document.getElementById('notice-languages');
+    group.hidden = false;
+    const choose = (code, focus) => {
+      if (!selectEdition(code)) return;
+      applyVersion();
+      renderNoticeContent();
+      renderLanguageOptions(group, choose);
+      document.dispatchEvent(new CustomEvent('login-version-change'));
+      if (focus) document.querySelector(focus)?.focus();
+    };
+    renderLanguageOptions(group, choose);
   }
 
   overlay.hidden = false;

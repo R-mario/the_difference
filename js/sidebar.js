@@ -19,7 +19,7 @@ import {
   displayName,
   isAgent,
   isRead,
-  langProgress,
+  editionProgress,
   lastChatIndex,
   saveState,
   state,
@@ -40,7 +40,7 @@ export function initSidebar({ openChat, openArchived }) {
   dom.chatToast.addEventListener('click', () => {
     const index = state.toastIndex;
     hideToast();
-    if (index === null || index > langProgress().unlocked) return;
+    if (index === null || index > editionProgress().unlocked) return;
     setDrawer(false);
     onOpenChat(index);
   });
@@ -73,7 +73,7 @@ export function initSidebar({ openChat, openArchived }) {
 }
 
 export function unlock(index) {
-  const p = langProgress();
+  const p = editionProgress();
   const before = p.unlocked;
   p.unlocked = Math.min(Math.max(p.unlocked, index), lastChatIndex());
   saveState();
@@ -86,7 +86,7 @@ export function unlock(index) {
 }
 
 export function markRead(index) {
-  const p = langProgress();
+  const p = editionProgress();
   if (!p.read.includes(index)) p.read.push(index);
   saveState();
   updateSidebar();
@@ -238,7 +238,7 @@ function sidebarButton(label, data) {
 export function updateSidebar() {
   const finale = document.body.classList.contains('finale');
   const session = state.loggedIn && !state.introPending && !finale && state.story !== null;
-  const { unlocked, read } = langProgress();
+  const { unlocked, read } = editionProgress();
   dom.chatList.querySelectorAll('.chat-link').forEach(button => {
     const closed = button.dataset.closed !== undefined;
     const archived = closed || button.dataset.archived !== undefined;
@@ -281,7 +281,7 @@ function updateArchive(session, anyNew) {
     return;
   }
   // Chats archived on ending count as rooms she has already seen
-  const { archives, read } = langProgress();
+  const { archives, read } = editionProgress();
   const closed = read.filter(i => state.story.chats[i] && state.story.chats[i].vanishes).length;
   const total = state.story.archived.length + closed;
   const seen = archives.length + closed;

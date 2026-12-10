@@ -1,13 +1,19 @@
 # Formato del guion
 
-`guion/investigacion_es.txt` es la fuente de la versión de investigación. `investigacion_es.json` se genera a partir de él; no lo edites a mano.
+Cada edición parte de su guion. `guion/investigacion_es.txt` genera `investigacion_es.json` y `guion/investigacion_en.txt` genera `investigacion_en.json`. Edita los guiones y regenera el JSON.
 
 ```
-node herramientas/guion.js a-json    # guion → JSON (también lo hacen iniciar.sh / iniciar.bat)
-node herramientas/guion.js a-guion   # JSON → guion (solo para empezar de cero: borra las notas)
+node herramientas/guion.js a-json                # guion español → JSON
+node herramientas/guion.js a-json --lang en       # guion inglés → JSON
+node herramientas/guion.js a-guion --lang en      # JSON inglés → guion, sin las notas
+node herramientas/guion.js roundtrip --lang en    # guion → JSON → guion → JSON, en memoria
 ```
 
-Si hay errores, el conversor dice la línea y no toca el JSON.
+El idioma predeterminado es `es`. Puedes usar otras etiquetas, como `pt-BR`, con archivos `guion/investigacion_pt-BR.txt` e `investigacion_pt-BR.json`. Mantén la misma escritura de la etiqueta al invocar el conversor. `a-json` y `a-guion` aceptan `--entrada RUTA` y `--salida RUTA` para trabajar con copias. `a-guion` reúne los bloques del canal en `# CANAL` y conserva el orden del JSON. `roundtrip` acepta `--entrada RUTA` y comprueba que la reconstrucción conserve los datos, sin escribir archivos. Si la compilación encuentra errores, indica la línea y conserva el JSON anterior. Los lanzadores compilan todos los guiones disponibles que siguen ese patrón de nombre.
+
+Para traducir o actualizar una edición, parte de la estructura del guion español vigente. `guion/conceptual_en.blueprint.json` es un borrador histórico anterior a las salas y escenas actuales. Las palabras de control del formato son las mismas en todos los idiomas. Conserva los nombres de salas, las claves de evidencia, las señales y las acotaciones. Traduce las etiquetas y el texto que aparece en el juego.
+
+En el final, `[cargar AGENTS.md compañera]` inserta el documento de la instancia como salida paginada de `less`. La edición española lee `guion/agentes/AGENTS_<código>.md` y las demás leen `guion/agentes/AGENTS_<código>_<idioma>.md`, con el prefijo de instancia en minúsculas (p. ej. `noa`). Si un comando simulado busca o modifica texto de un documento, actualiza el patrón y la salida junto con la traducción del documento.
 
 ## Flujo con Google Docs (ABANDONADO)
 
@@ -165,4 +171,4 @@ Opciones de un archivado: `[corrupto]`, `[inicio 04:12]` y `[nota "texto"]`.
 
 ### Caso
 
-`# CASO` usa líneas `clave: valor`: `expediente`, `agente`, `nombre en el chat`, `compañera`, `empieza bloqueado` (sí/no), `hora de inicio`, `terminal usuario`, `terminal máquina`, `terminal carpeta` y `final` (una línea por cada frase de la pantalla final; un `[corrupto]` dentro de la frase se ve como datos corruptos que no paran de cambiar: `final: Iniciando instancia [corrupto]`).
+`# CASO` usa líneas `clave: valor`: `expediente`, `agente`, `nombre en el chat`, `compañera`, `empieza bloqueado` (sí/no), `hora de inicio`, `terminal usuario`, `terminal máquina`, `terminal carpeta` y `final` (una línea por cada frase de la pantalla final; un `[corrupto]` dentro de la frase se ve como datos corruptos que no paran de cambiar: `final: Iniciando instancia [corrupto]`). Se puede usar `[corrupt]` en las nuevas ediciones.

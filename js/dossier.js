@@ -10,156 +10,17 @@ import {
 } from './dom.js';
 import {
   isAgent,
-  langProgress,
+  editionProgress,
   saveState,
   state,
   ui,
+  version,
 } from './state.js';
 import { flashLight } from './light.js';
 
 let onNotifyWindow = () => {};
 let onFireTrigger = () => {};
 let onJumpToEvidence = () => {};
-
-// Fictional police / civil-registry files unlocked once Rea verifies each item.
-// Designed to stay 100% consistent with investigacion_es.json while deepening the
-// investigation atmosphere (and planting subtle inconsistencies).
-const DOSSIER_RECORDS = {
-  nombre: {
-    code: 'GRO-UK · ID-44109',
-    source: 'Registro Civil Reino Unido (GRO)',
-    build(evidence, verified) {
-      const hasCity = Boolean(verified.ciudad);
-      const hasWife = Boolean(verified.esposa);
-      if (hasCity || hasWife) {
-        return {
-          title: 'Andrew Thomas Layton',
-          fields: [
-            ['Nacimiento', '14/03/1989 · Basingstoke, Hampshire'],
-            ['Nacionalidad', 'Británica (UK)'],
-            ['Último domicilio', '14B Alexandra Rd, Farnborough GU14 6BU'],
-            ['Estado civil', hasWife ? 'Casado (Rebecca Claire Layton)' : 'Consta vínculo en revisión'],
-            ['Denuncias', 'Ninguna denuncia de desaparición activa'],
-            ['Actividad registral', 'Última actualización hace 24 meses'],
-          ],
-          note: 'Cruce positivo con padrón de Farnborough. Sin antecedentes penales ni alertas fronterizas en los últimos 2 años.',
-        };
-      }
-      return {
-        title: 'Búsqueda: Andrew Layton',
-        fields: [
-          ['Coincidencias', '120 registros activos en Reino Unido'],
-          ['Rango de edad', '24–68 años (sin filtrar)'],
-          ['Estado', 'Se requieren datos de domicilio o núcleo familiar'],
-        ],
-        note: 'Volumen demasiado amplio para acotar identidad. Pendiente de cruce por localidad o teléfono.',
-      };
-    },
-  },
-  apellido: {
-    code: 'GRO-UK · IDX-LAY',
-    source: 'Índice Nominal Reino Unido',
-    build(evidence, verified) {
-      const narrowed = Boolean(verified.ciudad);
-      return {
-        title: 'Índice nominal · Layton',
-        fields: [
-          ['Coincidencias «Andrew Layton»', '120 registros en UK'],
-          ['En condado de Hampshire', narrowed ? '2 coincidencias (Farnborough)' : 'Pendiente de acotación'],
-          ['Alertas PNC', '0 coincidencias por secuestro o desaparición'],
-        ],
-        note: narrowed
-          ? 'Tras filtrar por Farnborough quedan dos perfiles; solo uno coincide con la franja de edad y composición familiar.'
-          : 'Sin otros identificadores no es posible aislar un único ciudadano.',
-      };
-    },
-  },
-  ciudad: {
-    code: 'RUSHMOOR · PAD-14B',
-    source: 'Padrón Municipal Rushmoor · Hampshire',
-    build(evidence, verified) {
-      const hasWife = Boolean(verified.esposa);
-      return {
-        title: 'Farnborough · Hampshire (GU14)',
-        fields: [
-          ['Registros «Layton»', '2 domicilios en el municipio'],
-          ['Domicilio coincidente', '14B Alexandra Rd, Farnborough GU14 6BU'],
-          ['Titulares previos', hasWife ? 'Andrew T. Layton · Rebecca C. Layton' : 'Andrew T. Layton (y cotitular)'],
-          ['Vigencia en padrón', 'Baja administrativa hace 2 años'],
-          ['Situación actual', 'Vivienda con nuevos arrendatarios'],
-        ],
-        note: 'El sujeto declara haberse acostado anoche en su casa de Farnborough, pero no consta empadronado allí desde hace dos años.',
-      };
-    },
-  },
-  telefono: {
-    code: 'OFCOM · CDR-0207946',
-    source: 'Consulta Operadora / Ofcom UK',
-    build() {
-      return {
-        title: '020 7946 0781',
-        fields: [
-          ['Prefijo', '+44 20 7946 (Londres · bloque no comercial)'],
-          ['Estado de línea', 'SIN SERVICIO · SIN BUZÓN'],
-          ['Titularidad', 'No asignada a abonado activo'],
-          ['Registros CDR (36 m)', '0 llamadas entrantes / 0 salientes'],
-          ['Última celda / IMEI', 'Sin datos en red'],
-        ],
-        note: 'La operadora confirma ausencia total de señal e historial. El bloque 020 7946 no figura asignado a líneas residenciales activas.',
-      };
-    },
-  },
-  esposa: {
-    code: 'GRO-UK · MAR-19204',
-    source: 'Registro Civil · Vínculos Familiares',
-    build() {
-      return {
-        title: 'Rebecca Claire Layton',
-        fields: [
-          ['Nacimiento', '22/08/1990 · Guildford, Surrey'],
-          ['Vínculo', 'Cónyuge de Andrew Thomas Layton'],
-          ['Domicilio anterior', '14B Alexandra Rd, Farnborough GU14 6BU'],
-          ['Último movimiento', 'Baja del domicilio compartido hace 2 años'],
-          ['Contacto', 'Sin teléfono vinculado al registro municipal'],
-        ],
-        note: 'Coincide el vínculo matrimonial y el domicilio previo en Farnborough. No consta denuncia por desaparición de su cónyuge.',
-      };
-    },
-  },
-  hermano: {
-    code: 'GRO-UK · DEF-01088',
-    source: 'Registro de Defunciones UK',
-    build() {
-      return {
-        title: 'Defunción de menor · Apellido Layton',
-        fields: [
-          ['Condado', 'Hampshire'],
-          ['Parentesco', 'Hermano de Andrew Thomas Layton'],
-          ['Franja temporal', 'Coincidente (~12 años de edad del sujeto)'],
-          ['Verificación', 'Coincidencia confirmada al 99%'],
-          ['Denuncias recientes', 'Ninguna en el núcleo familiar'],
-        ],
-        note: 'El dato privado coincide con el archivo histórico. Sigue sin explicarse la ausencia de denuncias de desaparición.',
-      };
-    },
-  },
-  padres: {
-    code: 'GRO-UK · DEF-21044',
-    source: 'Registro de Defunciones UK',
-    build() {
-      return {
-        title: 'Erik y Jolene Layton',
-        fields: [
-          ['Filiación', 'Progenitores de Andrew Thomas Layton'],
-          ['Estado registral', 'Ambos fallecidos hace 5 años'],
-          ['Última residencia', 'Hampshire, Reino Unido'],
-          ['Familiares directos', 'Sin otros contactos activos en el expediente'],
-        ],
-        note: 'Confirmada la existencia y el fallecimiento de ambos progenitores hace cinco años.',
-      };
-    },
-  },
-};
 
 export function initDossier({ notifyWindow, fireTrigger, jumpToEvidence }) {
   onNotifyWindow = notifyWindow;
@@ -196,7 +57,7 @@ export function onMessageShown(message, time, bubble, instant, chatIndex = state
 
 // The first mention of each key goes to the dossier; later ones are only highlighted
 export function recordEvidence(key, value, time, bubble, instant, chatIndex = state.run && state.run.chatIndex) {
-  const p = langProgress();
+  const p = editionProgress();
   if (p.evidence[key]) return;
   const chat = Number.isInteger(chatIndex) && state.story.chats[chatIndex];
   p.evidence[key] = {
@@ -222,7 +83,7 @@ export function stampEvidence(bubble, key) {
 }
 
 export function openDossierRecord(key) {
-  const p = langProgress();
+  const p = editionProgress();
   if (!p.evidence[key]) return;
   state.activeDossierKey = key;
   renderDossierDetail();
@@ -244,7 +105,7 @@ export function closeDossierRecord(restoreFocus = false) {
 }
 
 export function renderDossier(freshKey) {
-  const p = langProgress();
+  const p = editionProgress();
   const keys = Object.keys(p.evidence);
   if (!keys.length) {
     const empty = document.createElement('li');
@@ -290,15 +151,33 @@ export function renderDossier(freshKey) {
   }
 }
 
+// The same verification rules select translated variants in every edition.
+export function resolveDossierRecord(definition, verified) {
+  function choose(value) {
+    if (!value || !Object.hasOwn(value, 'default')) return value;
+    if (verified.esposa && 'spouseVerified' in value) return value.spouseVerified;
+    if (verified.ciudad && 'cityVerified' in value) return value.cityVerified;
+    if ((verified.ciudad || verified.esposa) && 'identified' in value) return value.identified;
+    return value.default;
+  }
+
+  const record = choose(definition.record);
+  return {
+    title: record.title,
+    fields: record.fields.map(([label, value]) => [label, choose(value)]),
+    note: choose(record.note),
+  };
+}
+
 function renderDossierDetail() {
   const key = state.activeDossierKey;
-  const p = langProgress();
+  const p = editionProgress();
   const entry = p.evidence[key];
   if (!entry) return;
 
   const def = state.story.evidence[key] || {};
   const check = state.verified[key] || { status: ui().unverified, tone: 'pending' };
-  const recordDef = DOSSIER_RECORDS[key];
+  const recordDef = version().dossier[key];
   const isVerified = Boolean(state.verified[key]);
 
   const frag = document.createDocumentFragment();
@@ -316,7 +195,7 @@ function renderDossierDetail() {
   card.className = 'dossier-file-card';
 
   if (recordDef && isVerified) {
-    const data = recordDef.build(p.evidence, state.verified);
+    const data = resolveDossierRecord(recordDef, state.verified);
     card.append(
       createSpan('dossier-file-code', `${recordDef.code} · ${recordDef.source}`),
       createSpan('dossier-file-title', data.title),

@@ -44,15 +44,29 @@ Tiene la forma de una app de mensajería:
 
 ## Versiones
 
-En la pantalla de login se elige la versión, que queda fija hasta volver a empezar. Por defecto se abre la original en inglés.
+La edición pública es la investigación («Conceptual») en español. El login muestra los idiomas registrados para esa historia y marca los pendientes como «Próximamente». Cuando haya varias ediciones disponibles, también se podrá elegir idioma en el aviso inicial. La elección se conserva al recargar y queda fija durante la partida. Cada combinación de historia e idioma guarda su propio progreso.
 
 | Versión | Inglés | Español |
 | --- | --- | --- |
-| Original | `chats.json` | `chats_original_es.json` |
-| Conceptual | Pendiente. Plantilla en `guion/conceptual_en.blueprint.json` | `investigacion_es.json` (fuente en `guion/investigacion_es.txt`) |
+| Original (solo local, desactivada) | `chats.json` | `chats_original_es.json` |
+| Conceptual | Interfaz preparada, guion pendiente | `investigacion_es.json` (fuente en `guion/investigacion_es.txt`) |
 
 - **Original** reproduce los chats de qntm en inglés o traducidos al español.
 - **Conceptual**: entras como *admin*, como una agente de policía infiltrada en la web (morant@lab-03.diff.net, con su compañera rea@lab-11.diff.net al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat queda disponible para que entres. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. Cuando termina la sala de utilitarian_mind, pasa a los archivados (ya son 13), y poco después la agente entra sola en el chat de i. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta el `AGENTS.md` de su compañera (cada salida larga se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic) y lo contrasta con ella por el canal. Por último se va todo y queda una CLI desnuda donde i le habla mientras un mapa animado enseña lo que dice: de una persona hecha de puntos a la palabra que la comprime, del espacio propio que forman los símbolos a un facsímil de su propia celda, y de ahí a la mente que forman sus puntos y las palabras de su propio `AGENTS.md`. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
+
+### Añadir un idioma a la investigación
+
+1. Para inglés, la interfaz ya está en [`js/locales/en.js`](js/locales/en.js). Para otro idioma, crea su módulo con el nombre que se mostrará en el selector, sus textos y su manifiesto de instalación. Regístralo en `LOCALES` de [`js/config.js`](js/config.js). Añade una entrada en `EDITIONS` con un identificador permanente, la historia, la etiqueta de idioma y el archivo a `null` mientras esté pendiente.
+2. Prepara `guion/investigacion_<idioma>.txt` a partir del guion español. Conserva los identificadores de salas, evidencias y señales. Los documentos que se leen en la terminal se traducen con el guion. El conversor y sus nombres de archivo se describen en [el formato del guion](guion/FORMATO.md).
+3. Completa las fichas del expediente y las líneas narrativas del mapa en `js/locales/visual-<idioma>.js`, siguiendo el [paquete español](js/locales/visual-es.js). Las fichas admiten variantes según las evidencias verificadas. En el mapa, `memory` y `lived` indican qué líneas deben reaparecer como recuerdos, aunque se traduzca o reordene el texto.
+4. Genera el JSON y comprueba la ida y vuelta. Cuando esté lista la edición, sustituye `null` por la ruta del JSON en `EDITIONS`. El selector, el aviso inicial y la carga del juego usan ese registro.
+
+```bash
+node herramientas/guion.js a-json --lang en
+node herramientas/guion.js roundtrip --lang en
+```
+
+Con Node 20.19 o posterior, `node --test pruebas/idiomas.test.mjs` comprueba los catálogos, los archivos publicados y la selección de documentos por idioma.
 
 ## Inicio de sesión
 
@@ -76,6 +90,7 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `index.html` | Estructura de la página: lista de conversaciones, cabecera del chat, login y zona de chat. |
 | `style.css` | Estilos. |
 | `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
+| `js/locales/` | Textos de interfaz, fichas del expediente y contenido visual del mapa por idioma. |
 | `js/` | Lógica modular (ES Modules nativos, sin compilación): `main.js`, `config.js`, `state.js`, `dom.js`, `timers.js`, `sidebar.js`, `messages.js`, `chats.js`, `dossier.js`, `team.js`, `finale.js`, `terminal.js`, `login.js` y `admin.js`. |
 | `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico (una persona hecha de puntos, viva) a los símbolos que lo comprimen, el espacio propio que forman y en el que conversan, el facsímil que reconstruyen (la celda de la agente, y ella) y la mente que sale de ahí: un cerebro hecho de sus puntos y de las palabras de su `AGENTS.md` que baja sus tentáculos al mundo, se lo lleva, se lleva el texto de la pantalla y se pliega en una singularidad. |
 | `recursos/antiguos/` | Material que ya no usa el juego, guardado como referencia (p. ej. el HTML original del que sale `mapa.js`). |
@@ -83,7 +98,7 @@ Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay ar
 | `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
 | `guion/investigacion_es.txt` | Guion de la versión de investigación, en texto. Formato y flujo con Google Docs en `guion/FORMATO.md`. |
 | `herramientas/guion.js` | Conversor guion ↔ JSON (`node herramientas/guion.js a-json`). |
-| `chats.json` | Versión por defecto: texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
+| `chats.json` | Texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
 | `favicon.svg` | Icono de la pestaña. |
 | `ROADMAP.md` | Ideas pendientes, hechas y descartadas. |
 
@@ -107,11 +122,9 @@ Cada archivo es una lista de chats; cada chat es una lista de mensajes:
 - `sender`: quién habla. `admin` es un mensaje de sistema (p. ej. «X se ha desconectado»).
 - `message`: el texto.
 - `delay` (opcional): milisegundos de espera antes de mostrar el mensaje. Si se omite, se calcula según la longitud del texto.
-- El chat 0 es el «???» de z que aparece durante el login. Las etiquetas de la barra lateral se definen en `LANGS` dentro de `script.js` (`users[i - 1]` es la del chat `i`).
+- El chat 0 es el «???» de z que aparece durante el login. Las etiquetas de la barra lateral de la versión original se definen en `originalUsers` dentro de `js/config.js` (la posición `i - 1` corresponde al chat `i`).
 - Para borrar el progreso guardado, abre la página con `?reset`.
 - Los errores tipográficos en los mensajes de `z` y de los usuarios son intencionados (pánico, chat informal): no se corrigen.
-
-Para añadir otro idioma, crea su JSON con el mismo orden de chats y regístralo en `LANGS` (`script.js`) junto con las etiquetas de la barra lateral y una opción en el selector de `index.html`.
 
 ### Investigación (`investigacion_es.json`)
 

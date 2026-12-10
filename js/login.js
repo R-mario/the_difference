@@ -5,7 +5,7 @@
 import {
   CLOCK_START,
   HOLD_MS,
-  isLangEnabled,
+  LOCALES,
   STORIES,
 } from './config.js';
 import {
@@ -18,9 +18,10 @@ import {
 } from './messages.js';
 import { stopRun } from './chats.js';
 import {
-  langProgress,
+  editionProgress,
   loadStory,
   saveState,
+  selectEdition,
   state,
   ui,
   version,
@@ -40,16 +41,46 @@ export function initLogin({ applyVersion, startSession }) {
 }
 
 function changeVersion(code, focusSelector) {
-  if (!isLangEnabled(code) || state.loggedIn || code === state.lang) return;
+  if (!selectEdition(code)) return;
   const input = document.getElementById('login-input');
   const draft = input ? input.value : '';
-  state.lang = code;
-  saveState();
   onApplyVersion();
   renderLogin({ draft, instant: true });
   document.dispatchEvent(new CustomEvent('login-version-change'));
   const target = focusSelector && document.querySelector(focusSelector);
   if (target) target.focus();
+}
+
+function optionButton(label, active) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'login-option';
+  button.textContent = label;
+  button.setAttribute('aria-pressed', String(active));
+  return button;
+}
+
+// Used at login and on the first-visit notice before a language is saved.
+export function renderLanguageOptions(group, onSelect) {
+  const { story, htmlLang } = version();
+  group.replaceChildren();
+  group.setAttribute('aria-label', ui().language);
+  for (const [locale, code] of Object.entries(STORIES[story])) {
+    const button = optionButton(LOCALES[locale].name, locale === htmlLang);
+    button.dataset.locale = locale;
+    button.lang = locale;
+    if (code) {
+      button.addEventListener('click', event => {
+        const focus = event.detail === 0 ? `#${group.id} [data-locale="${locale}"]` : null;
+        onSelect(code, focus);
+      });
+    } else {
+      button.disabled = true;
+      button.title = ui().pending;
+      button.setAttribute('aria-label', `${button.textContent} (${ui().pending})`);
+    }
+    group.appendChild(button);
+  }
 }
 
 export function renderLogin({ draft = '', instant = false } = {}) {
@@ -72,48 +103,23 @@ export function renderLogin({ draft = '', instant = false } = {}) {
   fragment.querySelector('.login-title').textContent = t.loginTitle;
 
   const storyGroup = fragment.querySelector('#story-select');
-  const languageGroup = fragment.querySelector('#language-select');
-  const language = version().htmlLang;
+  const { story, htmlLang } = version();
   const storyNames = Object.keys(STORIES);
-  const story = storyNames.find(name => STORIES[name][language] === state.lang) || storyNames[0];
-
   storyGroup.hidden = storyNames.length <= 1;
   storyGroup.setAttribute('aria-label', t.story);
-  storyGroup.querySelectorAll('.login-option').forEach(button => {
-    const name = button.dataset.story;
-    if (!Object.hasOwn(STORIES, name)) {
-      button.hidden = true;
-      return;
-    }
-    const active = name === story;
-    button.setAttribute('aria-pressed', String(active));
+  for (const name of storyNames) {
+    const editions = STORIES[name];
+    const button = optionButton(t.stories[name], name === story);
+    button.dataset.story = name;
+    const next = editions[htmlLang] || Object.values(editions).find(Boolean);
+    button.disabled = !next;
     button.addEventListener('click', event => {
-      const editions = STORIES[name];
-      const nextCode = editions[language] || Object.values(editions).find(Boolean);
-      changeVersion(nextCode, event.detail === 0 ? `#story-select [data-story="${name}"]` : null);
+      changeVersion(next, event.detail === 0 ? `#story-select [data-story="${name}"]` : null);
     });
-  });
-
-  languageGroup.setAttribute('aria-label', t.language);
-  for (const [locale, code] of Object.entries(STORIES[story])) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'login-option';
-    button.dataset.locale = locale;
-    button.lang = locale;
-    button.textContent = locale === 'es' ? 'Español' : 'English';
-    button.setAttribute('aria-pressed', String(locale === language));
-    if (!code) {
-      button.disabled = true;
-      button.title = t.pending;
-      button.setAttribute('aria-label', `${button.textContent} (${t.pending})`);
-    } else {
-      button.addEventListener('click', event => {
-        changeVersion(code, event.detail === 0 ? `#language-select [data-locale="${locale}"]` : null);
-      });
-    }
-    languageGroup.appendChild(button);
+    storyGroup.appendChild(button);
   }
+
+  renderLanguageOptions(fragment.querySelector('#language-select'), changeVersion);
 
   const isBackdoor = Boolean(version().agent);
   const winbar = fragment.querySelector('.login-winbar');
@@ -201,7 +207,7 @@ function setupHold(fragment) {
   const captcha = fragment.querySelector('#login-captcha');
   // Only screen readers get a hint; on screen it is just noise to figure out
   button.setAttribute('aria-label', t.hold);
-  const target = ` ${t.granted.toUpperCase()} `;
+  const target = ` ${t.granted.toLocaleUpperCase(version().htmlLang)} `;
   const size = target.length;
   let start = null;
   let frame = 0;
@@ -327,7 +333,7 @@ function startIntro(entrance) {
   stopRun();
   state.loggedIn = true;
   state.introPending = true;
-  langProgress();
+  editionProgress();
   saveState();
   loadStory();
 

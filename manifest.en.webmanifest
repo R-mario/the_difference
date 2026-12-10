@@ -1,0 +1,32 @@
+{
+  "lang": "en",
+  "name": "FreeMe — The Difference",
+  "short_name": "FreeMe",
+  "description": "An interactive retelling of The Difference by qntm, adapted by Rem.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#081420",
+  "theme_color": "#081420",
+  "icons": [
+    {
+      "src": "recursos/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "recursos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

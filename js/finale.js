@@ -23,7 +23,7 @@ import {
 } from './messages.js';
 import {
   displayName,
-  langProgress,
+  editionProgress,
   saveState,
   state,
   ui,
@@ -100,8 +100,8 @@ export function setComposer(composerState) {
 
 export function maybeStartFinale() {
   if (!state.run || !state.run.awaitingFinale) return;
-  if (!langProgress().intervened) {
-    const p = langProgress();
+  if (!editionProgress().intervened) {
+    const p = editionProgress();
     p.intervened = true;
     saveState();
   }
@@ -166,7 +166,7 @@ function prepareFinaleAt(steps, from) {
       dom.termLog.replaceChildren();
       dom.terminal.classList.add('cli');
       dom.terminal.hidden = false;
-      cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined || 'ha abierto una sesión'} ***`);
+      cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined} ***`);
     } else if (step.do === 'map') {
       lastMap = step;
     } else if (step.do === 'chat') {
@@ -392,7 +392,7 @@ const SCENES = {
         dom.terminal.classList.add('cli');
         dom.terminal.hidden = false;
         updateDocumentTitle();
-        cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined || 'ha abierto una sesión'} ***`);
+        cliLine('term-rule', `*** ${displayName('i')} ${ui().cliJoined} ***`);
         schedule(done, 1400);
       }, 150);
     });
@@ -416,8 +416,7 @@ const SCENES = {
   restart(step, done) {
     if (!dom.terminal.classList.contains('mapping')) pinCliScroll(MAP_OPEN_MS);
     dom.terminal.classList.add('mapping');
-    const cmd = step.message
-      || "mv AGENTS.md{.0042,} && sed -i 's/Laura Morant/z/g; s/Morant/z/g' AGENTS.md";
+    const cmd = step.message || ui().restartCommand;
     const line = cliLine('term-input', '');
     line.append(createSpan('term-prompt', `${displayName('i')}$`), ' ');
     const text = createSpan('term-cmd', '');
@@ -425,10 +424,10 @@ const SCENES = {
     schedule(() => typeText(value => { text.textContent = value; }, cmd, () => schedule(() => {
       line.classList.add('entered');
       window.Mapa.rename('z'); // the sed rewrites her name at the core of the map
-      cliLine('term-out cli-corrupt', `z> ${corruptText(step.corrupt || 'hola?')}`);
+      cliLine('term-out cli-corrupt', `z> ${corruptText(step.corrupt || ui().corruptGreeting)}`);
       window.Sound.denied();
       schedule(() => collapseCli(() => {
-        cliLine('term-rule', ui().restarting || 'servicio reiniciado');
+        cliLine('term-rule', ui().restarting);
         schedule(done, 2200);
       }), 1400);
     }, 400)), 1200);
@@ -450,7 +449,7 @@ function endFinale() {
   const collapsed = state.run.cli;
   setComposer('closed');
   onFinishRun(false);
-  const p = langProgress();
+  const p = editionProgress();
   p.ended = true;
   saveState();
   const close = () => {

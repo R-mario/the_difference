@@ -2172,7 +2172,7 @@ body.agent-session .skip-button {
   color: var(--fw-text);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.5);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   overflow: hidden;
   animation: fw-open 0.25s ease-out;
 }
@@ -2355,7 +2355,7 @@ body.agent-session .skip-button {
   border-radius: 999px;
   background: var(--ev);
   color: #1a1205;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -2406,6 +2406,7 @@ body.agent-session .skip-button {
 
 .fw-tab {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   padding: 8px 10px 7px;
@@ -2414,7 +2415,7 @@ body.agent-session .skip-button {
   background: none;
   color: var(--fw-dim);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2438,9 +2439,14 @@ body.agent-session .skip-button {
 
 .fw-file {
   align-self: center;
+  min-width: 0;
   margin-left: auto;
+  padding-left: 6px;
+  overflow: hidden;
   color: var(--fw-dim);
-  font-size: 11px;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fw-pane {
@@ -2464,7 +2470,7 @@ body.agent-session .skip-button {
 }
 
 .team-msg {
-  padding: 3px 0;
+  padding: 3.5px 0;
   overflow-wrap: anywhere;
 }
 
@@ -2475,7 +2481,7 @@ body.agent-session .skip-button {
 .team-time {
   margin-right: 8px;
   color: #6c7177;
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .team-from {
@@ -2511,7 +2517,7 @@ body.agent-session .skip-button {
   gap: 8px;
   padding: 4px 0;
   color: var(--fw-dim);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .team-typing .typing-name {
@@ -2571,7 +2577,7 @@ body.agent-session .skip-button {
 .dossier-empty {
   padding: 12px 0;
   color: var(--fw-dim);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .dossier-entry {
@@ -2608,7 +2614,7 @@ body.agent-session .skip-button {
 
 .dossier-label {
   color: var(--fw-dim);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -2619,7 +2625,7 @@ body.agent-session .skip-button {
   border: 1px solid var(--fw-line);
   border-radius: 3px;
   color: var(--fw-dim);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -2647,7 +2653,7 @@ body.agent-session .skip-button {
   display: block;
   margin-top: 4px;
   color: var(--ev-text);
-  font-size: 14px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 
@@ -2657,13 +2663,13 @@ body.agent-session .skip-button {
   gap: 4px;
   margin-top: 2px;
   color: #6c7177;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dossier-chev {
   margin-left: auto;
   color: var(--fw-dim);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1;
 }
 
@@ -2673,7 +2679,7 @@ body.agent-session .skip-button {
   min-height: 0;
   padding: 8px 12px 12px;
   overflow-y: auto;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .dossier-detail-bar {
@@ -2693,7 +2699,7 @@ body.agent-session .skip-button {
   border-radius: 4px;
   background: transparent;
   color: var(--fw-dim);
-  font-size: 11.5px;
+  font-size: 12px;
   transition: color 0.15s, background-color 0.15s;
 }
 
@@ -2711,14 +2717,14 @@ body.agent-session .skip-button {
 
 .dossier-file-code {
   color: var(--fw-dim);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .dossier-file-title {
   color: var(--ev-text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -2735,13 +2741,13 @@ body.agent-session .skip-button {
 
 .dossier-fields dt {
   color: var(--fw-dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dossier-fields dd {
   margin: 0;
   color: #dfe4ea;
-  font-size: 11.5px;
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 
@@ -2751,7 +2757,7 @@ body.agent-session .skip-button {
   border-left: 2px solid var(--ev-strong);
   background: rgba(242, 184, 75, 0.07);
   color: #d6dbe0;
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
@@ -2770,7 +2776,7 @@ body.agent-session .skip-button {
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--unread);
-  font-size: 11px;
+  font-size: 12px;
   transition: border-color 0.15s, background-color 0.15s;
 }
 

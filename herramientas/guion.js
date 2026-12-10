@@ -4,17 +4,18 @@
 //   node herramientas/guion.js a-json   guion/investigacion_es.txt → investigacion_es.json
 //   node herramientas/guion.js a-guion  investigacion_es.json → guion/investigacion_es.txt
 //
-// Opciones: --entrada RUTA, --salida RUTA. El formato está descrito en
+// Opciones: --lang IDIOMA, --entrada RUTA, --salida RUTA. El formato está descrito en
 // guion/FORMATO.md. Las notas (líneas que empiezan por «>») solo viven en el
 // texto: al pasar de JSON a guion se pierden, así que el guion es la fuente.
 
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { isDeepStrictEqual } = require('node:util');
 
 const RAIZ = path.join(__dirname, '..');
-const GUION = path.join(RAIZ, 'guion', 'investigacion_es.txt');
-const JSON_FILE = path.join(RAIZ, 'investigacion_es.json');
+const DIRECTORIO_GUION = path.join(RAIZ, 'guion');
+const DIRECTORIO_AGENTES = path.join(DIRECTORIO_GUION, 'agentes');
 
 // --- Vocabulario -----------------------------------------------------------
 
@@ -120,7 +121,7 @@ const comillas = t => t.replace(/[“”«»]/g, '"');
 // JSON → guion
 // =========================================================================
 
-function aGuion(d) {
+function aGuion(d, { idioma = 'es' } = {}) {
   const out = [];
   const L = s => out.push(s);
   const chats = d.chats || [];
@@ -181,28 +182,6 @@ function aGuion(d) {
     ? `${m.keep}$${String(m.message ?? '').slice(m.keep.length)}` : String(m.message ?? '');
   const linea = m => `${senderOut(m.sender)}: ${escapa(conDolar(m).trim())}${opciones(m, ['sender', 'message', 'keep'])}`;
 
-  // Bloques del canal: los que dependen de un momento concreto de un chat se
-  // colocan ahí; el resto, en la sección CANAL
-  const team = d.team || [];
-  const anclas = new Map(); // clave → [entradas]
-  const sueltas = [];
-  const primeraEvidencia = {};
-  chats.forEach((c, i) => c.messages.forEach((m, j) => {
-    for (const x of String(m.message || '').matchAll(/\{\{([^|}]+)\|/g))
-      if (!(x[1] in primeraEvidencia)) primeraEvidencia[x[1]] = `${i}:${j}`;
-  }));
-  const cues = {};
-  chats.forEach((c, i) => c.messages.forEach((m, j) => { if (m.cue && !(m.cue in cues)) cues[m.cue] = `${i}:${j}`; }));
-  for (const t of team) {
-    let clave = null, m;
-    if (typeof t.on === 'string') {
-      if ((m = /^chat:(\d+):(start|end)$/.exec(t.on))) clave = `${m[1]}:${m[2]}`;
-      else if ((m = /^evidence:(.+)$/.exec(t.on)) && primeraEvidencia[m[1]]) clave = primeraEvidencia[m[1]];
-      else if ((m = /^cue:(.+)$/.exec(t.on)) && cues[m[1]]) clave = cues[m[1]];
-    }
-    if (clave) { if (!anclas.has(clave)) anclas.set(clave, []); anclas.get(clave).push(t); }
-    else sueltas.push(t);
-  }
   const bloque = t => {
     L('');
     L(`=== CANAL · ${disparador(t.on)} ===`);
@@ -212,10 +191,9 @@ function aGuion(d) {
     L('=== fin canal ===');
     L('');
   };
-  const anclados = k => (anclas.get(k) || []).forEach(bloque);
 
-  L('> Guion de «La diferencia · investigación». Se convierte a investigacion_es.json');
-  L('> con: node herramientas/guion.js a-json  (formato en guion/FORMATO.md).');
+  L(`> Guion de «La diferencia · investigación». Se convierte a investigacion_${idioma}.json`);
+  L(`> con: node herramientas/guion.js a-json${idioma === 'es' ? '' : ' --lang ' + idioma}  (formato en guion/FORMATO.md).`);
   L('> Las líneas que empiezan por «>» son notas: no aparecen en el juego.');
   if (d._borrador) L(`> ${d._borrador}`);
   L('');
@@ -256,8 +234,8 @@ function aGuion(d) {
   L('');
 
   L('# CANAL');
-  L('> Bloques del canal que no dependen de un chat concreto.');
-  sueltas.forEach(bloque);
+  L('> Bloques del canal en el orden del JSON.');
+  (d.team || []).forEach(bloque);
   L('');
 
   chats.forEach((c, i) => {
@@ -266,9 +244,7 @@ function aGuion(d) {
     const ops = [c.vanishes ? '[desaparece]' : '', Number.isFinite(c.autoNext) ? `[sigue ${segundos(c.autoNext)}]` : '']
       .filter(Boolean).join(' ');
     L(`# CHAT ${c.user == null ? '(sin usuario)' : c.user}${ops ? '  ' + ops : ''}`);
-    anclados(`${i}:start`);
-    c.messages.forEach((m, j) => { L(linea(m)); anclados(`${i}:${j}`); });
-    anclados(`${i}:end`);
+    c.messages.forEach(m => L(linea(m)));
     if (c.finale) {
       L('');
       L('## FINAL');
@@ -305,7 +281,7 @@ function escena(p, opciones) {
 // Guion → JSON
 // =========================================================================
 
-function aJson(texto) {
+function aJson(texto, { idioma = 'es', directorioAgentes = DIRECTORIO_AGENTES } = {}) {
   const lineas = texto.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ').split('\n');
   const d = { case: {}, evidence: {}, chats: [], team: [], archived: [] };
   const errores = [];
@@ -564,12 +540,16 @@ function aJson(texto) {
           break;
         }
         if (enFinal && (m = /^\[cargar\s+(\S+)\s+(agente|compañera)\]$/i.exec(t))) {
-          // Vuelca un AGENTS.md ya generado (guion/agentes/AGENTS_<código>.md) como salida del comando
+          // La salida viene del documento de la misma edición.
           const codigo = String(d.case[m[2].toLowerCase() === 'agente' ? 'agentId' : 'partnerId'] || '').split('-')[0].toLowerCase();
-          const ruta = path.join(RAIZ, 'guion', 'agentes', `AGENTS_${codigo}.md`);
-          if (!codigo || !fs.existsSync(ruta)) { err(n, `no encuentro ${path.relative(RAIZ, ruta)}`); break; }
+          if (!/^[a-z0-9_]+$/.test(codigo)) { err(n, `código de instancia inválido para ${m[2]}`); break; }
+          const sufijo = idioma === 'es' ? '' : `_${idioma}`;
+          const ruta = path.join(directorioAgentes, `AGENTS_${codigo}${sufijo}.md`);
+          let salida;
+          try { salida = fs.readFileSync(ruta, 'utf8'); }
+          catch (error) { err(n, `no puedo leer ${path.relative(RAIZ, ruta)} (${error.code})`); break; }
           ultimoCmd = { do: 'cmd', message: `less ${m[1]}`, pager: true,
-            output: fs.readFileSync(ruta, 'utf8').replace(/\s+$/, '').split(/\r?\n/) };
+            output: salida.replace(/\s+$/, '').split(/\r?\n/) };
           chat.finale.push(ultimoCmd);
           ultimoCmd = null;
           break;
@@ -672,7 +652,11 @@ function aJson(texto) {
 // JSON con objetos de mensaje en una línea, como el archivo original
 function formatea(d) {
   const ind = n => '  '.repeat(n);
-  const corto = v => JSON.stringify(v).replace(/^\{"|,"|":/g, s => (s === '{"' ? '{ "' : s === ',"' ? ', "' : '": ')).replace(/\}$/, ' }');
+  const corto = (v, margen = ' ') => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return JSON.stringify(v);
+    const campos = Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${corto(x, '')}`);
+    return campos.length ? `{${margen}${campos.join(', ')}${margen}}` : '{}';
+  };
   const f = (v, n) => {
     if (Array.isArray(v)) {
       if (!v.length) return '[]';
@@ -693,52 +677,87 @@ function formatea(d) {
 
 // --- CLI -------------------------------------------------------------------
 
-function main() {
-  const [modo, ...args] = process.argv.slice(2);
-  const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-  if (modo === 'a-json') {
-    const entrada = opt('--entrada') || GUION;
-    const salida = opt('--salida') || JSON_FILE;
-    const { json, errores, avisos } = aJson(fs.readFileSync(entrada, 'utf8'));
-    avisos.forEach(a => console.warn(`aviso: ${a}`));
-    if (errores.length) {
-      errores.forEach(e => console.error(`error: ${e}`));
-      console.error(`\n${errores.length} error(es). No se ha escrito ${path.relative(process.cwd(), salida)}.`);
-      process.exit(1);
-    }
-    fs.writeFileSync(salida, formatea(json));
-    const msgs = json.chats.reduce((a, c) => a + c.messages.length + (c.finale || []).length, 0);
-    console.log(`${path.relative(process.cwd(), salida)}: ${json.chats.length} chats, ${msgs} líneas de chat, ${json.team.length} bloques del canal, ${json.archived.length} archivados.`);
-  } else if (modo === 'importar') {
-    // Texto descargado del Google Doc → guion/investigacion_es.txt (limpio) → JSON
-    const entrada = args.find(a => !a.startsWith('--'));
-    if (!entrada) { console.error('Uso: node herramientas/guion.js importar ARCHIVO.txt'); process.exit(1); }
-    const texto = fs.readFileSync(entrada, 'utf8')
-      .replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/ /g, ' ')
-      .replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
-    const { errores, avisos } = aJson(texto);
-    avisos.forEach(a => console.warn(`aviso: ${a}`));
-    fs.writeFileSync(GUION, texto);
-    console.log(`${path.relative(process.cwd(), GUION)} actualizado desde ${entrada}.`);
-    if (errores.length) {
-      errores.forEach(e => console.error(`error: ${e}`));
-      console.error(`\n${errores.length} error(es). El JSON no se ha tocado: corrígelos en el Doc y vuelve a importar.`);
-      process.exit(1);
-    }
-    const { json } = aJson(texto);
-    fs.writeFileSync(JSON_FILE, formatea(json));
-    console.log(`${path.relative(process.cwd(), JSON_FILE)} regenerado.`);
-  } else if (modo === 'a-guion') {
-    const entrada = opt('--entrada') || JSON_FILE;
-    const salida = opt('--salida') || GUION;
-    fs.mkdirSync(path.dirname(salida), { recursive: true });
-    fs.writeFileSync(salida, aGuion(JSON.parse(fs.readFileSync(entrada, 'utf8'))));
-    console.log(`${path.relative(process.cwd(), salida)} escrito.`);
-  } else {
-    console.log('Uso: node herramientas/guion.js a-json | a-guion [--entrada RUTA] [--salida RUTA]');
-    process.exit(modo ? 1 : 0);
+function main([modo, ...args]) {
+  if (!modo || modo === '--help' || modo === '-h') {
+    console.log([
+      'Uso: node herramientas/guion.js a-json | a-guion [--lang IDIOMA] [--entrada RUTA] [--salida RUTA]',
+      '     node herramientas/guion.js roundtrip [--lang IDIOMA] [--entrada RUTA]',
+      '     node herramientas/guion.js importar ARCHIVO.txt [--lang IDIOMA]',
+    ].join('\n'));
+    return;
   }
+  if (!['a-json', 'a-guion', 'roundtrip', 'importar'].includes(modo)) throw new Error(`Modo desconocido: ${modo}`);
+
+  const opciones = {};
+  const posicionales = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (!arg.startsWith('-')) {
+      posicionales.push(arg);
+      continue;
+    }
+    const nombre = { '--lang': 'idioma', '--idioma': 'idioma', '-l': 'idioma', '--entrada': 'entrada', '--salida': 'salida' }[arg];
+    if (!nombre) throw new Error(`Opción desconocida: ${arg}`);
+    const valor = args[++i];
+    if (!valor || valor.startsWith('-')) throw new Error(`Falta el valor para ${arg}`);
+    opciones[nombre] = valor;
+  }
+  const { idioma = 'es' } = opciones;
+  if (!/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(idioma)) {
+    throw new Error(`Etiqueta de idioma inválida: ${idioma} (por ejemplo, es, en o pt-BR)`);
+  }
+  const guion = path.join(DIRECTORIO_GUION, `investigacion_${idioma}.txt`);
+  const jsonFile = path.join(RAIZ, `investigacion_${idioma}.json`);
+
+  if (modo === 'importar') {
+    if (posicionales.length !== 1 || opciones.entrada || opciones.salida) {
+      throw new Error('Uso: node herramientas/guion.js importar ARCHIVO.txt [--lang IDIOMA]');
+    }
+  } else if (posicionales.length || (modo === 'roundtrip' && opciones.salida)) {
+    throw new Error(`Argumentos inesperados para ${modo}`);
+  }
+  if (modo === 'a-guion') {
+    const entrada = opciones.entrada || jsonFile;
+    const salida = opciones.salida || guion;
+    fs.mkdirSync(path.dirname(salida), { recursive: true });
+    fs.writeFileSync(salida, aGuion(JSON.parse(fs.readFileSync(entrada, 'utf8')), { idioma }));
+    console.log(`${path.relative(process.cwd(), salida)} escrito.`);
+    return;
+  }
+
+  const entrada = posicionales[0] || opciones.entrada || guion;
+  let texto = fs.readFileSync(entrada, 'utf8');
+  if (modo === 'importar') {
+    texto = texto.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ')
+      .replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+    fs.writeFileSync(guion, texto);
+    console.log(`${path.relative(process.cwd(), guion)} actualizado desde ${entrada}.`);
+  }
+  const salida = opciones.salida || jsonFile;
+  const { json, errores, avisos } = aJson(texto, { idioma });
+  avisos.forEach(a => console.warn(`aviso: ${a}`));
+  if (errores.length) {
+    errores.forEach(e => console.error(`error: ${e}`));
+    const mensaje = modo === 'roundtrip' ? '' : ` No se ha escrito ${path.relative(process.cwd(), salida)}.`;
+    throw new Error(`${errores.length} error(es).${mensaje}`);
+  }
+  if (modo === 'roundtrip') {
+    const vuelta = aJson(aGuion(JSON.parse(formatea(json)), { idioma }), { idioma });
+    if (vuelta.errores.length) throw new Error(vuelta.errores.join('\n'));
+    if (!isDeepStrictEqual(vuelta.json, json)) throw new Error('La ida y vuelta ha cambiado el JSON.');
+    console.log(`${path.relative(process.cwd(), entrada)}: ida y vuelta correcta.`);
+    return;
+  }
+  fs.writeFileSync(salida, formatea(json));
+  const msgs = json.chats.reduce((a, c) => a + c.messages.length + (c.finale || []).length, 0);
+  console.log(`${path.relative(process.cwd(), salida)}: ${json.chats.length} chats, ${msgs} líneas de chat, ${json.team.length} bloques del canal, ${json.archived.length} archivados.`);
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  try { main(process.argv.slice(2)); }
+  catch (error) {
+    console.error(`error: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
 module.exports = { aGuion, aJson, formatea };
