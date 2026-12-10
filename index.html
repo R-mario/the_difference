@@ -43,25 +43,32 @@
       </div>
       <div id="chat-links"></div>
       <div class="sidebar-foot">
-        <div id="sound-controls" class="sound-controls" role="group" aria-label="Sonido">
-          <button type="button" class="sound-toggle" data-sound="music" aria-pressed="true" aria-label="Música ambiente">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sound-slash" d="M3 3l18 18"/></svg>
-          </button>
-          <button type="button" class="sound-toggle" data-sound="effects" aria-pressed="true" aria-label="Sonidos de los mensajes">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+        <div class="sidebar-foot-row">
+          <div id="sound-controls" class="sound-controls" role="group" aria-label="Sonido">
+            <button type="button" class="sound-toggle" data-sound="music" aria-pressed="true" aria-label="Música ambiente">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+            </button>
+            <button type="button" class="sound-toggle" data-sound="effects" aria-pressed="true" aria-label="Sonidos de los mensajes">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <div id="pace-controls" class="pace-controls" role="group" aria-label="Ritmo de lectura">
+            <button type="button" id="speed-toggle" class="sound-toggle pace-speed" aria-pressed="false" aria-label="Velocidad de lectura: 1×">1×</button>
+            <button type="button" id="pause-toggle" class="sound-toggle pace-pause" aria-pressed="false" aria-label="Pausar mensajes">
+              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5l12 7-12 7z"/></svg>
+            </button>
+          </div>
+          <button type="button" id="fullscreen-toggle" class="sound-toggle fullscreen-toggle" aria-pressed="false" aria-label="Pantalla completa" hidden>
+            <svg class="icon-fs-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <svg class="icon-fs-exit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
           </button>
         </div>
-        <div id="pace-controls" class="pace-controls" role="group" aria-label="Ritmo de lectura">
-          <button type="button" id="speed-toggle" class="sound-toggle pace-speed" aria-pressed="false" aria-label="Velocidad de lectura: 1×">1×</button>
-          <button type="button" id="pause-toggle" class="sound-toggle pace-pause" aria-pressed="false" aria-label="Pausar mensajes">
-            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>
-            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5l12 7-12 7z"/></svg>
-          </button>
+        <div id="sound-volume-wrap" class="sound-volume">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-slash" d="M3 3l18 18"/></svg>
+          <input type="range" id="sound-volume" class="sound-slider" min="0" max="100" step="1" value="100" aria-label="Volumen general">
+          <span id="sound-volume-value" class="sound-volume-value" aria-hidden="true">100%</span>
         </div>
-        <button type="button" id="fullscreen-toggle" class="sound-toggle fullscreen-toggle" aria-pressed="false" aria-label="Pantalla completa" hidden>
-          <svg class="icon-fs-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-          <svg class="icon-fs-exit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-        </button>
       </div>
     </div>
 

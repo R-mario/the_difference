@@ -14,6 +14,11 @@
 //   end    — the screen goes black (body.screen-dark, body.blackout) or the
 //            closing screen: everything fades to a low drone
 //
+// The music also reacts to the connection light (#team-window[data-light]):
+//   green  — untouched signal
+//   yellow — subtle warm saturation and faint shimmer
+//   red    — pronounced gritty distortion and unstable-line flutter
+//
 // Browsers only allow audio after a user gesture, so nothing sounds until the
 // first click or key press (the login counts). Music and effects can be
 // switched off separately; the choice is remembered in this browser.
@@ -29,8 +34,8 @@
   const PREFS_KEY = 'the-difference-sound';
   const LEVELS = { master: 2, music: 0.7, effects: 0.6 };
   const LABELS = {
-    es: { group: 'Sonido', music: 'Música ambiente', effects: 'Sonidos de los mensajes' },
-    en: { group: 'Sound', music: 'Ambient music', effects: 'Message sounds' },
+    es: { group: 'Sonido', music: 'Música ambiente', effects: 'Sonidos de los mensajes', volume: 'Volumen general' },
+    en: { group: 'Sound', music: 'Ambient music', effects: 'Message sounds', volume: 'Master volume' },
   };
 
   // MIDI notes. Calm: D minor / Dorian colours. Tense: diminished, clusters.
@@ -63,14 +68,24 @@
     },
   };
 
-  const prefs = { music: true, effects: true };
+  // Connection-light music distortion (#team-window[data-light])
+  const LIGHT_FX = {
+    green:  { dry: 1,    drive: 1,  wet: 0,     tone: 1600, q: 0.9,  flutter: 0 },
+    yellow: { dry: 0.88, drive: 14, wet: 0.011, tone: 1650, q: 1.1,  flutter: 0.08 },
+    red:    { dry: 0.80, drive: 26, wet: 0.017, tone: 2150, q: 1.35, flutter: 0.16 },
+  };
+  const LIGHT_ORDER = { green: 0, yellow: 1, red: 2 };
+
+  const prefs = { music: true, effects: true, volume: 1 };
   let ctx = null;
   let master = null;
   let musicBus = null;
+  let musicFx = null;     // { dry, drive, tone, wet, flutterDepth }
   let fx = null;          // { dry, wet } inputs of the effects bus
   let impulse = null;
   let noise = null;
   let mood = 'calm';
+  let light = 'green';
   let music = null;       // the running music instance (see startMusic)
   let lastFx = {};        // effect name -> ctx time it last played
 
@@ -81,6 +96,9 @@
     if (saved && typeof saved === 'object') {
       if (typeof saved.music === 'boolean') prefs.music = saved.music;
       if (typeof saved.effects === 'boolean') prefs.effects = saved.effects;
+      if (typeof saved.volume === 'number' && Number.isFinite(saved.volume)) {
+        prefs.volume = Math.min(1, Math.max(0, saved.volume));
+      }
     }
   } catch (e) { /* storage unavailable or corrupt */ }
 
@@ -98,6 +116,11 @@
 
   function rand(min, max) {
     return min + Math.random() * (max - min);
+  }
+
+  function masterGain(volume) {
+    // Quadratic taper feels natural to human hearing (50% ≈ -12 dB, 100% = full)
+    return LEVELS.master * volume * volume;
   }
 
   function gainNode(value, ...targets) {
@@ -141,6 +164,17 @@
     return buffer;
   }
 
+  // Asymmetric soft-clipping curve (DC-centered) for warm even + odd harmonics
+  function makeDistortionCurve(k = 3.5, bias = 0.1, samples = 1024) {
+    const curve = new Float32Array(samples);
+    const offset = Math.tanh(k * bias);
+    for (let i = 0; i < samples; i++) {
+      const x = (i * 2) / (samples - 1) - 1;
+      curve[i] = Math.tanh(k * (x + bias)) - offset;
+    }
+    return curve;
+  }
+
   // A reverb input whose return goes to target at wetLevel
   function reverb(wetLevel, target) {
     const convolver = ctx.createConvolver();
@@ -168,9 +202,46 @@
     compressor.attack.value = 0.01;
     compressor.release.value = 0.3;
     compressor.connect(ctx.destination);
-    master = gainNode(LEVELS.master, compressor);
+    master = gainNode(masterGain(prefs.volume), compressor);
 
-    musicBus = gainNode(0, master);
+    const l = LIGHT_FX[light];
+    musicBus = ctx.createGain();
+    musicBus.gain.value = 0;
+
+    // Parallel dry/wet saturation stage driven by the connection light
+    const musicDry = gainNode(l.dry, master);
+    musicBus.connect(musicDry);
+
+    const musicDrive = ctx.createGain();
+    musicDrive.gain.value = l.drive;
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = makeDistortionCurve();
+    shaper.oversample = '2x';
+    const dcCut = ctx.createBiquadFilter();
+    dcCut.type = 'highpass';
+    dcCut.frequency.value = 120;
+    dcCut.Q.value = 0.7;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = l.tone;
+    tone.Q.value = l.q;
+    const flutter = ctx.createGain();
+    flutter.gain.value = 1;
+    const flutterLfo = ctx.createOscillator();
+    flutterLfo.frequency.value = 5.2;
+    const flutterDepth = gainNode(l.flutter, flutter.gain);
+    flutterLfo.connect(flutterDepth);
+    flutterLfo.start();
+    const musicWet = gainNode(l.wet, master);
+
+    musicBus.connect(musicDrive);
+    musicDrive.connect(shaper);
+    shaper.connect(dcCut);
+    dcCut.connect(tone);
+    tone.connect(flutter);
+    flutter.connect(musicWet);
+
+    musicFx = { dry: musicDry, drive: musicDrive, tone, wet: musicWet, flutterDepth };
 
     // effects: a gentle lowpass takes the edge off every sound
     const soften = ctx.createBiquadFilter();
@@ -426,6 +497,7 @@
   function setMood(name) {
     if (name === mood || !MOODS[name]) return;
     mood = name;
+    setLight(lightFor());
     const inst = music;
     if (!inst || !ctx) return;
     const m = MOODS[name];
@@ -433,6 +505,30 @@
     glide(inst.filter.frequency, m.cutoff, 2);
     glide(inst.hum.gain, m.hum, 2);
     inst.drone.forEach(({ osc, voice }) => glide(osc.frequency, mtof(m.drone[voice]), 1.8));
+  }
+
+  function setLight(color) {
+    const next = LIGHT_FX[color] ? color : 'green';
+    if (next === light) return;
+    const rising = LIGHT_ORDER[next] > LIGHT_ORDER[light];
+    light = next;
+    if (!musicFx || !ctx) return;
+    const l = LIGHT_FX[next];
+    const tc = rising ? 0.045 : 0.14;
+    glide(musicFx.dry.gain, l.dry, tc);
+    glide(musicFx.drive.gain, l.drive, tc);
+    glide(musicFx.tone.frequency, l.tone, tc);
+    glide(musicFx.tone.Q, l.q, tc);
+    glide(musicFx.wet.gain, l.wet, tc);
+    glide(musicFx.flutterDepth.gain, l.flutter, tc);
+  }
+
+  function lightFor() {
+    if (mood === 'end') return 'green';
+    const el = document.getElementById('team-window');
+    if (!el || el.hidden) return 'green';
+    const color = el.dataset.light;
+    return LIGHT_FX[color] ? color : 'green';
   }
 
   // The mood follows the page: body classes and the closing screen
@@ -453,6 +549,12 @@
   if (termEl) {
     new MutationObserver(() => setMood(moodFor()))
       .observe(termEl, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
+  const teamEl = document.getElementById('team-window');
+  if (teamEl) {
+    light = lightFor();
+    new MutationObserver(() => setLight(lightFor()))
+      .observe(teamEl, { attributes: true, attributeFilter: ['data-light', 'hidden'] });
   }
 
   // ---- effects ------------------------------------------------------------
@@ -804,18 +906,45 @@
     music: controls.querySelector('[data-sound="music"]'),
     effects: controls.querySelector('[data-sound="effects"]'),
   } : {};
+  const volumeWrap = document.getElementById('sound-volume-wrap');
+  const volumeSlider = document.getElementById('sound-volume');
+  const volumeValue = document.getElementById('sound-volume-value');
+
+  function renderVolume() {
+    if (!volumeSlider) return;
+    const pct = Math.round(prefs.volume * 100);
+    volumeSlider.value = String(pct);
+    volumeSlider.style.setProperty('--vol', `${pct}%`);
+    volumeSlider.setAttribute('aria-valuetext', `${pct}%`);
+    if (volumeValue) volumeValue.textContent = `${pct}%`;
+    if (volumeWrap) volumeWrap.classList.toggle('is-muted', pct === 0);
+  }
 
   function renderControls() {
-    if (!controls) return;
     const labels = LABELS[document.documentElement.lang] || LABELS.es;
-    controls.setAttribute('aria-label', labels.group);
-    Object.keys(buttons).forEach(key => {
-      const button = buttons[key];
-      if (!button) return;
-      button.setAttribute('aria-pressed', String(prefs[key]));
-      button.setAttribute('aria-label', labels[key]);
-      button.title = labels[key];
-    });
+    if (controls) {
+      controls.setAttribute('aria-label', labels.group);
+      Object.keys(buttons).forEach(key => {
+        const button = buttons[key];
+        if (!button) return;
+        button.setAttribute('aria-pressed', String(prefs[key]));
+        button.setAttribute('aria-label', labels[key]);
+        button.title = labels[key];
+      });
+    }
+    if (volumeSlider) {
+      volumeSlider.setAttribute('aria-label', labels.volume);
+      volumeSlider.title = labels.volume;
+    }
+    renderVolume();
+  }
+
+  function setVolume(percent) {
+    const clamped = Math.min(100, Math.max(0, Number(percent) || 0));
+    prefs.volume = clamped / 100;
+    savePrefs();
+    renderVolume();
+    if (master && ctx) glide(master.gain, masterGain(prefs.volume), 0.03);
   }
 
   function toggle(key) {
@@ -839,6 +968,9 @@
   Object.keys(buttons).forEach(key => {
     if (buttons[key]) buttons[key].addEventListener('click', () => toggle(key));
   });
+  if (volumeSlider) {
+    volumeSlider.addEventListener('input', () => setVolume(volumeSlider.value));
+  }
 
   // labels follow the version's language
   new MutationObserver(renderControls)
