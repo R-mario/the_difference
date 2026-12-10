@@ -28,6 +28,28 @@ export const UI_ES = {
   fullscreenEnter: 'Pantalla completa',
   fullscreenExit: 'Salir de pantalla completa',
   loadError: 'No se han podido cargar las conversaciones. Recarga la página para intentarlo de nuevo.',
+  notice: {
+    eyebrow: 'Aviso',
+    title: 'Antes de empezar',
+    continue: 'Continuar',
+    items: [
+      {
+        icon: 'screen',
+        title: 'Pantalla recomendada',
+        text: 'Se disfruta mejor en pantallas grandes. Si estás en móvil, considera abrirla en ordenador o tablet.',
+      },
+      {
+        icon: 'story',
+        title: 'Lectura y progreso',
+        text: 'Pensada para leerse de seguido, aunque tu progreso se guarda entre conversaciones al cerrar la pestaña.',
+      },
+      {
+        icon: 'sound',
+        title: 'Sonido y música ambiente',
+        text: 'Incluye música y efectos. Activa el sonido o usa auriculares; puedes ajustarlo abajo a la izquierda.',
+      },
+    ],
+  },
 };
 
 export const LANGS = {
@@ -75,6 +97,28 @@ export const LANGS = {
       fullscreenEnter: 'Full screen',
       fullscreenExit: 'Exit full screen',
       loadError: 'The conversations could not be loaded. Reload the page to try again.',
+      notice: {
+        eyebrow: 'Notice',
+        title: 'Before you begin',
+        continue: 'Continue',
+        items: [
+          {
+            icon: 'screen',
+            title: 'Recommended display',
+            text: 'Best experienced on a larger screen. If you are on a phone, consider switching to a computer or tablet.',
+          },
+          {
+            icon: 'story',
+            title: 'Reading & progress',
+            text: 'Meant to be read in one sitting, though your progress is saved between conversations if you close the tab.',
+          },
+          {
+            icon: 'sound',
+            title: 'Sound & ambient music',
+            text: 'Includes music and effects. Turn on audio or use headphones; you can adjust it in the bottom-left corner.',
+          },
+        ],
+      },
     },
   },
   inv: {
@@ -159,6 +203,7 @@ export const DEFAULT_LANG = 'inv';
 export const STORAGE_KEY = 'the-difference';
 export const WINDOW_KEY = 'the-difference-window';
 export const PACE_KEY = 'the-difference-pace';
+export const NOTICE_KEY = 'the-difference-notice';
 
 // User-facing reading speeds (capped at 1.5x)
 export const USER_SPEEDS = [1, 1.5];

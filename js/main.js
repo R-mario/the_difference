@@ -11,10 +11,14 @@ import {
   openChat,
 } from './chats.js';
 import {
+  NOTICE_KEY,
   STORAGE_KEY,
   USER_SPEEDS,
 } from './config.js';
-import { dom } from './dom.js';
+import {
+  dom,
+  reducedMotion,
+} from './dom.js';
 import { initDossier } from './dossier.js';
 import {
   initFinale,
@@ -206,18 +210,169 @@ initFullscreenControl();
 
 // Shortcut: open the page with ?reset to wipe saved progress and start over
 if (new URLSearchParams(location.search).has('reset')) {
-  try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(NOTICE_KEY);
+  } catch (e) { /* storage unavailable */ }
   history.replaceState(null, '', location.pathname + location.hash);
+}
+
+const NOTICE_ICONS = {
+  screen: [
+    ['rect', { x: '2', y: '3', width: '20', height: '14', rx: '2' }],
+    ['path', { d: 'M8 21h8M12 17v4' }],
+  ],
+  story: [
+    ['path', { d: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20' }],
+    ['path', { d: 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' }],
+  ],
+  sound: [
+    ['path', { d: 'M3 18v-6a9 9 0 0 1 18 0v6' }],
+    ['path', { d: 'M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z' }],
+  ],
+};
+
+function createNoticeIcon(kind) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const [tag, attrs] of NOTICE_ICONS[kind] || []) {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.appendChild(el);
+  }
+  return svg;
+}
+
+function isNoticeSeen() {
+  try {
+    return localStorage.getItem(NOTICE_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function markNoticeSeen() {
+  try {
+    localStorage.setItem(NOTICE_KEY, '1');
+  } catch (e) { /* storage unavailable */ }
+}
+
+function showEntryNotice(onDismiss) {
+  const overlay = dom.entryNotice;
+  const spec = ui().notice;
+  if (!overlay || !spec) {
+    onDismiss();
+    return;
+  }
+
+  dom.noticeEyebrow.textContent = spec.eyebrow;
+  dom.noticeTitle.textContent = spec.title;
+  dom.noticeContinue.textContent = spec.continue;
+
+  dom.noticeList.replaceChildren();
+  for (const item of spec.items) {
+    const li = document.createElement('li');
+    li.className = 'notice-item';
+
+    const badge = document.createElement('span');
+    badge.className = 'notice-icon';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.appendChild(createNoticeIcon(item.icon));
+
+    const body = document.createElement('div');
+    body.className = 'notice-item-body';
+
+    const heading = document.createElement('h3');
+    heading.className = 'notice-item-title';
+    heading.textContent = item.title;
+
+    const text = document.createElement('p');
+    text.className = 'notice-item-text';
+    if (item.linkHref) {
+      const link = document.createElement('a');
+      link.className = 'notice-link';
+      link.href = item.linkHref;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const em = document.createElement('em');
+      em.textContent = item.linkText;
+      link.appendChild(em);
+      text.append(item.before || '', link, item.after || '');
+    } else {
+      text.textContent = item.text;
+    }
+
+    body.append(heading, text);
+    li.append(badge, body);
+    dom.noticeList.appendChild(li);
+  }
+
+  overlay.hidden = false;
+  overlay.classList.remove('leaving');
+
+  let dismissed = false;
+  const finish = () => {
+    if (dismissed) return;
+    dismissed = true;
+    markNoticeSeen();
+    document.removeEventListener('keydown', onKeyDown, true);
+    if (reducedMotion()) {
+      overlay.hidden = true;
+      onDismiss();
+      return;
+    }
+    overlay.classList.add('leaving');
+    window.setTimeout(() => {
+      overlay.hidden = true;
+      overlay.classList.remove('leaving');
+      onDismiss();
+    }, 220);
+  };
+
+  const onKeyDown = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      finish();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusables = Array.from(overlay.querySelectorAll('a[href], button:not([disabled])'));
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  dom.noticeContinue.addEventListener('click', finish, { once: true });
+  document.addEventListener('keydown', onKeyDown, true);
+  requestAnimationFrame(() => dom.noticeContinue.focus());
 }
 
 const admin = initAdmin();
 loadState();
 applyVersion();
 
-if (!state.loggedIn) {
-  renderLogin();
+function bootApp() {
+  if (!state.loggedIn) {
+    renderLogin();
+  } else {
+    document.body.classList.add('logged-in');
+    dom.log.replaceChildren();
+    startSession().then(() => admin.afterStart());
+  }
+}
+
+if (isNoticeSeen()) {
+  bootApp();
 } else {
-  document.body.classList.add('logged-in');
-  dom.log.replaceChildren();
-  startSession().then(() => admin.afterStart());
+  showEntryNotice(bootApp);
 }

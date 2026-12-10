@@ -217,6 +217,24 @@
     </div>
   </template>
 
+  <!-- Pre-story notice (out of universe, game-style startup screen) -->
+  <div id="entry-notice" class="entry-notice" role="dialog" aria-modal="true" aria-labelledby="notice-title" hidden>
+    <div class="notice-card">
+      <span class="notice-corner notice-corner-tl" aria-hidden="true"></span>
+      <span class="notice-corner notice-corner-tr" aria-hidden="true"></span>
+      <span class="notice-corner notice-corner-bl" aria-hidden="true"></span>
+      <span class="notice-corner notice-corner-br" aria-hidden="true"></span>
+      <header class="notice-head">
+        <p id="notice-eyebrow" class="notice-eyebrow"></p>
+        <h2 id="notice-title" class="notice-title"></h2>
+      </header>
+      <ul id="notice-list" class="notice-list"></ul>
+      <footer class="notice-foot">
+        <button type="button" id="notice-continue" class="notice-continue"></button>
+      </footer>
+    </div>
+  </div>
+
   <script src="audio.js"></script>
   <script src="mapa.js"></script>
   <script type="module" src="js/main.js"></script>

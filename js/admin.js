@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import {
+  NOTICE_KEY,
   STORAGE_KEY,
   WINDOW_KEY,
 } from './config.js';
@@ -282,6 +283,7 @@ export function initAdmin() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(WINDOW_KEY);
+      localStorage.removeItem(NOTICE_KEY);
     } catch (e) { /* storage unavailable */ }
     reloadClean();
   }

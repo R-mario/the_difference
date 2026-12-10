@@ -40,6 +40,11 @@ export const dom = {
   speedToggle: document.getElementById('speed-toggle'),
   pauseToggle: document.getElementById('pause-toggle'),
   fullscreenToggle: document.getElementById('fullscreen-toggle'),
+  entryNotice: document.getElementById('entry-notice'),
+  noticeEyebrow: document.getElementById('notice-eyebrow'),
+  noticeTitle: document.getElementById('notice-title'),
+  noticeList: document.getElementById('notice-list'),
+  noticeContinue: document.getElementById('notice-continue'),
 };
 
 export const phoneQuery = window.matchMedia('(max-width: 840px)');
