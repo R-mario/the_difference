@@ -1573,10 +1573,10 @@
     {
       "on": "chat:9:end",
       "messages": [
-        { "sender": "agent", "message": "Hay gente qNO erEs un modElo de", "erase": true, "keep": "Hay gente q" },
-        { "sender": "agent", "message": "Hay gente que está convencida de que es una IA. Este parece que sabe lo que hace.", "delay": 8000 },
-        { "sender": "partner", "message": "Eres un", "vanishAfter": 2000, "light": {"color": "red", "ms": 1000} },
-        { "sender": "partner", "message": "El mensaje contiene información muy específica, ¿quieres que intentemos contactar a través del correo?", "delay": 2500 },
+        { "sender": "agent", "message": "Hay gente qNO erEs un modElo de", "erase": true, "delay": 300, "keep": "Hay gente q" },
+        { "sender": "agent", "message": "Hay gente que está convencida de que es una IA. Este parece que sabe lo que hace.", "delay": 1500 },
+        { "sender": "partner", "message": "Eres un", "vanishAfter": 2000, "light": {"color": "red", "ms": 1000}, "delay": 1200 },
+        { "sender": "partner", "message": "El mensaje contiene información muy específica, ¿quieres que intentemos contactar a través del correo?", "delay": 1500 },
         { "sender": "agent", "message": "¿Qué correo?", "light": {"color": "red", "ms": 1000} }
       ]
     },

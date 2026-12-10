@@ -601,10 +601,10 @@ z: no soy una puta máquina y nadie me ha dado instrucciones de NADA [escribiend
 admin: utilitarian_mind ha sido eliminado  [espera 0.6s]
 
 === CANAL · fin chat utilitarian_mind ===
-agente: Hay gente q$NO erEs un modElo de [borrar]
-agente: Hay gente que está convencida de que es una IA. Este parece que sabe lo que hace. [espera 8s]
-compañera: Eres un[borrar_otros 2s] [luz rojo 1s]
-compañera: El mensaje contiene información muy específica, ¿quieres que intentemos contactar a través del correo? [espera 2.5s]
+agente: Hay gente q$NO erEs un modElo de [borrar] [espera 0.3s]
+agente: Hay gente que está convencida de que es una IA. Este parece que sabe lo que hace. [espera 1.5s]
+compañera: Eres un[borrar_otros 2s] [luz rojo 1s] [espera 1.2s]
+compañera: El mensaje contiene información muy específica, ¿quieres que intentemos contactar a través del correo? [espera 1.5s]
 agente: ¿Qué correo? [luz rojo 1s]
 === fin canal ===
 
