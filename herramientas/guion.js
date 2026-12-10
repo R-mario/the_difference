@@ -129,6 +129,7 @@ function aGuion(d) {
   const ref = i => (Number.isInteger(i) ? nombreChat(i) : String(i));
 
   const unDisparador = t => {
+    if (t.startsWith('!')) return `sin ${unDisparador(t.slice(1))}`;
     let m;
     if (t === 'start') return 'al empezar';
     if ((m = /^chat:(\d+):(start|end)$/.exec(t))) return `${m[2] === 'start' ? 'inicio' : 'fin'} chat ${nombreChat(+m[1])}`;
@@ -393,6 +394,18 @@ function aJson(texto) {
   const leeAtomoDisparador = (p, n) => {
     p = p.trim();
     let m;
+    if ((m = /^sin\s+(.+)$/i.exec(p))) {
+      const inner = leeAtomoDisparador(m[1], n);
+      if (typeof inner === 'string') return `!${inner}`;
+      if (inner && typeof inner === 'object') {
+        const last = pendientes[pendientes.length - 1];
+        if (last && last.obj === inner) {
+          const prev = last.molde;
+          last.molde = i => `!${prev(i)}`;
+        }
+        return inner;
+      }
+    }
     if (/^al empezar$/i.test(p)) return 'start';
     if ((m = /^(inicio|fin) chat (.+)$/i.exec(p))) {
       const r = { on: null };
@@ -618,6 +631,7 @@ function aJson(texto) {
       return { any: on.any.map(canonOn) };
     }
     if (Array.isArray(on)) return on.map(canonOn);
+    if (typeof on === 'string' && on.startsWith('!')) return `!${canonOn(on.slice(1))}`;
     return typeof on === 'string' && on.startsWith('evidence:') ? `evidence:${canonica(on.slice(9))}` : on;
   };
   for (const t of d.team) t.on = canonOn(t.on);
@@ -642,7 +656,8 @@ function aJson(texto) {
     }
     return [].concat(on);
   };
-  for (const t of d.team) for (const on of listaOn(t.on)) {
+  for (const t of d.team) for (const rawOn of listaOn(t.on)) {
+    const on = rawOn.startsWith('!') ? rawOn.slice(1) : rawOn;
     const c = /^cue:(.+)$/.exec(on);
     if (c && !cuesUsadas.has(c[1])) avisos.push(`el canal espera la señal «${c[1]}», pero ningún mensaje la lanza`);
     const e = /^evidence:(.+)$/.exec(on);

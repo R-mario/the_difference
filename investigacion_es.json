@@ -1414,7 +1414,12 @@
     {
       "on": "archive:1",
       "messages": [
-        { "sender": "agent", "message": "Parece que todas están… borradas.", "delay": 100 },
+        { "sender": "agent", "message": "Parece que todas están… borradas.", "delay": 100 }
+      ]
+    },
+    {
+      "on": ["archive:1", "!archive:4F21"],
+      "messages": [
         { "sender": "agent", "message": "¿Podemos recuperar la información de alguna de ellas?", "delay": 400 },
         { "sender": "partner", "message": "Voy a buscar, ahora te digo algo." }
       ]

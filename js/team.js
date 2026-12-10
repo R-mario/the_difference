@@ -175,7 +175,9 @@ function triggerMatches(spec, on, events) {
     : [spec];
   return branches.some(branch => {
     const needs = [].concat(branch);
-    return needs.includes(on) && needs.every(event => events.includes(event));
+    return needs.includes(on) && needs.every(event =>
+      event.startsWith('!') ? !events.includes(event.slice(1)) : events.includes(event)
+    );
   });
 }
 
@@ -183,11 +185,12 @@ export function fireTrigger(on, time, instant, lead = TEAM_LEAD) {
   if (!isAgent()) return;
   const p = langProgress();
   if (!p.events.includes(on)) p.events.push(on);
+  let matched = 0;
   state.story.team.forEach((sequence, id) => {
     if (p.fired.some(f => f.id === id)) return;
     if (!triggerMatches(sequence.on, on, p.events)) return;
     p.fired.push({ id, time });
-    team.queue.push({ id, time, lead });
+    team.queue.push({ id, time, lead: matched++ ? 0 : lead });
   });
   saveState();
   if (team.queue.length) cancelAutoMinimize();

@@ -407,12 +407,16 @@ export function openArchived(index) {
 export function archiveOpened(index) {
   if (!isAgent()) return;
   const p = langProgress();
-  if (!p.archives.includes(index)) {
+  const userEvent = `archive:${state.story.archived[index].user}`;
+  const isNew = !p.archives.includes(index);
+  if (isNew) {
     p.archives.push(index);
     saveState();
-    fireTrigger(`archive:${p.archives.length}`, teamClock(), false);
   }
-  fireTrigger(`archive:${state.story.archived[index].user}`, teamClock(), false);
+  // Record the room event first so count-based triggers can check for it (e.g. !archive:4F21)
+  if (!p.events.includes(userEvent)) p.events.push(userEvent);
+  if (isNew) fireTrigger(`archive:${p.archives.length}`, teamClock(), false);
+  fireTrigger(userEvent, teamClock(), false);
 }
 
 function showCorrupt(entry) {

@@ -75,6 +75,7 @@ Cada bloque suena una vez, cuando pasa su disparador. Puedes ponerlo en cualquie
 - `señal NOMBRE`: un mensaje con `[señal NOMBRE]`
 - `archivos abiertos N`, `archivo USUARIO`: al abrir N archivados distintos, o uno concreto (`entrar a N chat de sala archivada` es lo mismo que `archivos abiertos N`)
 - Varios unidos con `+`: suena cuando han pasado todos.
+- `sin X` dentro de un `+`: solo suena si todavía no ha pasado `X` (p. ej. `archivos abiertos 1 + sin archivo 4F21`).
 - Varios unidos con `o`: suena en cuanto pasa cualquiera de ellos.
 
 ### Final (`## FINAL` dentro del último chat)
