@@ -74,6 +74,8 @@ const fw = {
   unread: { team: 0, dossier: 0 },
 };
 
+const idleWaiters = [];
+
 let onOpenChat = () => {};
 let onMaybeStartFinale = () => {};
 
@@ -228,12 +230,27 @@ function scheduleAutoMinimize() {
   }, delay);
 }
 
+// Runs fn once the channel has nothing left to play or type
+export function whenTeamIdle(fn) {
+  if (teamIdle()) fn();
+  else idleWaiters.push(fn);
+}
+
+function teamIdle() {
+  return !team.current && !team.queue.length && !team.draft;
+}
+
+function notifyIdle() {
+  if (teamIdle()) idleWaiters.splice(0).forEach(fn => fn());
+}
+
 function playNextTeam() {
   cancelAutoMinimize();
   const item = team.queue.shift();
   if (!item) {
     team.current = null;
     scheduleAutoMinimize();
+    notifyIdle();
     return;
   }
   team.current = { messages: state.story.team[item.id].messages, times: teamTimes(item), shown: 0 };
@@ -379,6 +396,7 @@ export function flushTeam() {
     });
   });
   team.current = null;
+  notifyIdle();
 }
 
 export function appendTeamMessage(m, time, mode) {

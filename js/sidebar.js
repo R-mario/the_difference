@@ -12,6 +12,7 @@ import {
   plainText,
 } from './dom.js';
 import {
+  archivedEntry,
   chatLines,
   isVanished,
   chatTimes,
@@ -56,7 +57,8 @@ export function initSidebar({ openChat, openArchived }) {
     const button = event.target.closest('.chat-link');
     if (!button) return;
     setDrawer(false);
-    if (button.dataset.archived !== undefined) onOpenArchived(Number(button.dataset.archived));
+    if (button.dataset.closed !== undefined) onOpenArchived(`chat:${button.dataset.closed}`);
+    else if (button.dataset.archived !== undefined) onOpenArchived(Number(button.dataset.archived));
     else onOpenChat(Number(button.dataset.chat));
   });
 
@@ -171,6 +173,13 @@ export function buildSidebar() {
       note.textContent = ui().archivedNote;
       view.appendChild(note);
     }
+    // A chat that vanished ([desaparece]) is archived, emptied, once it ends; newest first
+    for (let i = state.story.chats.length - 1; i >= 1; i--) {
+      if (!state.story.chats[i].vanishes) continue;
+      const button = sidebarButton(state.story.chats[i].user, { closed: i });
+      button.classList.add('archived', 'locked');
+      view.appendChild(button);
+    }
     state.story.archived.forEach((entry, i) => {
       const button = sidebarButton(entry.user, { archived: i });
       button.classList.add('archived');
@@ -231,11 +240,13 @@ export function updateSidebar() {
   const session = state.loggedIn && !state.introPending && !finale && state.story !== null;
   const { unlocked, read } = langProgress();
   dom.chatList.querySelectorAll('.chat-link').forEach(button => {
-    const archived = button.dataset.archived !== undefined;
-    const index = Number(archived ? button.dataset.archived : button.dataset.chat);
+    const closed = button.dataset.closed !== undefined;
+    const archived = closed || button.dataset.archived !== undefined;
+    const index = Number(closed ? button.dataset.closed : archived ? button.dataset.archived : button.dataset.chat);
     const gone = !archived && state.story.chats[index].vanishes && read.includes(index);
-    const visible = session && !gone && (archived || index <= unlocked);
-    const active = archived ? index === state.activeArchived : index === state.activeChat;
+    const visible = session && !gone && (closed ? read.includes(index) : archived || index <= unlocked);
+    const active = closed ? state.activeArchived === `chat:${index}`
+      : archived ? index === state.activeArchived : index === state.activeChat;
     const run = !archived ? state.runs.get(index) : null;
     const unread = run ? run.unread : 0;
     const hasUnread = unread > 0;
@@ -269,18 +280,22 @@ function updateArchive(session, anyNew) {
     if (main) main.hidden = false;
     return;
   }
-  const total = state.story.archived.length;
-  const seen = langProgress().archives;
+  // Chats archived on ending count as rooms she has already seen
+  const { archives, read } = langProgress();
+  const closed = read.filter(i => state.story.chats[i] && state.story.chats[i].vanishes).length;
+  const total = state.story.archived.length + closed;
+  const seen = archives.length + closed;
   const folder = main.querySelector('.archive-folder');
   setVisible(folder, session);
   folder.querySelector('.archive-count').textContent = String(total);
   folder.querySelector('.chat-preview').textContent = ui().archivedSeen
-    ? ui().archivedSeen(seen.length, total) : '';
+    ? ui().archivedSeen(seen, total) : '';
   folder.classList.toggle('active', state.activeArchived !== null);
   view.querySelector('.archive-head-count').textContent = ui().archivedCount ? ui().archivedCount(total) : '';
   view.querySelector('.archive-back-badge').hidden = !anyNew;
   view.querySelectorAll('.chat-link').forEach(button => {
-    button.classList.toggle('seen', seen.includes(Number(button.dataset.archived)));
+    button.classList.toggle('seen', button.dataset.closed !== undefined
+      || archives.includes(Number(button.dataset.archived)));
   });
   const showArchive = state.archiveView && session;
   const wasArchive = !view.hidden;
@@ -310,7 +325,11 @@ function updatePreview(button) {
   const time = button.querySelector('.chat-time');
   let line = null;
   let at = null;
-  if (button.dataset.archived !== undefined) {
+  if (button.dataset.closed !== undefined) {
+    line = { sender: 'admin', message: ui().locked };
+    const { at } = archivedEntry(`chat:${button.dataset.closed}`);
+    time.textContent = Number.isFinite(at) ? formatTime(at) : '';
+  } else if (button.dataset.archived !== undefined) {
     const entry = state.story.archived[Number(button.dataset.archived)];
     if (entry.corrupt) {
       line = { sender: 'admin', message: ui().archivedChat || ui().archived };
@@ -362,7 +381,7 @@ export function previewChat(index) {
 
 export function updateHeader(typing = dom.log.querySelector('.typing-indicator')) {
   let name = null;
-  if (state.activeArchived !== null && state.story) name = state.story.archived[state.activeArchived].user;
+  if (state.activeArchived !== null && state.story) name = archivedEntry(state.activeArchived).user;
   else if (state.activeChat !== null && state.story) name = state.story.chats[state.activeChat].user;
 
   dom.chatHeader.classList.toggle('idle', name === null);

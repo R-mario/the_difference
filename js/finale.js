@@ -40,6 +40,7 @@ import {
   showTeamChannel,
   showTeamTyping,
   teamClock,
+  whenTeamIdle,
 } from './team.js';
 import {
   cliCommandInstant,
@@ -63,6 +64,7 @@ import { onMessageShown } from './dossier.js';
 import {
   eraseText,
   getEffectiveSpeed,
+  getRunId,
   keptText,
   leadTime,
   messageWait,
@@ -102,7 +104,6 @@ export function maybeStartFinale() {
     const p = langProgress();
     p.intervened = true;
     saveState();
-    fireTrigger('action:intervenir', teamClock(), false, 0);
   }
   state.run.awaitingFinale = false;
   const steps = state.story.chats[state.run.chatIndex].finale;
@@ -114,6 +115,9 @@ export function maybeStartFinale() {
   } else if (typeof target === 'string') {
     from = Math.max(steps.findIndex(step => step.do === target), 0);
   }
+  // Jumping into the finale (admin) puts the channel where it would be by then;
+  // a block that already played is not played again
+  fireTrigger('action:intervenir', teamClock(), from > 0, 0);
   state.run.finale = { steps, shown: from };
   state.run.clock = state.run.times[state.run.messages.length - 1] || CLOCK_START;
   document.body.classList.add('intervening');
@@ -186,9 +190,11 @@ function prepareFinaleAt(steps, from) {
           line.append(createSpan('term-prompt', `${name}>`), ' ', createSpan('term-cmd', text));
         }
       }
-    } else if (step.sender && !step.erase) {
+    } else if (step.sender) {
       const time = advanceClock(step);
-      if (!Number.isFinite(step.vanishAfter)) appendMessage(step, time);
+      if (!step.erase && !Number.isFinite(step.vanishAfter)) appendMessage(step, time);
+      // its evidence and cue still reach the channel, as if it had been played
+      onMessageShown(step, time, null, true);
     }
   }
   if (lastMap && state.run.cli) {
@@ -212,7 +218,16 @@ function playFinaleStep() {
   };
   if (step.do) {
     const scene = SCENES[step.do];
-    schedule(() => (scene ? scene(step, next) : next()), step.delay || 0);
+    const play = () => schedule(() => (scene ? scene(step, next) : next()), step.delay || 0);
+    if (step.do !== 'terminal') {
+      play();
+      return;
+    }
+    // The agent finishes her talk with Rea before she starts typing in the terminal
+    const runId = getRunId();
+    whenTeamIdle(() => {
+      if (runId === getRunId()) play();
+    });
     return;
   }
   if (step.in === 'relay') {

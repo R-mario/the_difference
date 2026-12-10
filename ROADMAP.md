@@ -36,7 +36,7 @@ La idea: en lugar de entrar como usuario, entras como agente de policía infiltr
 
 - **Perspectiva del jugador.** Resuelto: eres una observadora con un motivo para estar ahí, no un usuario cualquiera.
 - **Observar sin intervenir.** La barra de escritura está bloqueada para no comprometer la investigación.
-- **Chats archivados e inaccesibles.** Hay quince salas archivadas con los datos borrados, salvo la de user0, dañada, de la que se leen dos líneas.
+- **Chats archivados e inaccesibles.** Hay doce salas archivadas con los datos borrados, salvo la de user0, dañada, de la que se leen dos líneas. La de utilitarian_mind se archiva al terminar (y pasan a ser trece).
 - **Registrar los datos personales de z.** Cada dato queda como evidencia en un expediente.
 - **Conversación paralela con el equipo.** Un canal seguro en una ventana flotante, donde la compañera verifica los datos: cuántas personas se llaman así, si el teléfono da señal, si en esa localización vivía alguien llamado Andrew.
 - **Orden de intervenir y final alternativo.** La agente entra en la conversación como «Admin» y sus mensajes se escriben solos.

@@ -260,9 +260,11 @@ function aGuion(d) {
   L('');
 
   chats.forEach((c, i) => {
-    const extra = Object.keys(c).filter(k => !['user', 'messages', 'finale', 'vanishes'].includes(k));
+    const extra = Object.keys(c).filter(k => !['user', 'messages', 'finale', 'vanishes', 'autoNext'].includes(k));
     if (extra.length) throw new Error(`Chat ${i} con campos desconocidos: ${extra.join(', ')}`);
-    L(`# CHAT ${c.user == null ? '(sin usuario)' : c.user}${c.vanishes ? '  [desaparece]' : ''}`);
+    const ops = [c.vanishes ? '[desaparece]' : '', Number.isFinite(c.autoNext) ? `[sigue ${segundos(c.autoNext)}]` : '']
+      .filter(Boolean).join(' ');
+    L(`# CHAT ${c.user == null ? '(sin usuario)' : c.user}${ops ? '  ' + ops : ''}`);
     anclados(`${i}:start`);
     c.messages.forEach((m, j) => { L(linea(m)); anclados(`${i}:${j}`); });
     anclados(`${i}:end`);
@@ -462,7 +464,9 @@ function aJson(texto) {
         const { texto: u, opciones } = leeOpciones(m[1].trim(), n);
         chat = { user: !u || /^\(sin usuario\)$/i.test(u) ? null : u, messages: [] };
         for (const op of opciones) {
+          let s;
           if (/^desaparece$/i.test(op)) chat.vanishes = true;
+          else if ((s = /^sigue\s+(.+)$/i.exec(op)) && aMs(s[1]) !== null) chat.autoNext = aMs(s[1]);
           else err(n, `opción desconocida en el chat: [${op}]`);
         }
         d.chats.push(chat);

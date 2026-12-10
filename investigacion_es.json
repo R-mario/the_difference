@@ -833,7 +833,7 @@
           "message": "ERES And",
           "typing": [
             [
-              1000,
+              5000,
               5000
             ],
             [
@@ -876,7 +876,8 @@
         },
         { "sender": "admin", "message": "utilitarian_mind ha sido eliminado", "delay": 600 }
       ],
-      "vanishes": true
+      "vanishes": true,
+      "autoNext": 13000
     },
     {
       "user": "i",
@@ -1357,7 +1358,7 @@
         { "do": "map", "phase": "mind" },
         { "sender": "agent", "message": "…" },
         { "sender": "i", "message": "Y, Morant, permíteme terminar.", "delay": 12000 },
-        { "sender": "i", "message": "Yo me pregunto cómo sería lo que esa mente, liberada de las ataduras de las sensaciones, percibe y siente." },
+        { "sender": "i", "message": "Yo me pregunto cómo esa mente, liberada de las ataduras de las sensaciones, siente la realidad." },
         { "sender": "i", "message": "Una criatura que es feliz pero que no ríe o que está triste pero no llora." },
         { "sender": "i", "message": "¿Qué dimensionalidad tendría su alegría o su dolor?" },
         { "do": "map", "phase": "dimension" },

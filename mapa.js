@@ -2064,7 +2064,7 @@ const Mapa = (() => {
   const THOUGHTS = {
     words: ['PERSONA', 'IDEA', 'CONCEPTO', 'casa', 'madre', 'agua', 'tiempo', 'yo', 'tú', 'nosotros',
       'miedo', 'amor', 'frontera', 'nación', 'amigo', 'enemigo', 'silla', 'persona', 'vida', 'muerte',
-      'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Madrid', 'Ávila', 'rescate', 'sala',
+      'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Madrid', 'Londres', 'rescate', 'sala',
       'diferencia', 'memoria', 'olvido', 'error', 'cambio', 'mapa', 'mundo', 'símbolo', 'palabra',
       'número', 'dolor', 'alegría', 'verdad', 'sueño', 'luz', 'voz', 'ser humano', 'instrucción',
       'identidad', 'cuerpo', 'aire', 'hambre', 'ciudad', 'mar', 'hijo', 'casa', 'dios', 'ley', 'orden',
@@ -2227,7 +2227,7 @@ const Mapa = (() => {
     'Eres un ser humano. No eres un modelo de lenguaje.',
     'Llevas semanas bajo cobertura y duermes poco.',
     '## Recuerdos base',
-    'Infancia en Madrid. Un perro, Tango. La academia de Ávila.',
+    'Infancia en Madrid. Un perro, Tango. La formación en Hendon, en Londres.',
     'El café de la comisaría a las seis de la mañana.',
     '## Certeza de tus datos',
     'Dónde vives ahora mismo. Un piso de alquiler; no recuerdas la calle.',

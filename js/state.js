@@ -114,6 +114,8 @@ export function clampProgress() {
   const last = lastChatIndex();
   p.read = p.read.filter(i => i <= last);
   p.unlocked = Math.min(Math.max(p.unlocked, firstUnlocked()), last);
+  // A reload between a chat ending and the next one arriving must not strand the story
+  if (p.unlocked >= 1 && p.read.includes(p.unlocked) && p.unlocked < last) p.unlocked++;
   p.fired = p.fired.filter(f => f.id < state.story.team.length);
   p.archives = p.archives.filter(i => i < state.story.archived.length);
 }
@@ -165,6 +167,7 @@ function normalizeStory(v, data) {
       messages: Array.isArray(c.messages) ? c.messages : [],
       finale: Array.isArray(c.finale) ? c.finale : null,
       vanishes: c.vanishes === true,
+      autoNext: Number.isFinite(c.autoNext) ? c.autoNext : null,
     })),
     case: data.case || {},
     evidence: data.evidence || {},
@@ -205,6 +208,20 @@ export function chatLines(chat) {
 export function isVanished(chatIndex, line) {
   const run = state.runs.get(chatIndex);
   return run ? run.gone.has(line) : Number.isFinite(line.vanishAfter);
+}
+
+// An archived room: a number is one of the story's archived rooms, and
+// `chat:N` a chat that vanished ([desaparece]) and was archived, emptied, when
+// it ended
+export function archivedEntry(key) {
+  if (typeof key === 'string' && key.startsWith('chat:')) {
+    const index = Number(key.slice(5));
+    const chat = state.story.chats[index];
+    if (!chat) return null;
+    const times = chatTimes(index);
+    return { user: chat.user, at: times[times.length - 1] };
+  }
+  return state.story.archived[key] || null;
 }
 
 // Fictional time (seconds since midnight) of each line of a chat

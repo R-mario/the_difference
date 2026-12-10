@@ -13,6 +13,7 @@ import {
 import {
   createSpan,
   dom,
+  formatTime,
   parseClock,
   plainText,
   withoutLive,
@@ -43,6 +44,7 @@ import {
   updateSidebar,
 } from './sidebar.js';
 import {
+  archivedEntry,
   chatLines,
   chatTimes,
   isAgent,
@@ -58,6 +60,7 @@ import {
   fireTrigger,
   flushTeam,
   teamClock,
+  whenTeamIdle,
 } from './team.js';
 import { resetScreen } from './terminal.js';
 import {
@@ -331,8 +334,24 @@ export function finishRun(skipped, run = state.run) {
 
   if (run.chatIndex === lastChatIndex()) return;
   const next = run.chatIndex + 1;
+  const { autoNext } = state.story.chats[run.chatIndex];
+  if (Number.isFinite(autoNext)) {
+    // [sigue 13s]: the host moves the agent into the next chat by itself, once
+    // she has finished what she was telling Rea, so the channel follows the move
+    later(() => whenTeamIdle(() => enterNext(next)), autoNext);
+    return;
+  }
   if (skipped) unlock(next);
   else scheduleForRun(run, () => unlock(next), NEXT_CHAT_MIN + Math.random() * (NEXT_CHAT_MAX - NEXT_CHAT_MIN));
+}
+
+function enterNext(index) {
+  if (!state.loggedIn || !state.story || !state.story.chats[index]) return;
+  if (state.runs.has(index) || isRead(index)) return; // she is there already
+  unlock(index);
+  hideToast();
+  setDrawer(false);
+  openChat(index);
 }
 
 // Jump from a dossier record straight to the message where that evidence appeared
@@ -364,7 +383,7 @@ export function jumpToEvidence(key) {
 
 export function openArchived(index) {
   if (state.activeArchived === index) return;
-  const entry = state.story.archived[index];
+  const entry = archivedEntry(index);
   if (!entry) return;
   leaveCurrentView();
   state.activeArchived = index;
@@ -382,7 +401,7 @@ export function openArchived(index) {
   } else {
     showLocked(entry);
   }
-  archiveOpened(index);
+  if (Number.isInteger(index)) archiveOpened(index);
 }
 
 export function archiveOpened(index) {
@@ -427,7 +446,8 @@ function showLocked(entry) {
   const title = document.createElement('h2');
   title.className = 'locked-title';
   title.textContent = ui().locked;
-  const meta = createSpan('locked-meta', [entry.user, entry.date].filter(Boolean).join(' · '));
+  const date = entry.date || (Number.isFinite(entry.at) ? formatTime(entry.at) : '');
+  const meta = createSpan('locked-meta', [entry.user, date].filter(Boolean).join(' · '));
   const text = document.createElement('p');
   text.className = 'locked-text';
   text.textContent = entry.note || ui().lockedText;

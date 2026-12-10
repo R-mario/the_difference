@@ -49,7 +49,12 @@ En el Doc, el formato visual (negritas, colores, tamaños) se pierde al exportar
 
 Sin `[escribiendo]`, el «está escribiendo» aparece al 30 % de la espera del mensaje y dura hasta que llega (si la espera es menor de 0,5 s, no aparece). La espera es la de `[espera]` o, sin ella, unos (1,5 + palabras) / 1,5 s con un ±10 % al azar: con `[espera 5s]`, 1,5 s sin nada y 3,5 s escribiendo.
 
-Un chat puede llevar opciones tras el nombre: `# CHAT usuario  [desaparece]` lo quita de la barra lateral en cuanto termina su conversación (la sala sigue abierta hasta que sales de ella).
+Un chat puede llevar opciones tras el nombre:
+
+- `[desaparece]` lo quita de la barra lateral en cuanto termina su conversación (la sala sigue abierta hasta que sales de ella) y lo pasa a los archivados, con los datos borrados y sin acceso.
+- `[sigue 13s]` mete a la agente sola en el siguiente chat 13 s después de que termine este. Si para entonces sigue hablando con la compañera en el canal, espera a que acabe, para que lo siguiente que diga ya sea en el chat nuevo.
+
+Por ejemplo: `# CHAT utilitarian_mind [desaparece] [sigue 13s]`.
 
 Los chats se nombran por usuario. Si dos chats tuvieran el mismo usuario, usa `#número` (empezando por 0).
 
