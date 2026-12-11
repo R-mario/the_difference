@@ -631,6 +631,13 @@ body:not(.logged-in) #chat-messages {
   opacity: 0.7;
 }
 
+.chat-link.archived:not(.locked) .chat-mark {
+  width: 12px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14'%3E%3Crect x='1' y='6' width='10' height='7.5' rx='1.5' fill='%237b95ae'/%3E%3Cpath d='M3.2 6V3.8a2.8 2.8 0 0 1 5.3-1.2' fill='none' stroke='%237b95ae' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.7;
+}
+
 /* nothing open yet: a quiet hint in the middle of the pane */
 body.logged-in .chat-header.idle ~ #chat-messages:empty {
   display: grid;
@@ -892,6 +899,24 @@ body.mode-agent.logged-in .chat-header.idle ~ #chat-messages:empty::before {
   background: transparent;
   color: var(--text-dim);
   transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+@media (max-width: 1180px) and (min-width: 841px) {
+  .sidebar-foot-row,
+  .sound-controls,
+  .pace-controls {
+    gap: 4px;
+  }
+
+  .sound-toggle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pace-speed {
+    min-width: 38px;
+    padding: 0 6px;
+  }
 }
 
 .sound-toggle:hover {
@@ -3164,7 +3189,7 @@ body.isolated #team-window {
 }
 
 .term-rule {
-  color: #5d6368;
+  color: #7e858c;
 }
 
 .term-end {
@@ -3178,7 +3203,7 @@ body.isolated #team-window {
   flex: none;
   padding: 8px var(--gutter) max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid #1d2023;
-  color: #6c7177;
+  color: #7e858c;
   font-size: 12px;
 }
 
@@ -3322,6 +3347,7 @@ body.isolated #team-window {
 /* only on the way in: when the map goes, the strip snaps back at once
    (the screen is empty by then) */
 .terminal.mapping .term-log {
+  height: min(42vh, 360px);
   height: min(42dvh, 360px);
   padding-bottom: 28px;
   transition: height 1.6s cubic-bezier(0.65, 0, 0.35, 1),
@@ -4112,7 +4138,7 @@ body:not(.admin-on) .skip-button {
 .entry-notice {
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4333,7 +4359,11 @@ body:not(.admin-on) .skip-button {
 
 @media (prefers-reduced-motion: reduce) {
   .entry-notice,
-  .notice-continue {
+  .notice-continue,
+  .chat-toast.in,
+  .terminal.cli .term-line.cli-corrupt,
+  .ending-corrupt,
+  .invite {
     animation: none;
     transition: none;
   }

@@ -83,6 +83,7 @@
   let mood = 'calm';
   let light = 'green';
   let music = null;       // the running music instance (see startMusic)
+  let collapseCleanup = null;
   let lastFx = {};        // effect name -> ctx time it last played
 
   // ---- preferences --------------------------------------------------------
@@ -129,8 +130,12 @@
   // Move a parameter smoothly from wherever it is now
   function glide(param, value, timeConstant) {
     const t = ctx.currentTime;
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(param.value, t);
+    if (typeof param.cancelAndHoldAtTime === 'function') {
+      param.cancelAndHoldAtTime(t);
+    } else {
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(param.value, t);
+    }
     param.setTargetAtTime(value, t, timeConstant);
   }
 
@@ -254,7 +259,15 @@
   }
 
   const WAKE_EVENTS = ['pointerdown', 'keydown', 'touchstart'];
-  let wakeBound = true;
+  let wakeBound = false;
+
+  function bindWake() {
+    if (wakeBound) return;
+    wakeBound = true;
+    WAKE_EVENTS.forEach(type => {
+      document.addEventListener(type, wake, { capture: true, passive: true });
+    });
+  }
 
   function unbindWake() {
     if (!wakeBound) return;
@@ -264,7 +277,7 @@
     });
   }
 
-  // First gesture: wake the context and start the music
+  // First gesture (or after iOS interruption): wake the context and start the music
   function wake() {
     if (ctx && ctx.state === 'running') {
       unbindWake();
@@ -272,23 +285,32 @@
       return;
     }
     if (!ensureContext()) return;
+    if (!ctx._stateBound) {
+      ctx._stateBound = true;
+      ctx.addEventListener('statechange', () => {
+        if (ctx && ctx.state !== 'running' && !document.hidden) bindWake();
+      });
+    }
     const go = () => {
       unbindWake();
-      if (prefs.music && !document.hidden) startMusic();
+      if (prefs.music && !music && !document.hidden) startMusic();
     };
     if (ctx.state === 'running') go();
     else ctx.resume().then(go, () => { /* still blocked: next gesture */ });
   }
 
-  WAKE_EVENTS.forEach(type => {
-    document.addEventListener(type, wake, { capture: true, passive: true });
-  });
+  bindWake();
 
   // A hidden tab goes silent (and the music generators skip their turns)
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend().catch(() => {});
-    else ctx.resume().catch(() => {});
+    if (document.hidden) {
+      ctx.suspend().catch(() => {});
+    } else {
+      ctx.resume().then(() => {
+        if (prefs.music && !music) startMusic();
+      }, () => { bindWake(); });
+    }
   });
 
   // ---- music --------------------------------------------------------------
@@ -306,7 +328,7 @@
     // the instance's own level, which the mood moves; fades in slowly
     inst.level = keep(gainNode(0, musicBus));
     inst.level.gain.setValueAtTime(0, t);
-    inst.level.gain.linearRampToValueAtTime(m.level, t + 8);
+    inst.level.gain.setTargetAtTime(m.level, t, 2.5);
     inst.wet = keep(reverb(0.9, inst.level));
 
     // drone: detuned saws through a slowly breathing lowpass
@@ -520,7 +542,11 @@
   }
 
   function lightFor() {
-    if (mood === 'end') return 'green';
+    const body = document.body;
+    if (mood === 'end' || mood === 'cli' ||
+        body.classList.contains('cli-session') || body.classList.contains('isolated')) {
+      return 'green';
+    }
     const el = document.getElementById('team-window');
     if (!el || el.hidden) return 'green';
     const color = el.dataset.light;
@@ -533,6 +559,7 @@
     if (body.querySelector(':scope > .closing-screen')) return 'end';
     const term = document.getElementById('terminal');
     if (term && term.classList.contains('cli') && !term.hidden) return 'cli';
+    if (body.classList.contains('term-open') || body.classList.contains('relay')) return 'climax';
     if (body.classList.contains('screen-dark') || body.classList.contains('blackout')) return 'end';
     if (body.classList.contains('intervening')) return 'climax';
     if (body.classList.contains('finale')) return 'tense';
@@ -597,6 +624,7 @@
   function noiseBurst(t, { freq = 2500, q = 2, gain = 0.04, decay = 0.03 } = {}) {
     const source = ctx.createBufferSource();
     source.buffer = noise;
+    source.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = freq;
@@ -624,6 +652,10 @@
   const Sound = {
     // A chat message appears (live, not when shown all at once)
     message(sender) {
+      if (sender === 'agent') {
+        Sound.sent();
+        return;
+      }
       if (!fxReady('message')) return;
       const t = ctx.currentTime + 0.01;
       if (sender === 'z') {
@@ -636,8 +668,6 @@
         // someone leaves: two low steps down
         tone(t, mtof(67), { gain: 0.035, decay: 0.16, verb: 0.2 });
         tone(t + 0.13, mtof(62), { gain: 0.03, decay: 0.24, verb: 0.2 });
-      } else if (sender === 'agent') {
-        Sound.sent();
       } else {
         // a light pop, one pitch per user
         tone(t, pitchOf(sender), { gain: 0.045, decay: 0.14, partials: [[1, 1], [2, 0.12]], verb: 0.12 });
@@ -841,7 +871,9 @@
           band.Q.value = whisper ? 6 : 9;
           band.frequency.setValueAtTime(formant, at);
           band.frequency.exponentialRampToValueAtTime(formant * drop, at + len);
-          band.connect(i ? gainNode(0.6, env) : env);
+          const out = i ? gainNode(0.6, env) : env;
+          if (i) parts.push(out);
+          band.connect(out);
           bands.push(band);
         });
         let src;
@@ -860,6 +892,7 @@
         src.stop(at + len + 0.05);
         bands.forEach(band => src.connect(band));
         src.onended = () => parts.concat(bands).forEach(node => node.disconnect());
+        nodes.push(src);
       }
 
       // the implosion: a breath of nothing, then a deep blow and the shock
@@ -869,11 +902,28 @@
       noiseBurst(blast, { freq: 1100, q: 0.4, gain: 0.07, decay: 0.7 });
       noiseBurst(blast + 0.04, { freq: 180, q: 0.5, gain: 0.08, decay: 1.8 });
 
-      setTimeout(() => {
+      const cleanupTimer = setTimeout(() => {
         nodes.forEach(node => {
           try { node.disconnect(); } catch (e) { /* already gone */ }
         });
+        if (collapseCleanup === stopNow) collapseCleanup = null;
       }, (stop - ctx.currentTime + 0.5) * 1000);
+      const stopNow = () => {
+        clearTimeout(cleanupTimer);
+        nodes.forEach(node => {
+          try { if (node.stop) node.stop(); } catch (e) { /* already stopped */ }
+          try { node.disconnect(); } catch (e) { /* already gone */ }
+        });
+      };
+      collapseCleanup = stopNow;
+    },
+
+    stopCollapse() {
+      if (collapseCleanup) {
+        const fn = collapseCleanup;
+        collapseCleanup = null;
+        fn();
+      }
     },
 
     // ...and switching back on: static, then the whine
@@ -928,6 +978,7 @@
     prefs.volume = clamped / 100;
     savePrefs();
     renderVolume();
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
     if (master && ctx) glide(master.gain, masterGain(prefs.volume), 0.03);
   }
 
@@ -937,6 +988,7 @@
     renderControls();
     if (!ensureContext()) return;
     if (key === 'effects') {
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
       glide(fx.bus.gain, prefs.effects ? LEVELS.effects : 0, 0.05);
       return;
     }

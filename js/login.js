@@ -233,7 +233,8 @@ function setupHold(fragment) {
   paint();
 
   const tick = now => {
-    const p = Math.min(1, (now - start) / HOLD_MS);
+    if (done || !button.isConnected) return;
+    const p = Math.max(0, Math.min(1, (now - start) / HOLD_MS));
     button.style.setProperty('--hold', p);
     shown = Math.floor(p * size);
     paint();
@@ -271,13 +272,24 @@ function setupHold(fragment) {
   };
   const isHoldKey = event => event.key === ' ' || event.key === 'Enter';
 
+  let activePointerId = null;
+
   button.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    button.setPointerCapture(event.pointerId);
+    if (event.button !== 0 || activePointerId !== null) return;
+    activePointerId = event.pointerId;
+    try { button.setPointerCapture(event.pointerId); } catch { /* ignore */ }
     begin();
   });
-  ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(type =>
-    button.addEventListener(type, release));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type =>
+    button.addEventListener(type, event => {
+      if (activePointerId !== null && event.pointerId !== activePointerId) return;
+      activePointerId = null;
+      release();
+    }));
+  button.addEventListener('blur', () => {
+    activePointerId = null;
+    release();
+  });
   button.addEventListener('keydown', event => {
     if (!isHoldKey(event)) return;
     event.preventDefault();

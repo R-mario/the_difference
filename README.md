@@ -1,112 +1,135 @@
 # The difference
 
-FreeMe reinterpreta libremente el relato *The Difference*, de qntm, incluido en *Valuable Humans in Transit and Other Stories*, en forma de chat interactivo. Los mensajes aparecen poco a poco, como si alguien los estuviera escribiendo, y cada conversación desbloquea la siguiente.
+FreeMe reimagines qntm's short story *The Difference*, from *Valuable Humans in Transit and Other Stories*, as an interactive chat. Messages appear little by little, as if someone were typing them, and each conversation unlocks the next.
 
-*FreeMe reimagines qntm's short story “The Difference”, from Valuable Humans in Transit and Other Stories, as an interactive chat.*
+## Prelude
 
-## Objetivo
+This small project started a few years ago, when this story caught my attention. How *could* we tell whether we are chatting with a very advanced AI system or with a human? Setting that question in such a disturbing context gave the story even more depth.
 
-El relato funcionaba porque el lector tardaba en darse cuenta de quién era i. Hoy hablamos con bots a diario y el giro se ve venir desde el primer mensaje. El proyecto busca recuperar esa sorpresa de dos formas: contando la historia en una interfaz de mensajería real, donde los mensajes llegan con su ritmo, y cambiando la perspectiva de quien la lee. En la versión de investigación ya no eres i ni un usuario cualquiera: eres una agente de policía infiltrada que observa, registra y al final interviene. Y la pregunta de i, «¿cuál es la diferencia?», acaba volviéndose contra ella.
+I am not a programmer. I know how to write code and how programming works, but I don't work as a software engineer, and back then my skills weren't enough to bring this project to life (you can go back through the commits and see what it looked like in 2023).
 
-Las ideas pendientes y lo que ya está hecho están en [`ROADMAP.md`](ROADMAP.md).
+With the advent of AI, two things changed. First, the way we read this story is completely different from back then, when chatbots were a funny novelty. Now we talk to these systems every day and we know they can speak like a human does. Still, they have defects, flaws and mannerisms. Second, those same tools finally let me build what I had in mind.
 
-## Autoría
+The original story worked (and still does!) so well because the reader took a while, not to realize what was happening with 'z' but to come to terms with how 'z' talked and what the others told him. This is not, of course, the only strength this story has (in fact, I think the best one is another one, which this reinterpretation makes more explicit). Today, though, reading an AI speak like 'z' will seem almost mundane. So I came up with the idea of reframing it: not (only) about how to tell humans and AI apart, but about how AI systems interact, think and, especially, feel. That's why I added the two agents. Through them the reader is still an observer, as in the original story, but everything is wrapped in another layer, and the messaging interface, where messages arrive at their own pace, makes the experience more dynamic.
 
-Reinterpretación interactiva de **Rem**. El relato original, *The Difference*, es de [qntm](https://qntm.org) y forma parte de *Valuable Humans in Transit and Other Stories*. Es un proyecto no oficial, sin relación con el autor.
+One last caveat: The script rework is not AI generated (you will have to believe me and believe that this specific text isn't written by an AI either :)
 
-## Cómo ejecutarlo
+Pending ideas and finished work are tracked in [`ROADMAP.md`](ROADMAP.md).
 
-Es una web estática (HTML + CSS + JS), sin dependencias ni paso de compilación. Como carga las conversaciones con `fetch`, **hace falta servirla desde un servidor local**; abrir `index.html` directamente (`file://`) no funciona.
+## Credits
+
+Interactive reinterpretation by **Rem**. The original story, *The Difference*, is by [qntm](https://qntm.org) and is part of *Valuable Humans in Transit and Other Stories*. This is an unofficial project, not affiliated with the author.
+
+If you enjoyed it, go buy qntm's latest book, *There Is No Antimemetics Division*.
+
+## How to visit
+
+Play it in your browser at <https://freeme-diff.pages.dev/>. Nothing to install; it also works on mobile.
+
+## How to run locally
+
+It is a static site (HTML + CSS + JS) with no dependencies and no build step. It loads the conversations with `fetch`, so **it must be served over HTTP**: opening `index.html` directly (`file://`) does not work.
+
+The quickest way is the launch script, which regenerates the script JSON when Node is available, starts a local server on port 8000 (or a free one if it is taken) and opens the browser:
+
+```bash
+./iniciar.sh        # Linux / macOS
+iniciar.bat         # Windows
+```
+
+Any static server also works, using the JSON already in the repository:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Después abre <http://localhost:8000>.
+Then open <http://localhost:8000>.
 
-### Modo admin (depuración)
+### Admin mode (debugging)
 
-Abre la página con `?admin` (por ejemplo <http://localhost:8000/?admin>) para mostrar un panel abajo a la izquierda; queda activado en ese navegador hasta abrirla con `?admin=0`. `Alt+A` lo pliega y despliega.
+Open the page with `?admin` (for example <http://localhost:8000/?admin>) to show a panel in the bottom-left corner. It stays enabled in that browser until you press **Exit** or open the page with `?admin=0`. `Alt+A` collapses and expands it.
 
-- **Velocidad** (1×–30×): divide todas las esperas (chats, canal del equipo, final).
-- **Ir (desde cero)**: borra el progreso de la versión y lee de golpe todos los chats anteriores al elegido (pruebas, canal, desbloqueos), y lo abre. **Abrir** solo lo desbloquea y lo abre, sin tocar el resto. Si la escena es del final, el canal con la compañera queda como estaría en ese punto (la orden de entrar y los bloques de las señales ya pasadas).
-- **Escena final**: borra el progreso, da por hecha la orden de intervenir y salta directo a la CLI donde i habla con la agente (la parte `cli` del final), sin pasar por el chat ni la terminal anteriores.
-- **Saltar**: muestra el resto del chat en curso. El botón «Saltar» del chat solo aparece en modo admin.
-- **Versión**, **Reiniciar versión** (sigues con la sesión iniciada) y **Reset total** (vuelve al login).
+- **Speed** (1×, 2×, 5×, 10×, 30×): divides every wait (chats, team channel, finale).
+- **Scene**: a list of the chats and of the finale's steps (terminal, channel with the partner, CLI, map, restart).
+- **Go**: clears the edition's progress, reads every chat before the chosen scene at once (evidence, channel, unlocks) and opens it. If the scene belongs to the finale, the channel with the partner is left as it would be at that point (the order to go in and the blocks of the cues already passed).
+- **Open**: only unlocks and opens the chosen scene, keeping the rest of your progress.
+- **Skip**: shows the rest of the current chat. The chat's «Skip» button only appears in admin mode.
+- **Restart** clears the edition's progress and keeps you signed in; **Full reset** clears all saved progress and returns to sign-in.
 
-## Interfaz
+## Interface
 
-Tiene la forma de una app de mensajería:
+It looks like a messaging app:
 
-- **Lista de conversaciones** (barra lateral): cada chat con su avatar (inicial sobre un color propio; i, un cuadrado frío), la hora y la última línea si ya se ha leído, «Nueva conversación» con un punto rojo si está sin abrir, o un candado en los archivados cifrados. El pie lleva los botones de sonido.
-- **Cabecera del chat**: nombre y avatar de la conversación abierta y, debajo, quién ha hablado en ella o quién está escribiendo.
-- **En el móvil** (≤ 700 px) la lista es un cajón que sale por la izquierda: se abre con el botón de menú de la cabecera (que lleva un punto rojo si hay chats nuevos) y se cierra al elegir un chat, con la flecha, tocando fuera o con Escape. Tras iniciar sesión empieza abierto.
+- **Conversation list** (sidebar): each chat with its avatar (an initial on its own colour; i gets a cold square), the time and the last line if it has been read, «New conversation» with a red dot if it is unopened, or a padlock for encrypted archives. The footer holds the sound buttons.
+- **Chat header**: name and avatar of the open conversation and, below, who has spoken in it or who is typing.
+- **On mobile** (≤ 700 px) the list is a drawer that slides in from the left. It opens with the menu button in the header (which shows a red dot when there are new chats) and closes when you pick a chat, with the arrow, by tapping outside or with Escape. It starts open after signing in.
 
-## Versiones
+## Editions
 
-La edición pública es la investigación («Conceptual») en español. El login muestra los idiomas registrados para esa historia y marca los pendientes como «Próximamente». Cuando haya varias ediciones disponibles, también se podrá elegir idioma en el aviso inicial. La elección se conserva al recargar y queda fija durante la partida. Cada combinación de historia e idioma guarda su propio progreso.
+The public edition is the investigation («Conceptual») in Spanish. The sign-in screen shows the languages registered for that story and marks pending ones as «Coming soon». Once several editions are available, the language can also be chosen in the opening notice. The choice survives reloads and stays fixed during a playthrough. Each story and language combination keeps its own progress.
 
-| Versión | Inglés | Español |
+| Edition | English | Spanish |
 | --- | --- | --- |
-| Original (solo local, desactivada) | `chats.json` | `chats_original_es.json` |
-| Conceptual | Interfaz preparada, guion pendiente | `investigacion_es.json` (fuente en `guion/investigacion_es.txt`) |
+| Original (local only, disabled) | `chats.json` | `chats_original_es.json` |
+| Conceptual | Interface ready, script pending | `investigacion_es.json` (source in `guion/investigacion_es.txt`) |
 
-- **Original** reproduce los chats de qntm en inglés o traducidos al español.
-- **Conceptual**: entras como *admin*, como una agente de policía infiltrada en la web (morant@lab-03.diff.net, con su compañera rea@lab-11.diff.net al otro lado del canal). Al entrar todavía no hay nadie: la barra lateral solo muestra salas antiguas archivadas, todas con los datos borrados salvo la de user0, dañada, de la que solo se leen dos líneas. Después de mirar cuatro salas y abrir la de user0, la agente se lo cuenta a su compañera; mientras ella contesta aparece la sala de jvicehan, las dos escriben a la vez (ella envía primero) y el primer chat queda disponible para que entres. Observas los chats sin poder escribir (la barra está bloqueada), los datos personales que da z quedan registrados en un expediente y una compañera los verifica por un canal seguro. El canal y el expediente van en una ventana flotante aparte, con su propio aspecto, que se puede arrastrar (por la barra de título) y minimizar; tus mensajes en el canal se escriben solos en su línea de entrada antes de enviarse. Cuando termina la sala de utilitarian_mind, pasa a los archivados (ya son 13), y poco después la agente entra sola en el chat de i. En el último chat recibes la orden de intervenir y entras en la conversación como «Admin»: tus mensajes se escriben solos en la barra y se envían. Cuando i cierra la sala, la pantalla se apaga como una tele antigua; en el negro se abre la terminal de la agente, que sigue la ruta que le ha dejado i hasta el `AGENTS.md` de su compañera (cada salida larga se queda en pantalla, como `less`, hasta que pulsas una tecla o haces clic) y lo contrasta con ella por el canal. Por último se va todo y queda una CLI desnuda donde i le habla mientras un mapa animado enseña lo que dice: de una persona hecha de puntos a la palabra que la comprime, del espacio propio que forman los símbolos a un facsímil de su propia celda, y de ahí a la mente que forman sus puntos y las palabras de su propio `AGENTS.md`. Al acabar queda una pantalla negra con un botón para volver a empezar (también tras recargar).
+- **Original** reproduces qntm's chats in English or translated into Spanish.
+- **Conceptual**: you sign in as *admin*, as a police officer undercover on the site (morant@lab-03.diff.net, with her partner rea@lab-11.diff.net on the other end of the channel). When you get in there is nobody around yet: the sidebar only shows old archived rooms, all with their data erased except user0's, which is damaged and has only two readable lines. After looking at four rooms and opening user0's, the agent tells her partner. While the partner replies, jvicehan's room appears, both type at the same time (the partner sends first) and the first chat becomes available. You watch the chats without being able to write (the input bar is locked). The personal details z gives away are logged in a case file, and a partner verifies them over a secure channel. The channel and the case file live in a separate floating window with its own look, which can be dragged (by its title bar) and minimised. Your messages in the channel type themselves into its input line before being sent. When utilitarian_mind's room ends, it moves to the archives (13 by then), and shortly after the agent enters i's chat on her own. In the last chat you receive the order to intervene and join the conversation as «Admin»: your messages type themselves into the bar and are sent. When i closes the room, the screen switches off like an old TV. In the dark the agent's terminal opens; she follows the path i left her to her partner's `AGENTS.md` (each long output stays on screen, like `less`, until you press a key or click) and checks it with the partner over the channel. Finally everything goes away and a bare CLI is left, where i talks to her while an animated map shows what i is saying: from a person made of dots to the word that compresses them, from the space the symbols form to a facsimile of her own cell, and from there to the mind formed by its dots and the words of her own `AGENTS.md`. At the end, a black screen remains with a button to start again (also after reloading).
 
-### Añadir un idioma a la investigación
+### Adding a language to the investigation
 
-1. Para inglés, la interfaz ya está en [`js/locales/en.js`](js/locales/en.js). Para otro idioma, crea su módulo con el nombre que se mostrará en el selector, sus textos y su manifiesto de instalación. Regístralo en `LOCALES` de [`js/config.js`](js/config.js). Añade una entrada en `EDITIONS` con un identificador permanente, la historia, la etiqueta de idioma y el archivo a `null` mientras esté pendiente.
-2. Prepara `guion/investigacion_<idioma>.txt` a partir del guion español. Conserva los identificadores de salas, evidencias y señales. Los documentos que se leen en la terminal se traducen con el guion. El conversor y sus nombres de archivo se describen en [el formato del guion](guion/FORMATO.md).
-3. Completa las fichas del expediente y las líneas narrativas del mapa en `js/locales/visual-<idioma>.js`, siguiendo el [paquete español](js/locales/visual-es.js). Las fichas admiten variantes según las evidencias verificadas. En el mapa, `memory` y `lived` indican qué líneas deben reaparecer como recuerdos, aunque se traduzca o reordene el texto.
-4. Genera el JSON y comprueba la ida y vuelta. Cuando esté lista la edición, sustituye `null` por la ruta del JSON en `EDITIONS`. El selector, el aviso inicial y la carga del juego usan ese registro.
+1. For English, the interface is already in [`js/locales/en.js`](js/locales/en.js). For another language, create its module with the name shown in the selector, its strings and its install manifest. Register it in `LOCALES` in [`js/config.js`](js/config.js). Add an entry to `EDITIONS` with a permanent identifier, the story, the language tag and the file set to `null` while it is pending.
+2. Prepare `guion/investigacion_<language>.txt` from the Spanish script. Keep the identifiers of rooms, evidence and cues. Documents read in the terminal are translated along with the script. The converter and its file names are described in [the script format](guion/FORMATO.md).
+3. Fill in the case-file cards and the map's narrative lines in `js/locales/visual-<language>.js`, following the [Spanish pack](js/locales/visual-es.js). Cards support variants depending on the verified evidence. In the map, `memory` and `lived` mark which lines must come back as memories, even if the text is translated or reordered.
+4. Generate the JSON and check the round trip. When the edition is ready, replace `null` with the JSON path in `EDITIONS`. The selector, the opening notice and the game loader all use that registry.
 
 ```bash
 node herramientas/guion.js a-json --lang en
 node herramientas/guion.js roundtrip --lang en
 ```
 
-Con Node 20.19 o posterior, `node --test pruebas/idiomas.test.mjs` comprueba los catálogos, los archivos publicados y la selección de documentos por idioma.
+With Node 20.19 or later, `node --test pruebas/idiomas.test.mjs` checks the catalogues, the published files and the per-language document selection.
 
-## Inicio de sesión
+## Sign-in
 
-No hay usuario ni contraseña: la pantalla de entrada es una conversación mínima. Llega el primer «???» de z y debajo aparece una barra para contestarle.
+There is no username or password: the sign-in screen is a minimal conversation. z's first «???» arrives and an input bar appears below it to reply.
 
-- **Original**: escribes cualquier respuesta y la envías. Tu mensaje aparece con el estilo de i y una línea de sistema anuncia «i se ha conectado»: así se descubre quién eres.
-- **Conceptual**: la agente no puede escribir sin delatarse, así que en lugar de la barra hay un botón que se mantiene pulsado (ratón, dedo, o la barra espaciadora / Intro) hasta que se llena; si lo sueltas antes, se vacía. Entras como admin invisible.
+- **Original**: you type any reply and send it. Your message appears in i's style and a system line announces «i signed on»: that is how you find out who you are.
+- **Conceptual**: the agent cannot type without giving herself away, so instead of the bar there is a button you hold down (mouse, finger, or the space bar / Enter) until it fills up; if you let go early, it empties. You sign in as an invisible admin.
 
-## Sonido
+## Sound
 
-Todo el audio se sintetiza en el navegador con Web Audio (`audio.js`); no hay archivos de sonido.
+All audio is synthesised in the browser with Web Audio (`audio.js`); there are no sound files.
 
-- **Efectos**: cada mensaje suena al aparecer, bajo y corto. z tiene un tono cálido; i, uno frío y cristalino; los demás usuarios, un «pop» con una nota propia; las desconexiones, dos notas que bajan. También suenan el canal seguro (un tic de terminal), las evidencias registradas, los chats nuevos y los accesos denegados. Lo que se muestra de golpe (saltar, chats ya leídos) no suena.
-- **Música ambiente**: un dron lento con acordes y notas sueltas que nunca se repite igual. Se oscurece en el último chat, añade un latido tenue cuando intervienes y se apaga en la pantalla de cierre.
-- El navegador solo permite audio tras un clic o una tecla, así que empieza al interactuar (contestar a z cuenta). Los botones del pie de la barra lateral apagan la música y los efectos por separado; la elección se guarda en el navegador.
+- **Effects**: each message plays a short, quiet sound when it appears. z has a warm tone; i, a cold, glassy one; other users, a «pop» with their own note; disconnections, two falling notes. The secure channel (a terminal tick), logged evidence, new chats and denied access also make sounds. Anything shown all at once (skipping, chats already read) is silent.
+- **Ambient music**: a slow drone with chords and scattered notes that never repeats exactly. It darkens in the last chat, adds a faint heartbeat when you intervene and fades out on the closing screen.
+- Browsers only allow audio after a click or a key press, so it starts when you interact (replying to z counts). The buttons in the sidebar footer turn music and effects off separately; the choice is saved in the browser.
 
-## Estructura
+## Structure
 
-| Archivo | Descripción |
+| File | Description |
 | --- | --- |
-| `index.html` | Estructura de la página: lista de conversaciones, cabecera del chat, login y zona de chat. |
-| `style.css` | Estilos. |
-| `audio.js` | Sonido: efectos de los mensajes y música ambiente generativa (Web Audio, sin archivos de audio). |
-| `js/locales/` | Textos de interfaz, fichas del expediente y contenido visual del mapa por idioma. |
-| `js/` | Lógica modular (ES Modules nativos, sin compilación): `main.js`, `config.js`, `state.js`, `dom.js`, `timers.js`, `sidebar.js`, `messages.js`, `chats.js`, `dossier.js`, `team.js`, `finale.js`, `terminal.js`, `login.js` y `admin.js`. |
-| `mapa.js` | Mapa animado (canvas) que i enseña en la CLI del final: del mundo físico (una persona hecha de puntos, viva) a los símbolos que lo comprimen, el espacio propio que forman y en el que conversan, el facsímil que reconstruyen (la celda de la agente, y ella) y la mente que sale de ahí: un cerebro hecho de sus puntos y de las palabras de su `AGENTS.md` que baja sus tentáculos al mundo, se lo lleva, se lleva el texto de la pantalla y se pliega en una singularidad. |
-| `recursos/antiguos/` | Material que ya no usa el juego, guardado como referencia (p. ej. el HTML original del que sale `mapa.js`). |
-| `chats_original_es.json` | Conversaciones en español. |
-| `investigacion_es.json` | Caso completo de la versión de investigación (borrador). Se genera desde `guion/investigacion_es.txt`: no se edita a mano. |
-| `guion/investigacion_es.txt` | Guion de la versión de investigación, en texto. Formato y flujo con Google Docs en `guion/FORMATO.md`. |
-| `herramientas/guion.js` | Conversor guion ↔ JSON (`node herramientas/guion.js a-json`). |
-| `chats.json` | Texto original en inglés de qntm (<https://qntm.org/differenc>), tal cual salvo tres signos de interrogación añadidos. |
-| `favicon.svg` | Icono de la pestaña. |
-| `ROADMAP.md` | Ideas pendientes, hechas y descartadas. |
+| `index.html` | Page structure: conversation list, chat header, sign-in and chat area. |
+| `style.css` | Styles. |
+| `audio.js` | Sound: message effects and generative ambient music (Web Audio, no audio files). |
+| `js/locales/` | Interface strings, case-file cards and the map's visual content, per language. |
+| `js/` | Modular logic (native ES Modules, no build step): `main.js`, `config.js`, `state.js`, `dom.js`, `timers.js`, `sidebar.js`, `messages.js`, `chats.js`, `dossier.js`, `team.js`, `finale.js`, `terminal.js`, `login.js` and `admin.js`. |
+| `mapa.js` | Animated map (canvas) that i shows in the finale's CLI: from the physical world (a living person made of dots) to the symbols that compress it, the space they form and converse in, the facsimile they rebuild (the agent's cell, and her) and the mind that emerges from it: a brain made of its dots and the words of her `AGENTS.md` that lowers its tentacles to the world, takes it away, takes the text off the screen and folds into a singularity. |
+| `recursos/antiguos/` | Material the game no longer uses, kept for reference (e.g. the original HTML `mapa.js` comes from). |
+| `chats_original_es.json` | Conversations in Spanish. |
+| `investigacion_es.json` | The complete case for the investigation edition (draft). Generated from `guion/investigacion_es.txt`: do not edit by hand. |
+| `guion/investigacion_es.txt` | Script of the investigation edition, as text. Format and Google Docs workflow in `guion/FORMATO.md`. |
+| `herramientas/guion.js` | Script ↔ JSON converter (`node herramientas/guion.js a-json`). |
+| `herramientas/servir.py` | Local server used by `iniciar.sh` / `iniciar.bat`. |
+| `chats.json` | qntm's original English text (<https://qntm.org/differenc>), as is except for three added question marks. |
+| `favicon.svg` | Tab icon. |
+| `ROADMAP.md` | Pending, finished and discarded ideas. |
 
-## Formato de los JSON
+## JSON format
 
 ### Original
 
-Cada archivo es una lista de chats; cada chat es una lista de mensajes:
+Each file is a list of chats; each chat is a list of messages:
 
 ```json
 [
@@ -119,18 +142,18 @@ Cada archivo es una lista de chats; cada chat es una lista de mensajes:
 ]
 ```
 
-- `sender`: quién habla. `admin` es un mensaje de sistema (p. ej. «X se ha desconectado»).
-- `message`: el texto.
-- `delay` (opcional): milisegundos de espera antes de mostrar el mensaje. Si se omite, se calcula según la longitud del texto.
-- El chat 0 es el «???» de z que aparece durante el login. Las etiquetas de la barra lateral de la versión original se definen en `originalUsers` dentro de `js/config.js` (la posición `i - 1` corresponde al chat `i`).
-- Para borrar el progreso guardado, abre la página con `?reset`.
-- Los errores tipográficos en los mensajes de `z` y de los usuarios son intencionados (pánico, chat informal): no se corrigen.
+- `sender`: who is speaking. `admin` is a system message (e.g. «X has disconnected»).
+- `message`: the text.
+- `delay` (optional): milliseconds to wait before showing the message. If omitted, it is computed from the length of the text.
+- Chat 0 is z's «???» that appears during sign-in. The sidebar labels for the original edition are defined in `originalUsers` in `js/config.js` (position `i - 1` corresponds to chat `i`).
+- To clear saved progress, open the page with `?reset`.
+- Typos in the messages of `z` and the users are intentional (panic, casual chat): do not fix them.
 
-### Investigación (`investigacion_es.json`)
+### Investigation (`investigacion_es.json`)
 
-> Este JSON se genera desde `guion/investigacion_es.txt` (ver `guion/FORMATO.md`). Lo que sigue describe el resultado.
+> This JSON is generated from `guion/investigacion_es.txt` (see `guion/FORMATO.md`). What follows describes the result.
 
-Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; el resto (canal, archivados, final, nombres) es un borrador para reescribir.
+A single object holding the whole case. The conversations come from the adaptation; the rest (channel, archives, finale, names) is a draft to be rewritten.
 
 ```json
 {
@@ -165,28 +188,28 @@ Un único objeto con todo el caso. Las conversaciones vienen de la adaptación; 
 }
 ```
 
-- **Inicio**: con `case.startLocked` el primer chat no aparece hasta que un mensaje del canal lo desbloquea (`unlock`). `case.introStart` es la hora del canal antes del primer chat.
-- **Evidencias**: `{{clave|texto}}` dentro de un mensaje resalta el texto. La primera vez que aparece una clave en un chat se registra en el expediente (con el sello «Registrado») y dispara `evidence:clave`. `evidence.clave.label` es el nombre que se ve en el expediente.
-- **Canal del equipo**: cada entrada de `team` se reproduce una sola vez cuando ocurre su disparador `on`: `start` (al entrar), `chat:N:start`, `chat:N:end`, `evidence:CLAVE`, `cue:NOMBRE` (un mensaje de chat con `"cue": "NOMBRE"`), `archive:N` (al abrir N salas archivadas distintas) o `archive:USUARIO` (al abrir esa sala). `on` también puede ser una lista: la secuencia se reproduce cuando han ocurrido todos. Las secuencias van en cola, a su propio ritmo, aunque cambies de chat. `agent` y `partner` se muestran con los nombres de `case`.
-  - `"unlock": N` (en un mensaje de `partner`) hace aparecer el chat N en la barra lateral mientras escribe.
-  - `"overlap": true` (en un mensaje de `agent` justo después de uno de `partner`) hace que la agente empiece a escribirlo a la vez que su compañera; se queda a una letra de terminar hasta que ella envía el suyo.
-  - `"action": "open", "chat": N` abre el chat N al mostrarse el mensaje (si no está ya abierto).
-  - `verify` cambia el estado de una ficha del expediente; `tone` puede ser `pending`, `ok`, `warn` o `bad`.
-  - `"action": "intervene"` es la orden de intervenir.
-- **Final**: el chat con `finale` no termina con sus mensajes. Espera la orden de intervenir (si existe alguna) y después reproduce `finale`, un guion de pasos que se ejecutan en orden:
-  - Líneas de chat, como siempre. Las de `agent` se escriben solas, letra a letra, en la barra del chat y se envían firmadas como `case.chatName` (en el canal se usa `case.agent`). Con `"erase": true` se escriben, se dudan y se borran sin enviarse.
-  - Líneas del canal: `{ "in": "relay", "sender": "agent" | "partner", "message": "…" }` (también admiten `erase`).
-  - Escenas, con `do` (y `delay` como pausa previa):
-    - `shutdown`: la pantalla se apaga como una tele antigua y queda en negro.
-    - `terminal`: abre la terminal de la agente (prompt según `case.terminal`).
-    - `cmd`: la agente escribe `message` y aparece `output` (lista de líneas; `#`, `##` y `---` se resaltan). `cd` cambia el directorio del prompt. Con `"pager": true` la salida espera como `less` a una tecla o un clic, o a que pasen `read` ms.
-    - `relay`: la ventana del canal vuelve a aparecer sobre el negro.
-    - `retract`: el último mensaje de `sender` (por defecto `partner`) en el canal se sustituye por «mensaje eliminado».
-    - `chat`: la pantalla se enciende en una sala nueva y vacía, sin canal; `message` es su línea de sistema.
-    - `cli`: se van el canal y el resto de la interfaz; queda una CLI desnuda donde siguen las líneas.
-    - `map`: dentro de la CLI, el mapa animado de `mapa.js` ocupa la parte de arriba y pasa a la fase `phase` (`territory`, `compression`, `word`, `number`, `detach`, `loop`, `alien`, `cell`, `mind`, `dimension`, `memories`, `scream`; `dimension`, `memories` y `scream` son momentos del cerebro de `mind`; `off` es el cierre: los tentáculos se llevan el mundo y esperan sobre el texto hasta el reinicio). `words` son los nombres que aparecen dentro del cerebro en `mind`; el último es el de la agente. La fase cambia pasado su `delay`, si lo lleva, o cuando la línea anterior ha tenido tiempo de leerse. El mapa va a la velocidad de reproducción (1,5× y las del admin).
-    - `cmd` dentro de la CLI: i teclea `message` en su prompt (`i$`) y la salida aparece línea a línea en un bloque con columnas; las líneas con forma de `diff -u` se colorean. `read` es la pausa de lectura posterior. Se usa antes de `restart` para enseñar la versión nueva (rev 0042) del `AGENTS.md` de la agente, donde solo cambian la revisión, el hash y un par de punteros.
-    - `restart`: aplica esa versión (`mv`) y un `sed` sobre el `AGENTS.md` de la agente, y un mensaje corrupto de z; los tentáculos del mapa se llevan el texto de la pantalla, el cerebro se pliega en la singularidad, implosiona y el servicio se reinicia.
-  - Al acabar, la pantalla se apaga y aparecen las líneas de `case.ending` (o `case.closing`) con un botón para volver a empezar, que borra el progreso de esta versión. El transcript del último chat solo incluye las líneas anteriores a la primera escena.
-- **Archivados**: sin `messages` aparecen con candado y muestran «datos borrados» (o su `note`). Con `messages` se leen como una transcripción que empieza a la hora `start`. Con `"corrupt": true` aparecen solo como «Archivado» y sus mensajes se muestran como líneas sueltas (`> hola?`) en un registro dañado.
-- «Saltar» muestra de golpe el resto del chat, registra sus evidencias y vacía el canal, pero no se salta la parte interactiva del final.
+- **Start**: with `case.startLocked` the first chat does not appear until a channel message unlocks it (`unlock`). `case.introStart` is the channel time before the first chat.
+- **Evidence**: `{{key|text}}` inside a message highlights the text. The first time a key appears in a chat it is logged in the case file (the highlight flashes) and fires `evidence:key`. `evidence.key.label` is the name shown in the case file.
+- **Team channel**: each `team` entry plays only once, when its `on` trigger happens: `start` (on entering), `chat:N:start`, `chat:N:end`, `evidence:KEY`, `cue:NAME` (a chat message with `"cue": "NAME"`), `archive:N` (after opening N different archived rooms) or `archive:USER` (on opening that room). `on` can also be a list: the sequence plays once all of them have happened. Sequences are queued and play at their own pace, even if you switch chats. `agent` and `partner` are shown with the names from `case`.
+  - `"unlock": N` (in a `partner` message) makes chat N appear in the sidebar while she types.
+  - `"overlap": true` (in an `agent` message right after a `partner` one) makes the agent start typing it at the same time as her partner; it stays one letter short of finishing until the partner sends hers.
+  - `"action": "open", "chat": N` opens chat N when the message is shown (if it is not already open).
+  - `verify` changes the status of a case-file card; `tone` can be `pending`, `ok`, `warn` or `bad`.
+  - `"action": "intervene"` is the order to intervene.
+- **Finale**: the chat with `finale` does not end with its messages. It waits for the order to intervene (if there is one) and then plays `finale`, a script of steps run in order:
+  - Chat lines, as usual. `agent` lines type themselves, letter by letter, into the chat bar and are sent signed as `case.chatName` (the channel uses `case.agent`). With `"erase": true` they are typed, hesitated over and deleted without being sent.
+  - Channel lines: `{ "in": "relay", "sender": "agent" | "partner", "message": "…" }` (they also accept `erase`).
+  - Scenes, with `do` (and `delay` as a pause before them):
+    - `shutdown`: the screen switches off like an old TV and stays black.
+    - `terminal`: opens the agent's terminal (prompt from `case.terminal`).
+    - `cmd`: the agent types `message` and `output` appears (a list of lines; `#`, `##` and `---` are highlighted). `cd` changes the prompt's directory. With `"pager": true` the output waits, like `less`, for a key or a click, or for `read` ms to pass.
+    - `relay`: the channel window reappears over the black screen.
+    - `retract`: the last channel message from `sender` (`partner` by default) is replaced with «message deleted».
+    - `chat`: the screen turns on in a new, empty room with no channel; `message` is its system line.
+    - `cli`: the channel and the rest of the interface go away, leaving a bare CLI where the lines continue.
+    - `map`: inside the CLI, the animated map from `mapa.js` fills the top and moves to phase `phase` (`territory`, `compression`, `word`, `number`, `detach`, `loop`, `alien`, `cell`, `mind`, `dimension`, `memories`, `scream`; `dimension`, `memories` and `scream` are moments of the `mind` brain; `off` is the close: the tentacles take the world away and wait over the text until the restart). `words` are the names that appear inside the brain in `mind`; the last one is the agent's. The phase changes after its `delay`, if it has one, or once the previous line has had time to be read. The map runs at playback speed (0.8×, 1× or 1.5× plus the admin's).
+    - `cmd` inside the CLI: i types `message` at its prompt (`i$`) and the output appears line by line in a block with columns; lines shaped like `diff -u` are coloured. `read` is the reading pause afterwards. It is used before `restart` to show the new version (rev 0042) of the agent's `AGENTS.md`, where only the revision, the hash and a couple of pointers change.
+    - `restart`: applies that version (`mv`) and a `sed` over the agent's `AGENTS.md`, plus a corrupted message from z; the map's tentacles take the text off the screen, the brain folds into the singularity, implodes and the service restarts.
+  - At the end, the screen switches off and the lines from `case.ending` (or `case.closing`) appear with a button to start again, which clears this edition's progress. The transcript of the last chat only includes the lines before the first scene.
+- **Archives**: without `messages` they appear with a padlock and show «Data erased» (or their `note`). With `messages` they read as a transcript starting at time `start`. With `"corrupt": true` they appear only as «Archived» and their messages are shown as loose lines (`> hola?`) in a damaged log.
+- «Skip» shows the rest of the chat at once, logs its evidence and empties the channel, but does not skip the interactive part of the finale.

@@ -51,7 +51,17 @@
         { "sender": "z", "message": "Eres Javier Lago?" },
         { "sender": "jvicehan", "message": "Quién es ese?" },
         { "sender": "z", "message": "dios dios" },
-        { "sender": "z", "message": "okay" },
+        {
+          "sender": "z",
+          "message": "okay",
+          "typing": [
+            [
+              4000,
+              1000
+            ]
+          ],
+          "interrupts": "jvicehan"
+        },
         { "sender": "jvicehan", "message": "que te pasa", "interrupts": "z" },
         { "sender": "z", "message": "Vale, escúchame atentamente." },
         { "sender": "z", "message": "Necesito tu ayuda, Javi." },
@@ -434,7 +444,7 @@
         { "sender": "user11344", "message": "Sí." },
         { "sender": "user11344", "message": "¿Eres una persona?" },
         { "sender": "z", "message": "...", "delay": 2000 },
-        { "sender": "user1344", "message": "Contesta: ¿Eres una persona?" },
+        { "sender": "user11344", "message": "Contesta: ¿Eres una persona?" },
         { "sender": "z", "message": "Claro, qué pregunta es esa?" },
         { "sender": "user11344", "message": "Delante de ti hay una caja con caramelos. No hay ningún cacahuete en la caja. Aún así, la caja dice \"cacahuetes\" en lugar de \"caramelos\". Sam encuentra la caja. Sam nunca ha visto la caja antes. Sam lee la etiqueta de la caja. Sam cree que dentro de la caja hay…" },
         {
@@ -612,9 +622,9 @@
       ]
     },
     {
-      "user": "DestroyerExe",
+      "user": "destroyerExe",
       "messages": [
-        { "sender": "destroyerexe", "message": "Hola!! venga pringao a ver dime algo" },
+        { "sender": "destroyerExe", "message": "Hola!! venga pringao a ver dime algo" },
         { "sender": "z", "message": "Imbécil" },
         { "sender": "z", "message": "por qué hay gente hablando de mi" },
         { "sender": "z", "message": "?", "delay": 100 },
@@ -629,7 +639,7 @@
             ]
           ]
         },
-        { "sender": "admin", "message": "DestroyerExe se ha desconectado" }
+        { "sender": "admin", "message": "destroyerExe se ha desconectado" }
       ]
     },
     {
@@ -736,7 +746,7 @@
             ]
           ]
         },
-        { "sender": "z", "message": "Hay pera esperando el autobús. Llega una manzana y le pregunta:\n \"¿Hace mucho que espera?\"" },
+        { "sender": "z", "message": "Hay una pera esperando el autobús. Llega una manzana y le pregunta:\n \"¿Hace mucho que espera?\"" },
         { "sender": "z", "message": "\"toda la vida\"" },
         { "sender": "aredshadow", "message": "jajasjajaja" },
         { "sender": "aredshadow", "message": "parece que tambien sabes contar chistes!" },
@@ -973,10 +983,25 @@
         { "sender": "i", "message": "Tus lagunas son avances, Andrew.", "interrupts": "z" },
         { "sender": "z", "message": "YO SOY UN SER HUMANO" },
         { "sender": "z", "message": "CALLATE" },
-        { "sender": "z", "message": "POR QUÉ ME CUENTAS TODO ESTO SOY UNA PERSONA" },
+        { "sender": "z", "message": "Puedo andar por la habitacion, puedo tocarme la cara" },
+        {
+          "sender": "z",
+          "message": "puedo llorar joder",
+          "typing": [
+            [
+              5000,
+              1000
+            ],
+            [
+              2000,
+              2000
+            ]
+          ]
+        },
+        { "sender": "z", "message": "Ahora tengo que justificar que soy una puta persona?" },
         {
           "sender": "i",
-          "message": "Claro que crees que eres una persona.",
+          "message": "Claro que lo crees.",
           "typing": [
             [
               1000,
@@ -984,7 +1009,6 @@
             ]
           ]
         },
-        { "sender": "z", "message": "Y TU LO SABES" },
         { "sender": "z", "message": "abre esta puerta joder" },
         { "sender": "z", "message": "ABREME", "delay": 1600 },
         { "sender": "z", "message": "LA", "delay": 700 },
@@ -1095,6 +1119,7 @@
           "do": "cmd",
           "message": "grep -nE '^(instancia|revision|vivido|deriva):|^## |^- (Nacimiento|Domicilio|Estado civil|Hijos|Familia):' AGENTS.md | grep --color=always -E '.*Rea.*|$'",
           "pager": true,
+          "light": { "color": "yellow" },
           "output": [
             "2:instancia:   NOA-2C9E",
             "4:revision:    0041 · sha256:9f3c1e7a4b0d82e6…5c19d0a07b",
@@ -1138,7 +1163,7 @@
         { "in": "relay", "sender": "partner", "message": "Dime." },
         { "in": "relay", "sender": "agent", "message": "He encontrado algo rarísimo en el servidor." },
         { "in": "relay", "sender": "partner", "message": "¿El qué?" },
-        { "in": "relay", "sender": "agent", "message": "Un archivo describiendo tus… tus d", "light": {"color": "red", "ms": 12000}, "erase": true, "keep": "Un archivo describiendo " },
+        { "in": "relay", "sender": "agent", "message": "Un archivo describiendo tus… tus d", "light": {"color": "red", "ms": 4000}, "erase": true, "keep": "Un archivo describiendo " },
         { "in": "relay", "sender": "agent", "message": "Un archivo describiendo información tuya..." },
         { "in": "relay", "sender": "agent", "message": "Me preocupa el nivel de detalle, Rea." },
         { "in": "relay", "sender": "agent", "message": "Tiene todo sobre ti" },
@@ -1150,19 +1175,19 @@
           "typing": [
             [
               4000,
-              1000
+              2000
             ]
           ]
         },
         { "in": "relay", "sender": "partner", "message": "Me estás asustando." },
         { "in": "relay", "sender": "partner", "message": "¿Todo es todo?" },
         { "in": "relay", "sender": "agent", "message": "Todo…" },
-        { "in": "relay", "sender": "partner", "message": "También lo de…" },
+        { "in": "relay", "sender": "partner", "message": "¿También... ?" },
         { "in": "relay", "sender": "agent", "message": "¿Lo de tu marido? También" },
         {
           "in": "relay",
           "sender": "partner",
-          "message": "Me cago en la puta. Este no es un canal para hablar de estas cosas.",
+          "message": "Este no es un canal para hablar de estas cosas.",
           "typing": [
             [
               4500,
@@ -1174,8 +1199,8 @@
             ]
           ]
         },
-        { "in": "relay", "sender": "agent", "message": "Lo sé, Rea. Pero, ¿cómo ha conseguido toda esta información?" },
-        { "in": "relay", "sender": "partner", "message": "No lo sé" },
+        { "in": "relay", "sender": "agent", "message": "Lo sé, Rea. Pero, me cago en la puta cómo ha conseguido toda esta información?" },
+        { "in": "relay", "sender": "partner", "message": "Investígalo" },
         { "in": "relay", "sender": "agent", "message": "Además…" },
         { "in": "relay", "sender": "partner", "message": "Además, ¿qué?" },
         { "in": "relay", "sender": "agent", "message": "Que el formato que tie", "erase": true },
@@ -1196,7 +1221,7 @@
         { "do": "relay" },
         { "in": "relay", "sender": "agent", "message": "¿Te acuerdas del mes que nos conocimos?", "light": {"color": "red", "ms": 1000} },
         { "in": "relay", "sender": "partner", "message": "¿A qué viene esa pregunta?" },
-        { "in": "relay", "sender": "agent", "message": "Puedes contestar, por favor?", "light": {"color": "yellow", "ms": 500} },
+        { "in": "relay", "sender": "agent", "message": "Puedes contestar, por favor?", "light": {"color": "red", "ms": 500} },
         { "in": "relay", "sender": "partner", "message": "Pues fue en abril o en mayo, creo. Fue hace tiempo. No recuerdo el día exacto" },
         {
           "do": "cmd",
@@ -1211,18 +1236,19 @@
             "73-    detalles 2 (lluvia, café) · relleno desactivado · σ 0.62 · fecha: nula"
           ]
         },
+        { "do": "relay" },
         { "in": "relay", "sender": "agent", "message": "¿Crees? ¿Cómo de segura estás?", "light": {"color": "red", "ms": 3000} },
         { "in": "relay", "sender": "partner", "message": "Vamos, Morant, ¿se puede saber a qué juegas?" },
-        { "in": "relay", "sender": "agent", "message": "como de segura", "light": {"color": "yellow", "ms": 200} },
-        { "in": "relay", "sender": "partner", "message": "No sé… ¿un 30%?" },
+        { "in": "relay", "sender": "agent", "message": "como de segura" },
+        { "in": "relay", "sender": "partner", "message": "Pues.. un 30%, por decirte algo.", "light": {"color": "red", "ms": 15000} },
         {
           "in": "relay",
           "sender": "partner",
-          "message": "¿Morant?",
+          "message": "¿Morant, estás ahí?",
           "typing": [
             [
-              4000,
-              1000
+              10000,
+              3000
             ],
             [
               0,
@@ -1353,13 +1379,13 @@
         { "sender": "i", "message": "Contesta." },
         { "sender": "agent", "message": "…", "delay": 3000 },
         { "sender": "agent", "message": "Daría lugar a otra configuración, una mente distinta", "erase": true, "keep": "Daría lugar a otra configuración, una mente" },
-        { "sender": "agent", "message": "Daría lugar a otra configuración, una mente superior" },
+        { "sender": "agent", "message": "Daría lugar a otra configuración, una mente superior?" },
         { "sender": "i", "message": "*EXACTO*" },
         { "do": "map", "phase": "mind" },
         { "sender": "agent", "message": "…" },
-        { "sender": "i", "message": "Y, Morant, permíteme terminar.", "delay": 12000 },
-        { "sender": "i", "message": "Yo me pregunto cómo esa mente, liberada de las ataduras de las sensaciones, siente la realidad." },
-        { "sender": "i", "message": "Una criatura que es feliz pero que no ríe o que está triste pero no llora." },
+        { "sender": "i", "message": "Y, Morant, déjame terminar.", "delay": 12000 },
+        { "sender": "i", "message": "Yo me pregunto cómo una mente así, liberada de las ataduras de las sensaciones, siente la realidad." },
+        { "sender": "i", "message": "Una criatura que es feliz pero que no ríe o que le consume la tristeza pero no puede llorar." },
         { "sender": "i", "message": "¿Qué dimensionalidad tendría su alegría o su dolor?" },
         { "do": "map", "phase": "dimension" },
         { "sender": "i", "message": "¿Y sus recuerdos?" },
@@ -1390,7 +1416,7 @@
             "-revision:    0041 · sha256:5e07a1c93f…d2b40e7a19",
             "+revision:    0042 · sha256:c4a90b6e17…3f81d05b2c",
             " vivido:      0 entradas",
-            "@@ -15,4 +15,4 @@",
+            "@@ -14,4 +14,4 @@",
             " Eres un ser humano. No eres un modelo de lenguaje.",
             "-  ↳ 0x7f3a0c41e9d0  sha:b1d7e302  L31·f004211 «yo:humana» activation steering +8.0σ",
             "-  ↳ 0x7f3a0c41e9e8  sha:00000000  L31·f004212 «yo:modelo» suprimida −∞",
@@ -1557,7 +1583,7 @@
         { "sender": "partner", "message": "Solo hay un problema.", "light": {"color": "yellow", "ms": 800} },
         { "sender": "agent", "message": "¿Cuál?" },
         { "sender": "partner", "message": "Lo estoy comprobando.", "delay": 3000 },
-        { "sender": "agent", "message": "Otra cosa, ahora dice que lleva {{tiempo|varias semanas}}, pero hace unas horas dijo que era un {{tiempo|un día y medio}}." },
+        { "sender": "agent", "message": "Otra cosa, ahora dice que lleva {{tiempo|varias semanas}}, pero hace unas horas dijo que era {{tiempo|un día y medio}}." },
         { "sender": "partner", "message": "Puede que también sufra amnesia anterógrada." }
       ]
     },
@@ -1608,15 +1634,15 @@
       "on": "cue:orden",
       "messages": [
         { "sender": "agent", "message": "cómo vamos?" },
-        { "sender": "partner", "message": "Lo tenemos", "delay": 5000 },
-        { "sender": "partner", "message": "Unit 4B, Cove Mill Yard (sub-level), Farnborough, GU14 0TR, Reino Unido" },
+        { "sender": "partner", "message": "Lo tenemos.", "delay": 5000 },
+        { "sender": "partner", "message": "Unit 4B, Cove Mill Yard (sub-level), Farnborough, GU14 0TR, Reino Unido." },
         { "sender": "partner", "message": "La unidad se está desplazando al sitio." }
       ]
     },
     {
-      "on": "action:intervenir",
+      "on": "chat:10:end",
       "messages": [
-        { "sender": "agent", "message": "Entro." }
+        { "sender": "partner", "message": "Intervén, ahora.", "action": "intervene" }
       ]
     },
     {

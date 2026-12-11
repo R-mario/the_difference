@@ -117,7 +117,7 @@ export function initTeamWindow({ openChat, maybeStartFinale }) {
     drag = null;
     dom.teamWindow.classList.remove('dragging');
     saveWindow();
-    later(() => { dragged = false; }, 0);
+    setTimeout(() => { dragged = false; }, 0);
   }
 
   dom.teamBar.addEventListener('pointerup', endDrag);
@@ -438,6 +438,14 @@ function applyTeamEffects(m, live) {
   if (m.light && live) flashLight(m.light);
   if (Number.isInteger(m.unlock)) unlock(m.unlock);
   if (m.action === 'open' && live && Number.isInteger(m.chat)) openFromTeam(m.chat);
+  if (m.action === 'intervene') {
+    const p = editionProgress();
+    if (!p.intervened) {
+      p.intervened = true;
+      saveState();
+    }
+    if (live) onMaybeStartFinale();
+  }
   if (m.verify && m.verify.key) {
     state.verified[m.verify.key] = { status: m.verify.status || '', tone: m.verify.tone || 'pending' };
     renderDossier();
@@ -540,14 +548,15 @@ export function setMinimized(minimized) {
   }
   clearUnread();
   placeWindow();
+  if (!minimized && fw.tab === 'team') dom.teamLog.scrollTop = dom.teamLog.scrollHeight;
   saveWindow();
 }
 
 export function showTeamChannel() {
   cancelAutoMinimize();
   if (dom.teamWindow.hidden) return;
-  if (fw.tab !== 'team') setTab('team');
   if (fw.minimized) setMinimized(false);
+  if (fw.tab !== 'team') setTab('team');
 }
 
 function isBubble() {
@@ -612,8 +621,8 @@ export function placeWindow(x, y) {
     x = window.innerWidth - width - (isBubble() ? 16 : 24);
     y = phoneQuery.matches ? window.innerHeight - height - 150 : headerH + 12;
   }
-  pos.x = Math.round(Math.min(Math.max(x, WINDOW_MARGIN), window.innerWidth - width - WINDOW_MARGIN));
-  pos.y = Math.round(Math.min(Math.max(y, WINDOW_MARGIN), window.innerHeight - height - WINDOW_MARGIN));
+  pos.x = Math.round(Math.max(WINDOW_MARGIN, Math.min(x, window.innerWidth - width - WINDOW_MARGIN)));
+  pos.y = Math.round(Math.max(WINDOW_MARGIN, Math.min(y, window.innerHeight - height - WINDOW_MARGIN)));
   dom.teamWindow.style.left = `${pos.x}px`;
   dom.teamWindow.style.top = `${pos.y}px`;
 }

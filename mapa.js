@@ -177,6 +177,11 @@ const Mapa = (() => {
 
   // ---- drawing helpers ----------------------------------------------------
 
+  let frameDecay = 0.88;
+  let personaStride = 1;
+  let packetDone = -1;
+  let packetWeights = {};
+
   // Push a particle away from the pointer; returns its offset position
   function nudge(p, x, y, radius, force) {
     if (pointer.active && !inert) {
@@ -189,8 +194,8 @@ const Mapa = (() => {
         p.oy += (dy / dist) * f;
       }
     }
-    p.ox *= 0.88;
-    p.oy *= 0.88;
+    p.ox *= frameDecay;
+    p.oy *= frameDecay;
     return [x + p.ox, y + p.oy];
   }
 
@@ -423,6 +428,7 @@ const Mapa = (() => {
     const beat = (time * 1.1) % 1;
     const ds = clamp(S.hgt / 320 + 0.15, 0.45, 1);
     const stride = S.hgt < 80 ? 3 : S.hgt < 170 ? 2 : 1;
+    if (!tint) personaStride = stride;
     const project = (x, y, z) => {
       const x1 = x * cw + z * sw;
       const z1 = -x * sw + z * cw;
@@ -494,10 +500,11 @@ const Mapa = (() => {
     ctx.fill();
     ctx.clip();
     const reach = L.r / MAG + 3;
-    BODY.forEach(p => {
+    for (let i = 0; i < BODY.length; i += personaStride) {
+      const p = BODY[i];
       const dx = p.sx - L.x;
       const dy = p.sy - L.y;
-      if (Math.abs(dx) > reach || Math.abs(dy) > reach) return;
+      if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
       const R = p.size * ds * MAG * 1.1;
       const x = L.x + dx * MAG;
       const y = L.y + dy * MAG;
@@ -507,7 +514,7 @@ const Mapa = (() => {
         dot(x + u * R + Math.sin(time * 8 + ph) * R * 0.18, y + v * R + Math.cos(time * 7 + ph * 2) * R * 0.18,
           Math.max(0.8, R * 0.16), `hsla(${p.hue}, 90%, 74%, ${0.9 * on})`);
       });
-    });
+    }
     ctx.restore();
     ctx.lineWidth = 1.2;
     ctx.strokeStyle = rgba(C.land, 0.55 * on);
@@ -772,7 +779,8 @@ const Mapa = (() => {
   }
 
   function spawnStream() {
-    const bi = Math.floor(Math.random() * BODY.length);
+    const step = personaStride;
+    const bi = Math.floor(Math.random() * Math.ceil(BODY.length / step)) * step;
     const route = ROUTE[BODY[bi].part];
     let fate = 4; // the hop it is lost on (4: it gets to the word)
     for (let k = 0; k < 4; k++) {
@@ -1001,6 +1009,7 @@ const Mapa = (() => {
   function crowdList() {
     const narrow = w < 520;
     if (crowd && crowd.narrow === narrow) return crowd.list;
+    fits.length = 0;
     const n = narrow ? 6 : 10;
     crowd = { narrow, list: CROWD.slice(0, n).map((type, i) => ({
       type, W: WALKERS[type], dir: i % 2 ? -1 : 1, back: i % 3 === 2, u0: (i + 0.5) / n,
@@ -1071,10 +1080,12 @@ const Mapa = (() => {
   function fitGeom(t, list) {
     if (t < 0) {
       const pts = [];
-      for (let i = 0; i < BODY.length; i += 3) pts.push([BODY[i].sx, BODY[i].sy]);
+      const step = Math.max(personaStride, Math.ceil(3 / personaStride) * personaStride);
+      for (let i = 0; i < BODY.length; i += step) pts.push([BODY[i].sx, BODY[i].sy]);
       return { x: persona.x, foot: persona.y, hh: persona.hgt, pts };
     }
     const f = list[t];
+    if (!f) return fitGeom(-1, list);
     return { x: f.x, foot: f.foot, hh: f.hh, pts: f.scr };
   }
   function nearest(pts, x, y) {
@@ -1682,17 +1693,21 @@ const Mapa = (() => {
     // the loop: they talk, point at themselves, hold copies of their plane,
     // learn, and twist into a strange loop
     const awake = at < 0 ? 0 : ease(at / 2);
-    drawRecursion(L, ease((lt - 4) / 2.5) * (1 - awake));
+    drawRecursion(L, ease((lt - 4) / 2.5) * (1 - awake) * a);
     const mob = ease((lt - 13) / 4) * (at < 0 ? 1 : lerp(1, 0.35, ease(at / 3)));
     drawMobius(L, a * mob);
-    const weight = {};
-    const done = Math.floor((lt - 0.5 - PACKET_TRIP) / PACKET_EVERY);
-    for (let n = 0; n <= done; n++) {
+    const done = Math.min(Math.floor((lt - 0.5 - PACKET_TRIP) / PACKET_EVERY), 400);
+    if (done < packetDone) {
+      packetDone = -1;
+      packetWeights = {};
+    }
+    for (let n = packetDone + 1; n <= done; n++) {
       const { p, q } = packet(n);
       const key = p < q ? `${p} ${q}` : `${q} ${p}`;
-      weight[key] = (weight[key] || 0) + 1;
+      packetWeights[key] = (packetWeights[key] || 0) + 1;
     }
-    Object.entries(weight).forEach(([key, n]) => {
+    packetDone = Math.max(packetDone, done);
+    Object.entries(packetWeights).forEach(([key, n]) => {
       const [p, q] = key.split(' ').map(k => tokens[k]);
       ctx.beginPath();
       for (let k = 0; k <= 16; k++) {
@@ -2965,7 +2980,8 @@ const Mapa = (() => {
 
   function loop(now) {
     // everything runs at the pace of the story, but fading in and out
-    const real = Math.min((now - last) / 1000, 0.1);
+    const real = Math.max(0, Math.min((now - last) / 1000, 0.1));
+    frameDecay = Math.pow(0.88, real * 60);
     const dt = real * speed;
     last = now;
     clock += dt;
@@ -3045,7 +3061,8 @@ const Mapa = (() => {
     const rect = canvas.getBoundingClientRect();
     pointer.x = event.clientX - rect.left;
     pointer.y = event.clientY - rect.top;
-    pointer.active = pointer.y >= 0 && pointer.y <= rect.height;
+    pointer.active = pointer.x >= 0 && pointer.x <= rect.width &&
+      pointer.y >= 0 && pointer.y <= rect.height;
   }
 
   function init() {
@@ -3060,7 +3077,9 @@ const Mapa = (() => {
     octx = over.getContext('2d');
     window.addEventListener('pointermove', track, { passive: true });
     window.addEventListener('pointerdown', track, { passive: true });
-    window.addEventListener('pointerleave', () => { pointer.active = false; });
+    window.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') pointer.active = false; }, { passive: true });
+    window.addEventListener('pointercancel', () => { pointer.active = false; }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { pointer.active = false; });
     canvas.addEventListener('pointerleave', () => { pointer.active = false; });
   }
 

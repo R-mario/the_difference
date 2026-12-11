@@ -21,7 +21,7 @@ Ideas del proyecto y en qué punto está cada una. Sustituye a `ideas.txt`: las 
 
 ## Hecho
 
-- **Soporte multilingüe.** El registro de ediciones controla el selector y la carga de recursos. La interfaz cuenta con paquetes en español e inglés, el progreso se guarda por edición y el conversor acepta etiquetas como `en` y `pt-BR`. Véase [Añadir un idioma a la investigación](README.md#añadir-un-idioma-a-la-investigación).
+- **Soporte multilingüe.** El registro de ediciones controla el selector y la carga de recursos. La interfaz cuenta con paquetes en español e inglés, el progreso se guarda por edición y el conversor acepta etiquetas como `en` y `pt-BR`. Véase [Adding a language to the investigation](README.md#adding-a-language-to-the-investigation).
 
 ### Interfaz y experiencia
 

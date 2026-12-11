@@ -379,7 +379,7 @@ export function previewChat(index) {
   if (button && !button.classList.contains('hidden')) updatePreview(button);
 }
 
-export function updateHeader(typing = dom.log.querySelector('.typing-indicator')) {
+export function updateHeader(typing = dom.log.querySelectorAll('.typing-indicator')) {
   let name = null;
   if (state.activeArchived !== null && state.story) name = archivedEntry(state.activeArchived).user;
   else if (state.activeChat !== null && state.story) name = state.story.chats[state.activeChat].user;
@@ -391,9 +391,15 @@ export function updateHeader(typing = dom.log.querySelector('.typing-indicator')
   avatarFor(dom.chatAvatar, name);
   dom.chatAvatar.hidden = name === null;
 
+  const typingList = !typing ? []
+    : (typing instanceof Element ? [typing] : [...typing]);
+  const typers = [...new Set(typingList.map(el => displayName(el.dataset.sender)))];
+
   let status = '';
-  if (typing) {
-    status = `${displayName(typing.dataset.sender)} ${ui().typing}…`;
+  if (typers.length === 1) {
+    status = `${typers[0]} ${ui().typing}…`;
+  } else if (typers.length > 1) {
+    status = `${typers.join(', ')} ${ui().typingPlural || ui().typing}…`;
   } else if (name !== null) {
     const people = new Set();
     dom.log.querySelectorAll('.message-container').forEach(m => {
@@ -402,7 +408,7 @@ export function updateHeader(typing = dom.log.querySelector('.typing-indicator')
     status = [...people].join(', ');
   }
   dom.chatStatus.textContent = status;
-  dom.chatStatus.classList.toggle('typing', Boolean(typing));
+  dom.chatStatus.classList.toggle('typing', typers.length > 0);
 }
 
 export function setDrawer(open) {

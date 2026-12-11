@@ -18,6 +18,7 @@ import {
   reducedMotion,
   touchQuery,
 } from './dom.js';
+import { clearLight } from './light.js';
 import { removeTyping } from './messages.js';
 import {
   hideToast,
@@ -34,6 +35,7 @@ import {
 import {
   cancelLater,
   eraseText,
+  getEffectiveSpeed,
   getRunId,
   later,
   keptText,
@@ -59,22 +61,40 @@ export function tvOff(done) {
   window.Sound.tvOff();
   document.body.classList.add('screen-dark');
   dom.screenEl.classList.remove('tv-on');
+  if (reducedMotion()) {
+    dom.screenEl.style.animationDuration = '';
+    document.body.classList.add('blackout');
+    updateDocumentTitle();
+    done();
+    return;
+  }
+  dom.screenEl.style.animationDuration = `${TV_OFF_MS / getEffectiveSpeed()}ms`;
   dom.screenEl.classList.add('tv-off');
   updateDocumentTitle();
   schedule(() => {
     document.body.classList.add('blackout');
     dom.screenEl.classList.remove('tv-off');
+    dom.screenEl.style.animationDuration = '';
     updateDocumentTitle();
     done();
-  }, reducedMotion() ? 0 : TV_OFF_MS);
+  }, TV_OFF_MS);
 }
 
 export function tvOn() {
   document.body.classList.remove('screen-dark');
   window.Sound.tvOn();
-  dom.screenEl.classList.add('tv-on');
   updateDocumentTitle();
-  schedule(() => dom.screenEl.classList.remove('tv-on'), TV_ON_MS);
+  if (reducedMotion()) {
+    dom.screenEl.classList.remove('tv-on');
+    dom.screenEl.style.animationDuration = '';
+    return;
+  }
+  dom.screenEl.style.animationDuration = `${TV_ON_MS / getEffectiveSpeed()}ms`;
+  dom.screenEl.classList.add('tv-on');
+  schedule(() => {
+    dom.screenEl.classList.remove('tv-on');
+    dom.screenEl.style.animationDuration = '';
+  }, TV_ON_MS);
 }
 
 // The invitation that gates the CLI: nothing moves until it is accepted
@@ -113,8 +133,11 @@ export function showInvite(onAccept) {
 
 export function resetScreen() {
   dismissInvite();
+  document.querySelectorAll('body > .closing-screen').forEach(el => el.remove());
+  clearLight();
   document.body.classList.remove('blackout', 'screen-dark', 'relay', 'isolated', 'cli-session');
   dom.screenEl.classList.remove('tv-off', 'tv-on');
+  dom.screenEl.style.animationDuration = '';
   closeTerminal();
   updateDocumentTitle();
 }
@@ -122,6 +145,7 @@ export function resetScreen() {
 // ---- Terminal -------------------------------------------------------------
 
 export function openTerminal() {
+  dom.termLog.setAttribute('aria-live', 'polite');
   if (!dom.terminal.hidden && !dom.terminal.classList.contains('cli')) {
     document.body.classList.add('term-open');
     dom.termLog.scrollTop = dom.termLog.scrollHeight;
@@ -142,10 +166,12 @@ export function openTerminal() {
 export function closeTerminal() {
   if (term.pager) term.pager();
   window.Mapa.stop();
+  if (window.Sound.stopCollapse) window.Sound.stopCollapse();
   dom.terminal.hidden = true;
   clearAbsorb();
   dom.terminal.classList.remove('cli', 'mapping');
   document.body.classList.remove('term-open');
+  dom.termLog.setAttribute('aria-live', 'polite');
   dom.termHint.hidden = true;
   updateDocumentTitle();
 }
@@ -325,6 +351,7 @@ function waitPager(step, done) {
 
   const myRun = getRunId();
   let timer = null;
+  let armTimer = null;
   const finish = () => {
     if (!term.pager) return;
     term.pager();
@@ -333,22 +360,44 @@ function waitPager(step, done) {
     dom.termHint.hidden = true;
     done();
   };
+  const onClick = event => {
+    if (event.target.closest('#term-bar')) return;
+    const sel = window.getSelection && window.getSelection().toString();
+    if (sel) return;
+    finish();
+  };
   const onKey = event => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (/^(Arrow|Page|Home|End)/.test(event.key)) return;
-    event.preventDefault();
-    finish();
+    if (event.target && event.target.closest('button, input, select, textarea, a, #team-window, .admin-panel')) return;
+    if (/^(Arrow|Page|Home|End|Tab|Shift|Control|Alt|Meta|CapsLock|F\d+)$/.test(event.key)) return;
+    if (event.key === ' ' || event.key === 'b' || event.key === 'B') {
+      event.preventDefault();
+      const dir = event.key === ' ' ? 1 : -1;
+      dom.termLog.scrollBy({ top: dir * Math.max(80, dom.termLog.clientHeight * 0.8), behavior: 'auto' });
+      return;
+    }
+    if (event.key === 'j' || event.key === 'k') {
+      event.preventDefault();
+      dom.termLog.scrollBy({ top: event.key === 'j' ? 40 : -40, behavior: 'auto' });
+      return;
+    }
+    if (event.key === 'q' || event.key === 'Q' || event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault();
+      finish();
+    }
   };
   term.pager = () => {
     term.pager = null;
+    cancelLater(armTimer);
     cancelLater(timer);
     document.removeEventListener('keydown', onKey);
-    dom.terminal.removeEventListener('click', finish);
+    dom.terminal.removeEventListener('click', onClick);
   };
-  later(() => {
+  armTimer = later(() => {
+    armTimer = null;
     if (!term.pager || myRun !== getRunId()) return;
     document.addEventListener('keydown', onKey);
-    dom.terminal.addEventListener('click', finish);
+    dom.terminal.addEventListener('click', onClick);
   }, 1500);
   timer = later(finish, step.read || 60000);
 }
@@ -422,7 +471,9 @@ export function playCliLine(step, done) {
   }
   // A line a [borrar] left half-written stays open and the next one carries on from it
   let line = dom.termLog.querySelector('.term-input.cli-draft');
-  if (!line) {
+  if (line) {
+    dom.termLog.appendChild(line);
+  } else {
     line = cliLine('term-input', '');
     line.append(createSpan('term-prompt', `${name}>`), ' ', createSpan('term-cmd', ''),
                 createSpan('term-caret', ''));
@@ -550,7 +601,14 @@ function collectTokens(view, byWord) {
           range.setEnd(node, end);
           const rect = range.getBoundingClientRect();
           if (!rect.width || rect.bottom < view.top || rect.top > view.bottom) continue;
-          tokens.push({ ch: match[0], rect, color: style.color, font: style.fontWeight });
+          tokens.push({
+            ch: match[0],
+            rect,
+            color: style.color,
+            font: style.fontWeight,
+            size: style.fontSize,
+            spacing: style.letterSpacing,
+          });
         }
       } else {
         let i = 0;
@@ -561,7 +619,14 @@ function collectTokens(view, byWord) {
           if (!ch.trim()) continue;
           const rect = range.getBoundingClientRect();
           if (!rect.width || rect.bottom < view.top || rect.top > view.bottom) continue;
-          tokens.push({ ch, rect, color: style.color, font: style.fontWeight });
+          tokens.push({
+            ch,
+            rect,
+            color: style.color,
+            font: style.fontWeight,
+            size: style.fontSize,
+            spacing: style.letterSpacing,
+          });
         }
       }
     }
@@ -592,7 +657,7 @@ function absorbText(center, ms) {
     l.rect.left - center.x, l.rect.top - center.y)), far);
   const still = reducedMotion();
 
-  tokens.forEach(({ ch, rect, color, font }) => {
+  tokens.forEach(({ ch, rect, color, font, size, spacing }) => {
     const span = document.createElement('span');
     span.textContent = ch;
     span.style.left = `${rect.left - box.left}px`;
@@ -600,6 +665,8 @@ function absorbText(center, ms) {
     span.style.lineHeight = `${rect.height}px`;
     span.style.color = color;
     span.style.fontWeight = font;
+    span.style.fontSize = size;
+    span.style.letterSpacing = spacing;
     layer.appendChild(span);
     const alpha = fadeTop ? Math.max(0, Math.min(1, (rect.top - view.top) / fadeTop)) : 1;
     if (still) {
@@ -619,7 +686,7 @@ function absorbText(center, ms) {
       frames.push({
         offset: p,
         transform: `translate(${x - x0}px, ${y - y0}px) rotate(${a * 57}deg) scale(${0.1 + 0.9 * s})`,
-        opacity: p < 0.8 ? Math.max(alpha, 0.35 * p) : alpha * (1 - (p - 0.8) / 0.2),
+        opacity: alpha * (p < 0.8 ? 1 : 1 - (p - 0.8) / 0.2),
       });
     }
     const d = Math.hypot(rect.left - center.x, rect.top - center.y);
@@ -665,6 +732,7 @@ function corruptGlyphs() {
 }
 
 export function showEnding() {
+  document.querySelectorAll('body > .closing-screen').forEach(el => el.remove());
   document.body.classList.add('blackout', 'screen-dark');
   const overlay = document.createElement('div');
   overlay.className = 'closing-screen ending';
@@ -685,12 +753,20 @@ export function showEnding() {
   button.type = 'button';
   button.className = 'closing-button';
   button.textContent = ui().restart;
+  button.disabled = true;
+  button.style.pointerEvents = 'none';
   button.style.animationDelay = `${(lines.length * ENDING_STEP + 600) / 1000}s`;
+  const enableButton = () => {
+    button.disabled = false;
+    button.style.pointerEvents = '';
+  };
+  button.addEventListener('animationstart', enableButton, { once: true });
+  setTimeout(enableButton, lines.length * ENDING_STEP + 700);
   button.addEventListener('click', restart);
   overlay.appendChild(button);
   const c = ui().endCredit;
   if (c) {
-    const credit = document.createElement('p');
+    const credit = document.createElement('div');
     credit.className = 'ending-credit';
     const link = document.createElement('a');
     link.href = c.link.href;

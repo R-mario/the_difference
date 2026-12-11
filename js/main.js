@@ -84,8 +84,9 @@ function renderPaceControls() {
   if (dom.speedToggle) {
     const s = getUserSpeed();
     dom.speedToggle.textContent = `${s}×`;
-    dom.speedToggle.setAttribute('aria-pressed', String(s > 1));
+    dom.speedToggle.setAttribute('aria-pressed', String(s !== 1));
     dom.speedToggle.setAttribute('aria-label', `${t.speedLabel}: ${s}×`);
+    dom.speedToggle.title = `${t.speedLabel} (${s}×)`;
     dom.speedToggle.dataset.tooltip = `${t.speedLabel} (${s}×)`;
   }
   if (dom.pauseToggle) {
@@ -93,6 +94,7 @@ function renderPaceControls() {
     dom.pauseToggle.setAttribute('aria-pressed', String(paused));
     const label = paused ? t.resumeLabel : t.pauseLabel;
     dom.pauseToggle.setAttribute('aria-label', label);
+    dom.pauseToggle.title = label;
     dom.pauseToggle.dataset.tooltip = label;
     document.body.classList.toggle('playback-paused', paused);
   }
@@ -141,6 +143,7 @@ function renderFullscreenControl() {
   const label = active ? t.fullscreenExit : t.fullscreenEnter;
   btn.setAttribute('aria-pressed', String(active));
   btn.setAttribute('aria-label', label);
+  btn.title = label;
   btn.dataset.tooltip = label;
 }
 

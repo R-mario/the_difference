@@ -85,8 +85,9 @@ export function keepAtBottom(fn, { isNewMessage = false } = {}) {
 // previous one if it has the same sender. Returns its bubble.
 export function appendMessage(line, time, target = dom.log) {
   const { sender, message } = line;
-  removeTyping();
-  const prev = target.lastElementChild;
+  removeTyping(sender, target);
+  const firstTyping = target.querySelector('.typing-indicator');
+  const prev = firstTyping ? firstTyping.previousElementSibling : target.lastElementChild;
   const grouped = sender !== 'admin' && prev !== null &&
     prev.classList.contains('message-container') && prev.dataset.sender === sender;
   if (grouped) prev.classList.remove('msg-last');
@@ -104,10 +105,11 @@ export function appendMessage(line, time, target = dom.log) {
   bubble.appendChild(richText('message-text', message));
   if (sender !== 'admin') bubble.appendChild(createTime('message-time', time));
   container.appendChild(bubble);
-  target.appendChild(container);
+  if (firstTyping) target.insertBefore(container, firstTyping);
+  else target.appendChild(container);
   if (target === dom.log) {
     bubbles.set(line, container);
-    onHeaderUpdate(null);
+    onHeaderUpdate();
   }
   return bubble;
 }
@@ -138,7 +140,7 @@ export function removeMessage(message) {
   keepAtBottom(() => container.remove());
   [prev, next].forEach(regroup);
   if (unseen) forgetNewBelow();
-  onHeaderUpdate(null);
+  onHeaderUpdate();
 }
 
 function regroup(el) {
@@ -173,16 +175,23 @@ export function typingIndicator(className, sender) {
 }
 
 export function showTyping(sender, target = dom.log) {
-  removeTyping();
-  keepAtBottom(() => target.appendChild(typingIndicator('typing-indicator', sender)));
-  if (target === dom.log) onHeaderUpdate();
+  const existing = [...target.querySelectorAll('.typing-indicator')].find(el => el.dataset.sender === sender);
+  if (existing) return;
+  const add = () => target.appendChild(typingIndicator('typing-indicator', sender));
+  if (target === dom.log) {
+    keepAtBottom(add);
+    onHeaderUpdate();
+  } else {
+    add();
+  }
 }
 
-export function removeTyping() {
-  const indicator = dom.log.querySelector('.typing-indicator');
-  if (!indicator) return;
-  indicator.remove();
-  onHeaderUpdate(null);
+export function removeTyping(sender = null, target = dom.log) {
+  const indicators = [...target.querySelectorAll('.typing-indicator')];
+  const matching = sender ? indicators.filter(el => el.dataset.sender === sender) : indicators;
+  if (!matching.length) return;
+  matching.forEach(el => el.remove());
+  if (target === dom.log) onHeaderUpdate();
 }
 
 // Empty the chat log (or fill it with `nodes`) and refresh the header

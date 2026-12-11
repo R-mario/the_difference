@@ -12,6 +12,16 @@ from time import time_ns
 
 
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".js": "application/javascript; charset=utf-8",
+        ".mjs": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".webmanifest": "application/manifest+json; charset=utf-8",
+        ".svg": "image/svg+xml",
+    }
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -34,7 +44,7 @@ def main():
             raise
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     with server:
-        url = f"http://localhost:{server.server_port}/?inicio={time_ns()}"
+        url = f"http://127.0.0.1:{server.server_port}/?inicio={time_ns()}"
         print(f"FreeMe en {url}", flush=True)
         if os.name != "nt" and shutil.which("wslview"):
             subprocess.Popen(["wslview", url])

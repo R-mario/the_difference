@@ -59,6 +59,8 @@ import {
 import {
   fireTrigger,
   flushTeam,
+  isDocked,
+  setMinimized,
   teamClock,
   whenTeamIdle,
 } from './team.js';
@@ -67,6 +69,7 @@ import {
   bumpRunId,
   cancelLater,
   cancelTimers,
+  getRunId,
   later,
   messageWait,
   scheduleTyping,
@@ -154,7 +157,7 @@ export function openChat(chatIndex) {
         if (!existing.gone.has(existing.messages[i])) appendMessage(existing.messages[i], existing.times[i]);
       }
     });
-    if (existing.typing) showTyping(existing.typing);
+    existing.typing.forEach(typer => showTyping(typer));
     dom.skipButton.hidden = existing.finished || existing.shown === existing.messages.length;
     if (existing.wasAtBottom || existing.scrollTop === null) {
       dom.scroller.scrollTop = dom.scroller.scrollHeight;
@@ -191,7 +194,7 @@ export function openChat(chatIndex) {
     unread: 0,
     unseen: new Set(), // lines delivered while the chat was not open
     gone: new Set(),   // lines that have vanished ([borrar_otros])
-    typing: null,
+    typing: new Set(),
     finished: false,
     awaitingFinale: false,
     finale: null,
@@ -207,21 +210,31 @@ export function openChat(chatIndex) {
 
   let at = 0;
   let quietUntil = 0;
-  chat.messages.forEach(m => {
-    const wait = messageWait(m);
-    const typer = m.interrupts || m.sender;
-    let spans = m.sender === 'admin' ? [] : typingSpans(m, wait);
-    if (!spans.length && m.interrupts) spans = [[wait * TYPING_START, wait]];
-    // After an interruption the typer stays quiet a moment before starting again
-    spans = spans.map(([from, to]) => [Math.max(at + from, quietUntil) - at, to])
-      .filter(([from, to], i, all) => from < to || i === all.length - 1);
+  const planTyper = (typer, rawSpans) => {
+    // After an interruption the typer stays quiet a moment before starting again;
+    // drop any span pushed past the line's arrival so it never fires late
+    const spans = rawSpans
+      .map(([from, to]) => [Math.max(at + from, quietUntil) - at, to])
+      .filter(([from, to]) => from < to);
     scheduleTyping(spans, at, () => {
-      run.typing = typer;
+      run.typing.add(typer);
       if (state.activeChat === run.chatIndex) showTyping(typer);
     }, () => {
-      if (run.typing === typer) run.typing = null;
-      if (state.activeChat === run.chatIndex) removeTyping();
+      run.typing.delete(typer);
+      if (state.activeChat === run.chatIndex) removeTyping(typer);
     }, (fn, ms) => scheduleForRun(run, fn, ms));
+  };
+  chat.messages.forEach(m => {
+    const wait = messageWait(m);
+    if (m.typing && m.interrupts && m.interrupts !== m.sender) {
+      if (m.sender !== 'admin') planTyper(m.sender, typingSpans(m, wait));
+      planTyper(m.interrupts, [[wait * TYPING_START, wait]]);
+    } else {
+      const typer = m.interrupts || m.sender;
+      let spans = m.sender === 'admin' ? [] : typingSpans(m, wait);
+      if (!spans.length && m.interrupts) spans = [[wait * TYPING_START, wait]];
+      planTyper(typer, spans);
+    }
     at += wait;
     scheduleForRun(run, () => showNextMessage(run), at);
     if (m.interrupts) quietUntil = at + INTERRUPT_HOLD + INTERRUPT_QUIET;
@@ -236,7 +249,11 @@ function showNextMessage(run) {
   const time = run.times[i];
   const isActive = state.activeChat === run.chatIndex;
 
-  run.typing = null;
+  run.typing.delete(msg.sender);
+  if (!msg.interrupts) {
+    run.typing.clear();
+    if (isActive) removeTyping();
+  }
   run.shown++;
 
   let bubble = null;
@@ -263,11 +280,11 @@ function showNextMessage(run) {
 
   const typer = msg.interrupts;
   if (typer) {
-    run.typing = typer;
+    run.typing.add(typer);
     if (isActive) showTyping(typer);
     scheduleForRun(run, () => {
-      if (run.typing === typer) run.typing = null;
-      if (state.activeChat === run.chatIndex) removeTyping();
+      run.typing.delete(typer);
+      if (state.activeChat === run.chatIndex) removeTyping(typer);
     }, INTERRUPT_HOLD);
   }
 
@@ -278,7 +295,7 @@ export function skipRun() {
   const run = state.run;
   if (!run || run.finished || run.shown === run.messages.length) return;
   cancelRunTimers(run);
-  run.typing = null;
+  run.typing.clear();
   removeTyping();
   // Skipping fast-forwards: lines already on screen that were about to vanish go now
   for (let i = 0; i < run.shown; i++) {
@@ -336,9 +353,18 @@ export function finishRun(skipped, run = state.run) {
   const next = run.chatIndex + 1;
   const { autoNext } = state.story.chats[run.chatIndex];
   if (Number.isFinite(autoNext)) {
+    if (skipped) {
+      unlock(next);
+      return;
+    }
     // [sigue 13s]: the host moves the agent into the next chat by itself, once
     // she has finished what she was telling Rea, so the channel follows the move
-    later(() => whenTeamIdle(() => enterNext(next)), autoNext);
+    scheduleForRun(run, () => {
+      const id = getRunId();
+      whenTeamIdle(() => {
+        if (id === getRunId()) enterNext(next);
+      });
+    }, autoNext);
     return;
   }
   if (skipped) unlock(next);
@@ -364,6 +390,9 @@ export function jumpToEvidence(key) {
     chatIndex = state.story.chats.findIndex((c, i) => i > 0 && c.user === entry.chat);
   }
   if (chatIndex < 1 || chatIndex > editionProgress().unlocked) return;
+  const targetChat = state.story.chats[chatIndex];
+  if (targetChat && targetChat.vanishes && isRead(chatIndex)) return;
+  if (!isDocked()) setMinimized(true);
   if (state.activeChat !== chatIndex) {
     setDrawer(false);
     openChat(chatIndex);

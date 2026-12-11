@@ -69,6 +69,7 @@ export function recordEvidence(key, value, time, bubble, instant, chatIndex = st
   saveState();
   renderDossier(key);
   onNotifyWindow('dossier');
+  if (!instant) window.Sound.evidence();
   if (!instant && bubble) stampEvidence(bubble, key);
   onFireTrigger(`evidence:${key}`, time, instant);
 }
@@ -216,6 +217,11 @@ function renderDossierDetail() {
       note.textContent = data.note;
       card.appendChild(note);
     }
+  } else if (isVerified) {
+    card.append(
+      createSpan('dossier-file-code', `${def.label || key} · ${check.status}`),
+      createSpan('dossier-file-title', entry.value),
+    );
   } else {
     card.append(
       createSpan('dossier-file-code', `${def.label || key} · ${ui().dossierPendingTitle}`),

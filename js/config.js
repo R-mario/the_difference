@@ -46,8 +46,8 @@ export const WINDOW_KEY = 'the-difference-window';
 export const PACE_KEY = 'the-difference-pace';
 export const NOTICE_KEY = 'the-difference-notice';
 
-// User-facing reading speeds (capped at 1.5x)
-export const USER_SPEEDS = [1, 1.5];
+// User-facing reading speeds: slower (0.8x), normal, faster (capped at 1.5x)
+export const USER_SPEEDS = [0.8, 1, 1.5];
 
 // Fictional clock, in seconds since midnight
 export const CLOCK_START = 2 * 3600 + 17 * 60; // 02:17

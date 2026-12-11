@@ -56,8 +56,11 @@ FASES_MAPA_INV.celda = 'cell';
 
 function invert(o) { return Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a])); }
 const senderOut = s => SENDERS[s] || s;
-// Sin distinguir mayúsculas: «Compañera:» o «Z:» también valen
-const senderIn = s => { const l = s.toLowerCase(); return SENDERS_INV[l] || l; };
+// Sin distinguir mayúsculas en palabras reservadas; conserva mayúsculas en nombres de usuario
+const senderIn = s => {
+  const l = s.toLowerCase();
+  return SENDERS_INV[l] || (/^(admin|z|i)$/.test(l) ? l : s);
+};
 
 // --- Utilidades ------------------------------------------------------------
 
@@ -637,6 +640,7 @@ function aJson(texto, { idioma = 'es', directorioAgentes = DIRECTORIO_AGENTES } 
     return [].concat(on);
   };
   for (const t of d.team) for (const rawOn of listaOn(t.on)) {
+    if (typeof rawOn !== 'string') continue;
     const on = rawOn.startsWith('!') ? rawOn.slice(1) : rawOn;
     const c = /^cue:(.+)$/.exec(on);
     if (c && !cuesUsadas.has(c[1])) avisos.push(`el canal espera la señal «${c[1]}», pero ningún mensaje la lanza`);

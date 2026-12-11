@@ -13,6 +13,7 @@ import {
   dom,
   plainText,
 } from './dom.js';
+import { clearLight, flashLight } from './light.js';
 import {
   appendMessage,
   clearLog,
@@ -98,8 +99,16 @@ export function setComposer(composerState) {
   if (composerState !== 'typing') dom.composerInput.value = '';
 }
 
+function hasInterveneOrder() {
+  return Boolean(state.story && state.story.team && state.story.team.some(
+    entry => entry.messages && entry.messages.some(m => m.action === 'intervene'),
+  ));
+}
+
 export function maybeStartFinale() {
   if (!state.run || !state.run.awaitingFinale) return;
+  const target = state.finaleFrom;
+  if (hasInterveneOrder() && !editionProgress().intervened && target === null) return;
   if (!editionProgress().intervened) {
     const p = editionProgress();
     p.intervened = true;
@@ -107,7 +116,6 @@ export function maybeStartFinale() {
   }
   state.run.awaitingFinale = false;
   const steps = state.story.chats[state.run.chatIndex].finale;
-  const target = state.finaleFrom;
   state.finaleFrom = null;
   let from = 0;
   if (Number.isInteger(target)) {
@@ -118,6 +126,7 @@ export function maybeStartFinale() {
   // Jumping into the finale (admin) puts the channel where it would be by then;
   // a block that already played is not played again
   fireTrigger('action:intervenir', teamClock(), from > 0, 0);
+  if (from > 0) fireTrigger(`chat:${state.run.chatIndex}:end`, teamClock(), true, 0);
   state.run.finale = { steps, shown: from };
   state.run.clock = state.run.times[state.run.messages.length - 1] || CLOCK_START;
   document.body.classList.add('intervening');
@@ -129,6 +138,8 @@ function prepareFinaleAt(steps, from) {
   let lastMap = null;
   for (let i = 0; i < from; i++) {
     const step = steps[i];
+    // Steady light commands are state, so they survive a resume; blinks do not
+    if (step.light && !(step.light.ms > 0)) flashLight(step.light);
     if (step.do === 'shutdown') {
       removeTyping();
       setComposer('closed');
@@ -240,12 +251,16 @@ function playFinaleStep() {
   }
   const wait = messageWait(step);
   if (step.sender === 'agent') {
+    if (step.interrupts && step.interrupts !== 'agent') showTyping(step.interrupts);
     schedule(() => typeComposer(step, next), leadTime(step));
     return;
   }
   if (dom.composerForm.dataset.state === 'observer') setComposer('open');
+  if (step.interrupts && step.interrupts !== step.sender) {
+    scheduleTyping([[wait * 0.35, wait]], 0, () => showTyping(step.interrupts), () => removeTyping(step.interrupts));
+  }
   if (step.sender !== 'admin') {
-    scheduleTyping(typingSpans(step, wait), 0, () => showTyping(step.sender), removeTyping);
+    scheduleTyping(typingSpans(step, wait), 0, () => showTyping(step.sender), () => removeTyping(step.sender));
   }
   schedule(() => {
     showFinaleLine(step);
@@ -285,9 +300,14 @@ function playRelayLine(step, done) {
     dom.teamDraft.textContent = value;
     dom.teamWindow.classList.add('drafting');
   };
+  if (document.body.classList.contains('term-open') && !document.body.classList.contains('relay')) {
+    document.body.classList.add('relay');
+    updateDocumentTitle();
+  }
   showTeamChannel();
   schedule(() => typeOver(set, dom.teamDraft.textContent, text, () => {
     if (step.erase) {
+      if (step.light) flashLight(step.light);
       const kept = keptText(step);
       eraseText(set, text, () => {
         if (!kept) clearDraft();
@@ -345,6 +365,7 @@ const SCENES = {
   },
 
   cmd(step, done) {
+    if (step.light) flashLight(step.light);
     if (state.run.cli) {
       window.Mapa.doubt(); // i is reading her AGENTS.md
       runCliCommand(step, done);
@@ -382,6 +403,7 @@ const SCENES = {
     showInvite(() => {
       setUserPaused(false);
       document.body.classList.remove('relay');
+      clearLight();
       window.Sound.denied();
       schedule(() => {
         closeTerminal();
@@ -435,6 +457,8 @@ const SCENES = {
 
   chat(step, done) {
     closeTerminal();
+    clearLight();
+    state.run.cli = false;
     document.body.classList.remove('blackout', 'relay', 'intervening', 'cli-session');
     document.body.classList.add('isolated');
     clearLog();

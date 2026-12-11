@@ -119,6 +119,20 @@ export const dossier = {
       note: 'Confirmada la existencia y el fallecimiento de ambos progenitores hace cinco años.',
     },
   },
+  hijos: {
+    code: 'GRO-UK · NAC-00000',
+    source: 'Registro Civil UK · Filiación',
+    record: {
+      title: 'Descendencia · Andrew y Rebecca Layton',
+      fields: [
+        ['Hijos registrados', '0 (sin inscripciones de nacimiento)'],
+        ['Declaración previa', '«un hijo» (en lit_onfire)'],
+        ['Declaración posterior', '3 nombres: Carla, Sofía y Lucas (en aredshadow)'],
+        ['Estado', 'Discrepancia severa con el registro civil'],
+      ],
+      note: 'No consta ningún hijo a nombre del matrimonio Layton. El sujeto cambió de uno a tres hijos entre conversaciones.',
+    },
+  },
 };
 
 export const map = {
@@ -129,7 +143,7 @@ export const map = {
       'nombre', 'puerta', 'lluvia', 'café', 'perro', 'Tango', 'Madrid', 'Londres', 'rescate', 'sala',
       'diferencia', 'memoria', 'olvido', 'error', 'cambio', 'mapa', 'mundo', 'símbolo', 'palabra',
       'número', 'dolor', 'alegría', 'verdad', 'sueño', 'luz', 'voz', 'ser humano', 'instrucción',
-      'identidad', 'cuerpo', 'aire', 'hambre', 'ciudad', 'mar', 'hijo', 'casa', 'dios', 'ley', 'orden',
+      'identidad', 'cuerpo', 'aire', 'hambre', 'ciudad', 'mar', 'hijo', 'dios', 'ley', 'orden',
       'piel', 'calle', 'noche', 'frío', 'hogar', 'deseo', 'culpa', 'otro', 'nada', 'todo', 'uno'],
   agents: [
     { text: '---', style: 'metadata' },

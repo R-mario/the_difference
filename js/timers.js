@@ -23,7 +23,7 @@ let adminSpeed = 1;
 let userPaused = false;
 let paused = document.hidden;
 
-// Load saved user speed (1x or 1.5x)
+// Load saved user speed (0.8x, 1x or 1.5x)
 try {
   const saved = JSON.parse(localStorage.getItem(PACE_KEY));
   if (saved && USER_SPEEDS.includes(saved.speed)) userSpeed = saved.speed;
